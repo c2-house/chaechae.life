@@ -1,0 +1,137 @@
+---
+title: 'CodeGraph 사용법, Codex·Claude Code에서 토큰이 정말 줄어들까?'
+description: 'CodeGraph로 여러 파일에 걸친 함수 호출을 탐색하고 Codex와 Claude Code에 프로젝트별로 연결한 뒤, 토큰 사용량과 답변 정확도를 비교하는 방법을 정리합니다.'
+author: mingke
+date: 2026/11/30
+tags: [Tools, AI, MCP]
+thumbnail: /codegraph-codex-claude-code/00.png
+---
+
+### 목차
+
+## CodeGraph를 써볼 만한 작업
+
+**CodeGraph는 낯선 프로젝트에서 여러 파일에 걸친 함수 호출을 따라갈 때 유용합니다.** 프로젝트 코드를 색인해 `어디서 호출하는지`, `어떤 함수로 이어지는지`를 관련 소스와 함께 보여줍니다. 토큰 절감 효과는 작업마다 달라집니다. 파일 탐색에 드는 토큰이 줄어드는 만큼, CodeGraph가 전달하는 소스와 도구 설명도 입력으로 들어가기 때문입니다.
+
+Windows의 작은 주문 예제에서 CodeGraph 1.6.4로 색인과 호출 경로 조회를 확인했습니다. 먼저 한 프로젝트에서 CLI 결과를 살펴보고, 필요하면 Codex나 Claude Code에 연결한 뒤 실제 저장소에서 효과를 비교해 보겠습니다.
+
+## 여러 파일의 호출 경로 찾기
+
+**무료 배송 여부는 쿠폰을 적용한 뒤의 금액으로 결정됩니다.** 주문 예제에서 이 규칙을 찾으려면 주문 시작점부터 할인과 배송비 계산까지 따라가야 합니다.
+
+이번 TypeScript 예제에서는 `src/checkout.ts`의 `checkout`이 `src/quote.ts`의 `quoteOrder`를 호출하고, `quoteOrder`는 `applyDiscount`의 결과를 `src/shipping.ts`의 `shippingFee`에 넘깁니다. 배송비 함수는 할인 후 금액이 50,000원 이상이면 무료, 미만이면 3,000원을 반환합니다.
+
+따라서 55,000원 주문에 10% 쿠폰을 적용하면 기준 금액은 49,500원이고 배송비는 3,000원입니다. 할인 없는 50,000원 주문은 배송비가 0원입니다. 단순히 주문 금액만 보면 놓칠 수 있는 조건이죠.
+
+두 경우 모두 예제의 테스트를 실행해 배송비가 예상과 일치하는지 확인했습니다.
+
+## CLI 설치와 프로젝트 색인
+
+**CLI 프로그램의 전역 설치와 특정 프로젝트에 에이전트를 연결하는 설정은 서로 다른 범위입니다.** 아래 흐름은 Windows PowerShell에서 Node.js와 npm을 사용할 수 있고, Codex 또는 Claude Code가 이미 설치된 경우를 기준으로 합니다.
+
+PowerShell에서 예제와 같은 버전으로 CLI를 설치합니다.
+
+```powershell
+npm install --global @colbymchenry/codegraph@1.6.4
+codegraph --version
+```
+
+설치 후 `codegraph`를 찾지 못하면 `npm prefix -g` 결과가 Windows의 `PATH`에 등록돼 있는지 확인하고 PowerShell을 다시 엽니다. PowerShell이 `.ps1` 실행을 차단하는 환경에서는 `codegraph.cmd`로 CLI를 실행할 수 있습니다.
+
+다음으로 평소 작업하는 프로젝트 하나의 루트 폴더로 이동합니다. 아래 경로는 자신의 폴더로 바꿉니다.
+
+```powershell
+cd C:\path\to\your-project
+codegraph init --local-only
+codegraph status
+```
+
+`init`은 이 프로젝트에 `.codegraph` 폴더를 만들고 코드를 색인합니다. `--local-only`는 해당 폴더가 Git에 나타나지 않게 설정합니다. 다른 프로젝트를 사용할 때도 그 프로젝트에서 별도로 색인해야 합니다.
+
+이번 주문 예제에서는 파일 6개가 색인됐습니다. `status`의 `[OK] Index is up to date`가 나오면 호출 경로를 조회할 수 있습니다.
+
+<Image src="/codegraph-codex-claude-code/01-index.png" alt="CodeGraph 1.6.4의 init과 status 실제 명령 출력: 파일 6개, 노드 19개, 연결 28개" />
+
+<Ads />
+
+## CLI에서 첫 질문 확인
+
+**에이전트에 연결하기 전에 `explore`로 시작 함수와 궁금한 함수를 함께 조회해 보세요.** 다음은 위 주문 예제에서 실행한 질문입니다.
+
+```powershell
+codegraph explore checkout shippingFee --max-files 5
+```
+
+실제 출력에는 `checkout → quoteOrder → shippingFee` 경로와 세 파일의 관련 소스가 나왔습니다. `quoteOrder`가 할인 결과를 배송비 함수에 전달한다는 사실도 반환된 코드에서 확인할 수 있습니다.
+
+<Image src="/codegraph-codex-claude-code/02-call-path.png" alt="CodeGraph explore 실제 명령 출력의 checkout, quoteOrder, shippingFee 호출 경로" />
+
+자신의 저장소라면 `checkout`과 `shippingFee` 대신 시작 함수와 확인할 함수 이름을 넣어 보세요. 예를 들어 로그인 요청이 세션 생성까지 어떻게 이어지는지 궁금하다면 해당 프로젝트의 요청 처리 함수와 세션 생성 함수 이름을 사용하면 됩니다. `codegraph status`에서 색인 상태가 오래됐다고 나오거나 변경이 반영되지 않은 것 같으면 `codegraph sync` 후 다시 확인할 수 있습니다.
+
+## Codex와 Claude Code 연결
+
+**CLI 결과가 유용하다면 프로젝트 루트에서 필요한 에이전트에만 연결합니다.** 다음 명령은 두 에이전트의 설정을 현재 프로젝트 범위로 만들고, Claude Code의 도구 자동 허용 목록은 추가하지 않도록 요청합니다.
+
+```powershell
+codegraph install --target codex,claude --location local --no-permissions --yes
+```
+
+하나만 쓴다면 `--target codex` 또는 `--target claude`로 바꿉니다. **설치 후에는 프로젝트의 설정 변경을 확인하세요.** 이번 예제에서는 Codex의 `.codex/config.toml`과 `AGENTS.md`, Claude Code의 `.mcp.json`과 `.claude/CLAUDE.md`가 만들어졌습니다. Claude Code의 `.claude/settings.json`에는 프롬프트를 보낼 때 CodeGraph를 실행하는 `UserPromptSubmit` 훅도 추가됐습니다.
+
+Codex는 **신뢰한 프로젝트**에서만 프로젝트의 `.codex/config.toml`을 읽습니다. 신뢰할 수 있는 저장소인지 확인하고 프로젝트 신뢰 절차를 마친 뒤 Codex를 다시 시작하세요. Claude Code는 프로젝트 루트의 `.mcp.json` 서버를 사용하기 전에 해당 프로젝트를 신뢰하고 서버 승인 요청을 확인해야 합니다. Claude Code에서 `claude mcp list`가 승인 대기 상태를 표시하면 프로젝트 폴더에서 `claude`를 대화형으로 열어 내용을 검토하고 승인하세요. 연결 상태는 `/mcp`에서도 확인할 수 있습니다.
+
+서버가 시작되지 않으면 에이전트를 연 환경에서도 `codegraph --version`이 동작하는지 먼저 확인하세요. CodeGraph의 인덱스와 로컬 MCP 서버는 로컬에서 동작하지만, 에이전트가 모델에 전달하는 파일 조각은 해당 모델 요청의 데이터 처리 조건을 따릅니다.
+
+연결 후에는 같은 프로젝트에서 다음처럼 요청해 볼 수 있습니다.
+
+```text
+CodeGraph로 주문 시작 함수부터 배송비 계산까지의 호출 경로를 찾아줘.
+파일과 함수 이름, 무료 배송 기준 금액이 쿠폰 적용 전인지 후인지 알려줘.
+코드는 그대로 두고 근거를 보여줘.
+```
+
+다른 프로젝트라면 주문과 배송비 부분을 실제 확인할 기능으로 바꾸면 됩니다. 응답의 파일과 조건이 맞는지 확인하고, 에이전트의 도구 호출 내역에서 CodeGraph가 실제로 호출됐는지도 살펴보세요. Codex의 실행 환경이 아직 낯설다면 [Codex 앱과 CLI 비교](/blog/codex-app-vs-cli)에서 시작 방식을 먼저 고를 수 있습니다.
+
+<Ads />
+
+## 토큰 절약 직접 비교
+
+**여러 파일을 찾아야 하는 질문에서는 절감 효과를 기대할 수 있습니다.** CodeGraph 개발팀은 2026년 8월에 7개 오픈소스 저장소의 코드 구조 질문을 Claude Opus 4.8로 비교해 처리 토큰이 62% 줄었다고 보고했습니다. 각 질문은 연결 전후로 네 번씩 실행했습니다.
+
+같은 개발팀의 v0.9.4 실험에서는 짧은 호출 경로 질문 37건의 파일 읽기가 159회에서 38회로 줄었지만, 합계 비용은 13.8달러에서 15.4달러로 늘었습니다. 두 실험은 버전과 질문이 다릅니다. 탐색 몇 번으로 답할 수 있는 작업에서는 도구 설명과 응답에 들어가는 토큰까지 보아야 합니다.
+
+이번 Windows 실습은 CLI 탐색과 MCP 응답 확인까지 진행했습니다. 토큰 절감률은 아래 절차로 자신의 저장소에서 비교할 수 있습니다.
+
+1. 같은 저장소의 같은 커밋과 모델을 사용하고, 코드 수정 없이 답할 수 있는 질문 하나를 정합니다. 두 실행에서 샌드박스·승인·다른 도구의 범위도 맞춥니다.
+2. CodeGraph를 연결하기 전 새 대화에서 질문하고 답변, 파일 읽기·검색 횟수와 사용량을 기록합니다. 이미 연결했다면 비교 대상 실행에서 CodeGraph MCP뿐 아니라 설치기가 추가한 CodeGraph 지침이나 훅도 사용되지 않도록 별도 테스트 환경을 준비하고, 무엇을 껐는지 기록합니다.
+3. 같은 코드 상태에서 CodeGraph를 연결하고 새 대화를 열어 똑같이 질문합니다. 실제 CodeGraph 호출 여부와 같은 항목을 기록합니다.
+4. 양쪽 답변이 같은 호출 경로와 조건을 정확히 찾았는지 소스·테스트와 대조합니다. 한 번의 차이는 우연일 수 있으니 질문별로 여러 번 반복합니다.
+
+Codex CLI는 `--json`으로 도구 호출과 토큰 사용량을 기록할 수 있습니다. 프로젝트 루트에서 실행하고, 두 조건에서 같은 질문을 사용합니다. 파일명은 `codex-off.jsonl`, `codex-on.jsonl`처럼 나누면 비교하기 쉽습니다.
+
+```powershell
+$question = "주문에서 배송비로 이어지는 함수와 파일, 무료 배송 기준을 찾아줘. 코드는 그대로 둬."
+codex exec --sandbox read-only --json $question > codex-off.jsonl
+Get-Content codex-off.jsonl | ForEach-Object { ConvertFrom-Json -InputObject $_ } |
+  Where-Object { $_.type -eq 'turn.completed' } |
+  Select-Object -ExpandProperty usage
+```
+
+`usage`의 `input_tokens`, `cached_input_tokens`, `output_tokens`를 기록합니다. **Codex의 캐시된 입력 토큰은 전체 입력 토큰에 포함됩니다.** Claude Code는 `claude -p --output-format json $question`으로 JSON 결과를 받을 수 있습니다. 결과의 `usage`에 표시되는 입력·캐시·출력 토큰을 각각 기록하고, 도구와 모델이 같은 실행끼리 비교하세요.
+
+## 시작할 프로젝트 선택
+
+팀에 막 합류했거나 오래 손대지 않은 저장소에서 시작하기 좋습니다. **자주 묻는 질문 하나를 골라 `explore`가 파일을 찾는 시간을 줄여주는지부터 보세요.** 연결 전후 답이 모두 정확하다면 그때 토큰과 도구 호출 횟수를 비교하면 됩니다.
+
+## 참고자료
+
+- [CodeGraph v1.6.4 릴리스](https://github.com/colbymchenry/codegraph/releases/tag/v1.6.4)
+- [CodeGraph 설치 안내](https://colbymchenry.github.io/codegraph/getting-started/installation/)
+- [에이전트 연동 설정](https://colbymchenry.github.io/codegraph/reference/integrations/)
+- [CLI 명령어](https://colbymchenry.github.io/codegraph/reference/cli/)
+- [MCP 서버](https://colbymchenry.github.io/codegraph/reference/mcp-server/)
+- [CodeGraph 벤치마크, 2026년 8월](https://github.com/colbymchenry/codegraph#benchmark-results)
+- [CodeGraph v0.9.4 A/B 벤치마크](https://github.com/colbymchenry/codegraph/blob/main/docs/benchmarks/codegraph-ab-matrix.md)
+- [Codex의 JSON 실행 결과](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable)
+- [Claude Code MCP 서버 승인과 상태](https://code.claude.com/docs/en/mcp)
+- [Claude Code의 JSON 실행 결과](https://code.claude.com/docs/en/headless)
