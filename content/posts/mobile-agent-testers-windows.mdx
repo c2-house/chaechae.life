@@ -1,0 +1,196 @@
+---
+title: 'mobile-agent-testers 사용법, Windows에서 내 웹사이트를 AI로 모바일 테스트하기'
+description: Windows에서 GitHub Actions와 웹 페르소나 하나로 공개 테스트 사이트의 메뉴를 살펴보고, 보고서와 스크린샷에서 재현 가능한 문제를 추리는 방법을 정리했습니다.
+author: mingke
+date: 2026/11/30
+tags: [AI, Tools, Github Actions]
+thumbnail: /mobile-agent-testers-windows/00.png
+---
+
+### 목차
+
+## 모바일 메뉴를 AI에게 살펴보게 하기
+
+모바일 메뉴 버튼이 헤더에 가려지거나, 글자가 잘리면 방문자는 다음 화면으로 넘어가기 어렵습니다. `mobile-agent-testers`는 이런 문제를 AI 테스터가 탐색하고, 재현 순서와 스크린샷을 보고서로 남기는 GitHub Actions 템플릿입니다.
+
+**첫 실행은 공개 테스트 사이트 하나, 모바일 메뉴 하나, 웹 테스터 한 명이면 충분합니다.** 메뉴를 열고 닫는 데 문제가 있는지 살펴보고, 보고서에서 고른 문제를 코딩 에이전트에게 넘겨 수정과 회귀 테스트까지 진행할 수 있습니다.
+
+Windows PowerShell에서 실행을 요청하면 GitHub Actions의 Linux 러너가 Playwright에 모바일 기기 설정을 적용해 사이트를 엽니다. 페르소나는 기기, 언어, 사용자 목표를 묶은 설정입니다. 이 글에서는 작은 화면에서 메뉴가 제대로 보이는지 확인하기 위해 `tom`의 iPhone SE 설정을 사용합니다.
+
+## 시작 전 준비
+
+다음 준비물이 필요합니다.
+
+- GitHub 계정과 새 저장소를 만들고 Actions 및 Secrets를 관리할 권한
+- Windows의 Git for Windows, GitHub CLI `gh`, PowerShell 5.1 또는 7. Git for Windows에 포함된 Git Bash와 OpenSSL은 결과 수집에도 사용합니다.
+- GitHub Actions에서 사용할 Anthropic API 키. 구독 인증을 고를 경우 로컬 Claude Code에서 발급하는 토큰이 필요합니다.
+- 로그인 없이 접근할 수 있는 **본인 소유의 공개 테스트 URL**. 개인정보나 실제 결제 데이터가 없는 사이트를 사용합니다.
+
+Git과 GitHub CLI가 없다면 Windows PowerShell에서 아래 명령으로 설치할 수 있습니다. 설치 후 터미널을 다시 열어 버전이 표시되는지 확인합니다.
+
+```powershell
+winget install --id Git.Git
+winget install --id GitHub.cli
+```
+
+```powershell
+git --version
+gh --version
+gh auth status
+```
+
+인증되지 않았다면 `gh auth login`을 실행하고 GitHub.com과 브라우저 인증을 선택합니다.
+
+GitHub의 **표준 러너는 공개 저장소에서 무료**입니다. 비공개 저장소를 쓰려면 아래 명령의 `--public`을 `--private`으로 바꾸고 계정의 Actions 사용량을 확인하세요. 공개 저장소에서는 실행 입력과 로그를 다른 사람도 볼 수 있으니 테스트 주소에 토큰을 넣지 마세요. Claude API 사용료는 모델과 사용량에 따라 별도로 계산됩니다.
+
+<Ads />
+
+## 템플릿과 초기 설정
+
+PowerShell에서 작업할 폴더로 이동한 뒤 새 테스트 전용 저장소를 만듭니다. `my-mobile-testers`는 사용할 수 있는 이름으로 바꿔도 됩니다.
+
+```powershell
+gh repo create my-mobile-testers --public --template pierridotite/mobile-agent-testers --clone
+Set-Location my-mobile-testers
+```
+
+GitHub 저장소가 만들어지고 현재 폴더에 복제됩니다. 이제 저장소 폴더에서 다음 명령을 실행합니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1
+```
+
+`setup.ps1`은 **보고서를 열 때 쓸 개인키를 내 PC에 보관하고 공개키만 GitHub에 올립니다.** 결과를 다른 PC에서 열려면 홈 폴더의 `.mobile-agent-testers`에 생성된 해당 저장소의 개인키가 필요합니다. 명령의 실행 정책 옵션은 이번 PowerShell 프로세스에만 적용됩니다.
+
+스크립트가 인증 방식을 물으면 다음 중 하나를 선택합니다.
+
+- **API 키는 `2`**를 고르고 Anthropic Console에서 만든 키를 숨김 입력에 붙여넣습니다. `ANTHROPIC_API_KEY`라는 GitHub Secret에 저장됩니다.
+- **본인 Claude 구독으로 인증하려면 `1`**을 고릅니다. 별도 터미널에서 `claude setup-token`으로 만든 토큰을 숨김 입력에 넣으면 `CLAUDE_CODE_OAUTH_TOKEN`에 저장됩니다. 구독 사용 한도는 계정 플랜을 따릅니다.
+
+스크립트는 `ARTIFACT_PASSPHRASE` Secret도 만듭니다. 웹 테스트에서 필요한 입력은 접속할 URL과 테스트 조건입니다. 이미 인증 Secret이 등록돼 있으면 인증 입력을 건너뜁니다.
+
+완료 후에는 값이 아니라 이름과 공개키의 원격 반영 여부만 확인합니다.
+
+```powershell
+gh secret list
+git status --short
+gh repo view --web
+```
+
+Secret 목록에 `ARTIFACT_PASSPHRASE`와 선택한 인증 이름이 있는지, GitHub 저장소에 `results_public.pem`이 올라왔는지 확인합니다. push가 실패했다면 오류를 해결하고 공개키가 원격 기본 브랜치에 반영된 뒤 진행합니다. 기본 제공 키가 그대로라면 워크플로의 준비 단계가 실행을 중단합니다.
+
+## 메뉴에 한정한 웹 테스트
+
+기본 페르소나 목표는 사이트 전체를 탐색하는 쪽에 가깝습니다. 메뉴만 살펴보도록 원래 브리프를 복사한 다음 맨 아래에 범위를 추가합니다. 공개 저장소에 올라가는 파일이므로 실제 주소나 비밀정보는 넣지 않습니다.
+
+```powershell
+Copy-Item AGENT_BRIEF.md briefs/menu-check.md
+Add-Content -Path briefs/menu-check.md -Encoding utf8 -Value "`n이번 웹 테스트는 읽기 전용 메뉴 확인으로 제한합니다. 시작 페이지에서 메뉴를 열고 닫고 버튼과 글자가 작은 화면에서 보이는지 확인한 뒤 보고하세요. 로그인, 입력, 제출, 구매, 전송, 삭제, 설정 변경은 하지 마세요. 다른 목표보다 이 범위를 우선합니다."
+git add briefs/menu-check.md
+git commit -m "Add read-only menu test brief"
+git push
+```
+
+GitHub 기본 브랜치에 `briefs/menu-check.md`가 보이면 러너가 브리프를 읽을 수 있습니다. 첫 실행은 로그인이나 결제 없이 둘러볼 수 있는 별도 테스트 사이트에서 진행하세요.
+
+이제 아래 주소만 본인이 관리하는 **공개 테스트 URL**로 바꿔 한 줄을 실행합니다. `localhost`는 GitHub 러너 자신의 컴퓨터를 가리키므로 Windows에서 실행 중인 개발 서버 주소로는 접근할 수 없습니다. 주소 차이는 [localhost와 접속 주소의 차이](/blog/localhost-address-differences)에서 더 자세히 다뤘습니다.
+
+```powershell
+gh workflow run agent-testers.yml -f android_personas=none -f ios_personas=none -f web_personas=tom -f web_url=https://staging.example.com -f brief=briefs/menu-check.md
+```
+
+`tom`의 기기 설정은 iPhone SE, 브라우저 엔진은 WebKit이며 언어는 `en-GB`입니다.
+
+<Image src="/mobile-agent-testers-windows/01-run.png" alt="웹 전용 실행을 위한 네 가지 입력값과 테스트 범위 안내" />
+
+**Android와 iOS의 앱 테스트를 함께 시작하지 않으려면 두 항목을 모두 `none`으로 지정하세요.** 위 값을 Windows에서 원본 실행 목록 생성기로 확인한 결과 `web`에 `tom` 한 명만 들어갔습니다. 기본 모델은 `sonnet`입니다.
+
+명령 대신 GitHub 화면을 쓰려면 저장소의 **Actions → Agent testers → Run workflow**를 열고 기본 브랜치에서 같은 `android_personas`, `ios_personas`, `web_personas`, `web_url`, `brief` 값을 입력합니다. 입력은 공개 저장소에서 공개될 수 있습니다. 버튼이 없으면 기본 브랜치에 워크플로가 있는지, Actions가 허용되어 있는지와 실행 권한을 확인합니다.
+
+목록에서 방금 실행한 줄의 `databaseId`를 복사합니다. 아래 숫자를 그 값으로 바꾸면 완료될 때까지 해당 작업을 볼 수 있습니다.
+
+```powershell
+gh run list --workflow agent-testers.yml --limit 5 --json databaseId,status,conclusion,url
+$runId = '123456789'
+gh run watch $runId
+```
+
+GitHub Actions의 실행 페이지에서 `plan`과 `web`이 돌아가는지 확인합니다. 준비 단계에서 멈췄다면 공개키와 입력값을, 웹 단계에서 멈췄다면 테스트 URL과 인증 상태를 확인합니다.
+
+<Ads />
+
+## 보고서 수집과 버그 확인
+
+워크플로의 웹 결과 artifact 이름은 `results-tom`이고 보존 기간은 14일입니다. 원격 artifact에는 암호화된 결과가 들어 있으므로, 설정에 사용한 개인키가 있는 Windows에서 수집·복호화합니다. 아래 숫자는 앞에서 확인한 실행 ID로 바꿉니다.
+
+Git Bash를 열고 앞에서 복제한 `my-mobile-testers` 폴더로 이동한 다음 실행합니다.
+
+```bash
+bash scripts/collect.sh 123456789
+```
+
+Git Bash에서 Python 3을 찾으면 `SUMMARY.md`도 만들어집니다. 요약만 빠진 경우에는 개별 보고서를 먼저 열거나, Python이 인식되는 PowerShell에서 `python scripts/summarize.py "runs/$runId" > "runs/$runId/SUMMARY.md"`로 만들 수 있습니다.
+
+확인할 위치는 다음과 같습니다.
+
+- `runs/123456789/SUMMARY.md`: Python이 사용 가능할 때 생성되는 발견 사항 요약
+- `runs/123456789/tom/results/tom/report.md`: 테스터의 개별 보고서
+- 같은 `tom` 결과 폴더의 번호가 붙은 스크린샷과 `findings.json`: 보고서의 근거와 구조화된 발견 사항
+
+다운로드할 결과가 없다면 실행 페이지의 `Artifacts`에 `results-tom`이 생성됐는지 먼저 확인합니다.
+
+보고서의 심각도만 믿고 바로 수정하기보다는 **화면 번호, 조작 순서, 실제 결과와 기대 결과**를 함께 확인합니다. 예를 들어 메뉴 버튼이 가려졌다고 적혀 있다면 해당 스크린샷에서 주소와 화면 상태를 보고, 같은 공개 테스트 사이트를 비슷한 화면 폭으로 열어 메뉴를 다시 눌러봅니다. AI가 화면이나 브라우저 특성을 잘못 해석할 수 있으므로 재현되지 않으면 미확인으로 남깁니다.
+
+<Image src="/mobile-agent-testers-windows/02-report.png" alt="연습 데이터로 만든 SUMMARY.md에서 메뉴 버튼이 헤더에 가려진 문제를 재현하는 예시" />
+
+웹 결과는 Markdown 보고서와 스크린샷으로 확인합니다. 프로젝트의 화면 지도는 Android 트레이스를 대상으로 합니다. 스크린샷과 페이지 내용은 모델이 읽으므로 공유하기 전 어떤 데이터가 들어 있는지 살펴보세요.
+
+## 실제 화면으로 보는 모바일 메뉴 잘림
+
+예제 사이트를 만들고 Windows에서 Playwright의 `iPhone SE` 기기 설정으로 열었습니다. 화면 폭은 CSS 픽셀 기준 320px입니다. 브라우저에서 메뉴 버튼을 눌러 보니 메뉴에 지정한 `max-height: 117px` 때문에 마지막 `예약 문의` 링크가 일부만 보였습니다.
+
+<Image src="/mobile-agent-testers-windows/03-mobile-menu-before.png" alt="수정 전 WebKit 캡처에서 예약 문의 링크가 메뉴 아래쪽에 잘린 화면" caption="수정 전. 메뉴 맨 아래의 예약 문의가 잘립니다." />
+
+**메뉴가 항목 수만큼 높아지도록 높이 제한을 풀고 같은 화면에서 다시 확인했습니다.** `예약 문의` 링크는 높이가 49px인데 수정 전에는 19px만 보였고, 수정 뒤에는 49px 전부가 보였습니다. 두 화면은 같은 예제 페이지를 Windows의 Playwright WebKit에서 직접 열어 캡처한 것입니다.
+
+<Image src="/mobile-agent-testers-windows/04-mobile-menu-after.png" alt="수정 후 WebKit 캡처에서 예약 문의까지 메뉴 세 항목이 모두 보이는 화면" caption="수정 후. 예약 문의까지 세 항목이 모두 보입니다." />
+
+## 수정과 회귀 테스트
+
+재현한 항목 하나를 골라 사이트 소스 프로젝트를 연 Codex나 Claude Code에 아래 문장을 전달해보세요. 대괄호 부분에는 직접 확인한 정보만 채웁니다.
+
+```text
+모바일 화면에서 메뉴 문제를 재현하고 수정해 주세요.
+테스트 URL: [내 공개 테스트 URL]
+화면 조건: [화면 폭과 브라우저]
+재현 순서: [메뉴를 여는 순서]
+실제 결과: [직접 확인한 현상]
+기대 결과: [정상 동작]
+참고 자료: [로컬 report.md와 해당 스크린샷 경로]
+먼저 원인을 확인한 뒤 최소한으로 수정하고, 같은 화면 폭에서 메뉴가 열리고 버튼이 보이는지 확인하는 Playwright 회귀 테스트를 추가해 실행 결과를 알려주세요. 개인정보 입력이나 구매·전송 동작은 하지 마세요.
+```
+
+수정한 뒤에는 그 회귀 테스트를 실행하고, 필요하면 같은 웹 페르소나와 브리프로 새 Actions 실행을 한 번 더 요청해 보고서와 화면을 비교합니다. AI 탐색은 예상하지 못한 문제를 찾는 데, 명시적인 Playwright 테스트는 이미 확인한 동작을 반복해서 지키는 데 적합합니다. 브라우저를 코딩 에이전트에 연결하는 방식 자체가 궁금하다면 [Playwright CLI와 MCP 비교](/blog/playwright-cli-vs-mcp)도 참고할 수 있습니다.
+
+## Claude Code 플러그인으로 설정 준비하기
+
+Claude Code를 이미 사용한다면 테스트 저장소의 설정을 도와주는 프로젝트 플러그인도 쓸 수 있습니다. Claude Code 대화창에서 저장소의 마켓플레이스를 추가한 뒤 플러그인 상세를 열어 구성과 설치 범위를 확인합니다.
+
+```text
+/plugin marketplace add pierridotite/mobile-agent-testers
+/plugin install mobile-agent-testers@mobile-agent-testers
+```
+
+예를 들어 `웹 테스터 tom 한 명만 쓰도록 메뉴 점검용 브리프와 실행 명령을 준비해 줘. 저장소 생성과 실행은 내가 확인한 뒤 할게.`라고 요청하면 됩니다. 시크릿은 위 설정 스크립트의 숨김 입력에서 등록하세요.
+
+## 참고자료
+
+- [mobile-agent-testers 저장소와 한국어 README](https://github.com/pierridotite/mobile-agent-testers/blob/main/i18n/ko/README.md)
+- [입력값과 웹 페르소나 설정](https://github.com/pierridotite/mobile-agent-testers/blob/main/docs/configuration.md)
+- [Windows 설정 스크립트](https://github.com/pierridotite/mobile-agent-testers/blob/main/setup.ps1)
+- [워크플로 원본](https://github.com/pierridotite/mobile-agent-testers/blob/main/.github/workflows/agent-testers.yml)
+- [결과 수집 스크립트](https://github.com/pierridotite/mobile-agent-testers/blob/main/scripts/collect.sh)
+- [대시보드와 지원 범위](https://github.com/pierridotite/mobile-agent-testers/blob/main/docs/dashboard.md)
+- [GitHub Actions 사용량과 과금](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- [Claude Code 인증](https://code.claude.com/docs/en/authentication) · [Claude API 가격](https://platform.claude.com/docs/en/about-claude/pricing)
+- [Claude Code 플러그인 설치](https://code.claude.com/docs/en/plugins/install)
