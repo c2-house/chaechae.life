@@ -9,11 +9,11 @@ thumbnail: /multica-codex-workflow/00-product.png
 
 ### 목차
 
+## Multica의 작업 구조
+
 AI에게 개발 작업을 맡기다 보면 요청은 대화창에, 진행 상황은 터미널에, 확인할 변경은 Git에 흩어집니다. **Multica는 이슈와 에이전트의 작업 기록을 한곳에서 관리하는 도구**입니다. 실제 코딩은 연결된 컴퓨터의 Codex나 Claude Code가 수행하고, Multica는 작업을 전달하고 진행과 결과를 보여줍니다.
 
 Windows에서 Multica Desktop 0.13.0과 Codex를 이용해 연습용 README 수정을 요청해봤습니다. 실행이 끝난 뒤의 답변뿐 아니라 실제 Git 변경도 확인했습니다. Claude Code 연결은 공식 문서에서 지원 여부를 확인했지만 이번에 실행하지는 않았습니다.
-
-## Multica의 작업 구조
 
 작업을 이슈로 만들고 에이전트에 맡기면 Multica가 실행을 대기열에 넣습니다. 연결된 컴퓨터의 런타임이 이를 받아 로컬 코딩 도구를 호출하고, 진행과 결과를 이슈에 남깁니다. 런타임이 오프라인이면 실행은 기다립니다. 이슈의 설명과 댓글은 작업 맥락이 되므로 어떤 파일을 어떻게 바꿀지 구체적으로 적는 편이 좋습니다. [공식 실행 구조](https://multica.ai/docs/how-multica-works)
 
