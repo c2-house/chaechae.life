@@ -1,0 +1,127 @@
+---
+title: 'Draftmux 사용법, Windows에서 GitHub PR과 Slack 초안 다듬기'
+description: 'Windows에서 Draftmux로 PR 설명을 GitHub 형태로 검토하고, 같은 변경을 짧은 Slack 공지로 정리하는 순서를 살펴봅니다.'
+author: mingke
+date: 2026/12/02
+tags: [AI, Tools]
+thumbnail: /draftmux-windows/00.png
+---
+
+### 목차
+
+## PR 설명과 팀 공지를 나눠 쓰기
+
+같은 코드 변경이라도 PR에는 **무엇을 바꿨는지와 확인 방법**, Slack에는 **팀이 알아야 할 변화와 다음 행동**이 필요합니다. Draftmux는 Markdown을 고치면서 두 곳에 어떻게 표시될지 미리 보여주는 데스크톱 편집기입니다.
+
+직접 열어 본 예제는 검색창을 `Esc`로 닫으면 포커스가 원래 버튼으로 돌아오는 변경입니다. Codex에서 만든 파일을 Draftmux로 열어 GitHub와 Slack 형식으로 검토할 수 있습니다. **대화 맥락을 이어받는 연동은 Claude Code와 pi를 지원합니다.**
+
+## Windows에서 Draftmux 실행하기
+
+Draftmux 0.8.0은 x64 Windows 10 버전 1803 이상에서 실행됩니다. 이번 실습은 [v0.8.0 공식 릴리스](https://github.com/raine/draftmux/releases/tag/v0.8.0)의 `Draftmux-0.8.0-windows-x86_64.zip`을 사용했습니다. ZIP을 받은 폴더에서 PowerShell을 열고 압축을 풉니다.
+
+```powershell
+Get-FileHash -Algorithm SHA256 .\Draftmux-0.8.0-windows-x86_64.zip
+Expand-Archive -LiteralPath .\Draftmux-0.8.0-windows-x86_64.zip -DestinationPath .\draftmux-demo
+$draftmux = (Resolve-Path .\draftmux-demo\draftmux-windows\bin\draftmux.exe).Path
+& $draftmux --version
+```
+
+첫 줄에서 나온 SHA-256 값을 릴리스 페이지의 ZIP 해시와 대조한 뒤 진행합니다. 마지막 줄에서 `draftmux 0.8.0`이 나오면 같은 PowerShell 창에서 바로 파일을 열 수 있습니다.
+
+자주 쓴다면 공식 Windows 설치 스크립트로 사용자 폴더에 설치할 수 있습니다. 이 방식은 `%LOCALAPPDATA%\Programs\Draftmux`에 앱을 설치하고 새 터미널에서 `draftmux` 명령을 쓸 수 있게 합니다. [공식 Windows 설치 안내](https://github.com/raine/draftmux/blob/v0.8.0/README.md#windows)
+
+<Ads />
+
+## PR 설명을 파일로 준비하기
+
+예문을 UTF-8로 저장하고 이름을 `pr-draft.md`로 정합니다. 맨 위의 `title`은 Draftmux에서 PR 제목을 따로 보여줍니다.
+
+```markdown
+---
+title: '검색창을 닫으면 원래 버튼으로 돌아가도록 수정'
+---
+
+## 변경 내용
+
+- `Esc`로 검색창을 닫으면 **검색 열기** 버튼으로 포커스가 돌아옵니다.
+- 키보드만으로 검색 전 위치에서 탐색을 이어갈 수 있습니다.
+
+## 확인 방법
+
+1. `Tab` 키로 **검색 열기** 버튼에 이동합니다.
+2. `Enter`로 검색창을 연 뒤 `Esc`로 닫습니다.
+3. 검색 열기 버튼에 포커스가 돌아오는지 확인합니다.
+```
+
+Codex가 이미 변경 작업을 했다면 다음처럼 요청할 수 있습니다.
+
+```text
+이번 변경의 사용자 영향과 리뷰어가 따라 할 확인 절차를 정리해 줘.
+확인한 검증 결과만 포함하고, 작업 폴더의 pr-draft.md에 초안으로 저장해 줘.
+```
+
+`pr-draft.md`가 있는 폴더로 이동한 뒤 같은 PowerShell 창에서 실행합니다. 공식 스크립트로 설치했다면 `draftmux .\pr-draft.md`로 열 수 있습니다.
+
+```powershell
+& $draftmux .\pr-draft.md
+```
+
+## GitHub 미리보기에서 검토
+
+처음 파일을 열면 상단에 `GitHub file`이 표시됩니다. README나 문서 파일을 검토할 때는 이 설정을 쓰고, PR 설명은 드롭다운에서 **`Comment, issue or PR`**을 선택합니다. 가운데 미리보기에서 제목과 변경 내용, 확인 방법이 나뉘어 보이는지 확인하세요.
+
+<Image src="/draftmux-windows/01-github.jpg" alt="Windows의 Draftmux에서 PR 제목과 변경 내용, 확인 방법을 입력하고 저장한 실제 화면" caption="GitHub 미리보기에서 제목과 확인 절차를 검토한 뒤 예제 파일에 저장했습니다." />
+
+이 PC에서는 왼쪽에서 예제 문장을 고치고 `Ctrl+S`로 저장했습니다. 가운데 미리보기와 원래의 `pr-draft.md`에 수정한 문장이 반영됐습니다. PR에 붙여 넣을 때는 제목과 본문을 각각 확인하세요.
+
+Claude Code나 pi가 연결된 초안에서는 문장을 선택한 뒤 `Shorten`으로 분량을 줄이거나 `Tighten`으로 반복 표현을 덜 수 있습니다. 받은 문장 중 변경의 의미를 유지하는 것을 골라 적용합니다.
+
+## 같은 변경을 Slack 공지로 줄이기
+
+팀 공지에서는 PR의 세 단계 검토 절차를 한 줄로 줄일 수 있습니다. 실제 화면에 사용한 예문을 `slack-draft.md`로 저장합니다.
+
+```markdown
+**검색창 키보드 동작을 고쳤어요.**
+
+이제 검색창에서 `Esc`를 누르면 **검색 열기** 버튼으로 돌아갑니다. 키보드로 곧바로 다음 항목으로 이동할 수 있어요.
+
+- 확인 방법: `Tab` → `Enter` → `Esc`
+```
+
+```powershell
+& $draftmux .\slack-draft.md
+```
+
+상단의 **`Slack`**을 누르면 줄바꿈, 굵은 글씨, 키 이름을 현재 대상 형식으로 확인할 수 있습니다. 이 PC에서는 Claude Code나 pi를 연결하지 않은 채 GitHub와 Slack 미리보기를 모두 확인했습니다.
+
+<Image src="/draftmux-windows/02-slack.jpg" alt="Windows의 Draftmux에서 Slack 형식으로 굵은 글씨와 키 이름을 확인한 실제 화면" caption="Slack을 선택하면 같은 편집기에서 공지의 줄바꿈과 강조를 확인할 수 있습니다." />
+
+공유할 때는 `Copy`로 본문을 복사하고, 실제 채널 입력창에서 붙여 넣은 모습과 글의 내용을 최종 확인하세요.
+
+<Ads />
+
+## Claude Code와 pi에서 초안 넘기기
+
+대화에 있는 변경 맥락을 이어받고 싶다면 공식 설치로 `draftmux` 명령을 준비한 뒤 PowerShell에서 `draftmux skill install`을 실행합니다. Windows에서 Claude Code를 연결할 때는 **네이티브 설치판 2.1.293 이상**이 필요합니다.
+
+| 에이전트    | 대화에서 입력할 명령             |
+| ----------- | -------------------------------- |
+| Claude Code | `/draftmux PR description`       |
+| pi          | `/skill:draftmux PR description` |
+
+초안은 원래 대화에서 분리된 세션에서 편집합니다. 검토가 끝나면 원래 대화로 돌아가 다음 작업을 맡길 수 있습니다. 예를 들어 `done, open the PR`이라고 하면 원래 에이전트가 그 요청을 처리합니다. Claude Code 대화에서 pi를 초안 작성기로 선택하려면 Draftmux의 Backend 설정이나 `draftmux open --backend pi`를 사용할 수 있습니다.
+
+## 초안 에이전트의 권한과 비용
+
+Claude Code로 이어받은 초안에서는 에이전트가 파일을 읽고 초안을 편집할 수 있습니다. 기존 hooks와 MCP 서버는 빠지고, 세션이 불러온 `CLAUDE.md`와 `.claude/rules`는 다시 읽습니다. pi는 자신의 설정과 모델, 스킬을 사용합니다.
+
+Draftmux는 MIT 라이선스의 무료 도구입니다. **AI로 문장을 다시 쓰는 작업은 사용하는 구독 한도나 API 사용량에 포함될 수 있습니다.** Windows에서는 앱이 시작될 때 전달된 환경에서 API 키를 읽습니다.
+
+Codex에서 파일을 준비하는 환경이 궁금하다면 [Codex 앱과 CLI 비교](/blog/codex-app-vs-cli)도 참고할 수 있습니다.
+
+## 참고자료
+
+- [Draftmux v0.8.0 README](https://github.com/raine/draftmux/blob/v0.8.0/README.md)
+- [Draftmux v0.8.0 릴리스](https://github.com/raine/draftmux/releases/tag/v0.8.0)
+- [Draftmux 스킬 정의](https://github.com/raine/draftmux/blob/v0.8.0/skills/draftmux/SKILL.md)
+- [Windows 설치 스크립트](https://github.com/raine/draftmux/blob/v0.8.0/install.ps1)
