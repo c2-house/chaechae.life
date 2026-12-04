@@ -53,6 +53,24 @@ const Hero = () => {
           className={styles.heroMingke}
           priority
         />
+        <Link href="/tools" className={styles.toolbox} aria-label="나만의 도구함 열기">
+          <svg viewBox="0 0 120 96" aria-hidden="true" className={styles.toolboxArt}>
+            <ellipse cx="60" cy="90" rx="46" ry="4" fill="#dcd9f2" />
+            <g className={styles.toolboxTools}>
+              <rect x="34" y="22" width="7" height="30" rx="3" fill="#b9c3cf" stroke="#234a57" strokeWidth="3" />
+              <path d="M30 20a8 8 0 0 1 15 0l-4 4h-7z" fill="#b9c3cf" stroke="#234a57" strokeWidth="3" strokeLinejoin="round" />
+              <rect x="74" y="18" width="7" height="34" rx="3" fill="#ff6596" stroke="#234a57" strokeWidth="3" />
+              <rect x="72" y="12" width="11" height="8" rx="2" fill="#00b7ba" stroke="#234a57" strokeWidth="3" />
+            </g>
+            <rect x="16" y="42" width="88" height="44" rx="8" fill="#ff9f5a" stroke="#234a57" strokeWidth="4" />
+            <rect x="22" y="50" width="76" height="5" rx="2.5" fill="#ffc285" />
+            <g className={styles.toolboxLid}>
+              <path d="M46 30v-7a6 6 0 0 1 6-6h16a6 6 0 0 1 6 6v7" fill="none" stroke="#234a57" strokeWidth="5" strokeLinecap="round" />
+              <rect x="12" y="29" width="96" height="17" rx="6" fill="#ffb36b" stroke="#234a57" strokeWidth="4" />
+              <rect x="52" y="38" width="16" height="13" rx="3" fill="#ffe3a3" stroke="#234a57" strokeWidth="3" />
+            </g>
+          </svg>
+        </Link>
         <p className={styles.ekoLabel}>
           <strong>EKO</strong>
           <span>Frontend</span>
