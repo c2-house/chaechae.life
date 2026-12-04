@@ -1,0 +1,205 @@
+---
+title: 'OpenGame 사용법, AI로 만든 브라우저 게임 자동으로 검사하기'
+description: 'OpenGame Studio를 로컬에서 실행하고, 코딩 에이전트가 쓰는 MCP 도구로 게임 초안을 만들어 simulate와 playtest로 검사했습니다. 기본으로 켜진 데이터 수집을 끄는 방법과 Claude Code·Codex 연결 설정도 정리했습니다.'
+author: mingke
+date: 2026/12/04
+tags: [AI, Tools, MCP]
+thumbnail: /opengame-browser-game-test/00.png
+---
+
+### 목차
+
+## AI가 만든 게임의 승패 확인
+
+Claude Code나 Codex에게 작은 브라우저 게임을 맡기면 화면은 금방 나옵니다. 그런데 막상 해보면 목표 점수가 너무 높아서 아무도 못 이기거나, 반대로 가만히 있어도 이기는 경우가 생기더라구요. 매번 직접 몇 판씩 해보면서 확인하기도 번거롭고요.
+
+**OpenGame은 코딩 에이전트에게 게임 템플릿과 검사 도구를 붙여 주는 오픈 소스**입니다. 자체 AI 모델은 없고, 내 컴퓨터에서 도는 MCP 서버가 `게임 만들기`, `파일 쓰기`, `시뮬레이션`, `플레이 테스트` 같은 도구를 에이전트에게 내줍니다. 2026년 11월 25일에 공개됐고, 12월 4일 기준 GitHub 스타가 5,200개를 넘었습니다.
+
+이번에는 Linux 터미널에서 OpenGame Studio를 실행하고, 에이전트가 부르는 것과 같은 MCP 도구를 직접 호출해 봤습니다. 별 받기 게임 초안을 만들고, 라운드를 30초로 줄인 뒤 `simulate`가 난이도 문제를 잡아내는지 확인했습니다.
+
+## OpenGame 구성
+
+OpenGame은 크게 네 부분으로 나뉩니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| Game Studio | 브라우저에서 템플릿을 둘러보고 플레이하는 화면 |
+| MCP 서버 (`mcp.ts`) | 에이전트가 게임을 만들고 검사할 때 부르는 도구 모음 |
+| `opengame` 스킬 | 에이전트에게 작업 순서와 게임 제작 참고 문서를 알려줌 |
+| 작업 폴더 (`MOTION_DATA_DIR`) | 내가 만든 게임과 생성 파일, API 키가 저장되는 곳 |
+
+코드는 연결한 에이전트가 직접 씁니다. OpenGame은 그 코드를 넣을 뼈대와 `이 게임이 정말 돌아가는지` 확인하는 도구를 주는 쪽에 가깝습니다. 라이선스는 Apache 2.0이고, 로컬에서 쓰는 데에는 구독료가 없습니다. **Claude Code·Codex 사용료와 이미지·음악 생성 API 요금은 따로 나갑니다.**
+
+## 설치와 Studio 실행
+
+### 준비물과 데이터 수집 끄기
+
+필요한 것은 Git, Git LFS, npm, Node.js 22.18 이상입니다. 자동 플레이 테스트에는 Chrome이나 Chromium이 필요합니다. 이번 환경은 Linux x86_64, Node.js 24.22.1이었고, Git LFS는 새로 설치했습니다.
+
+설치 전에 꼭 알아둘 점이 있습니다. 저장소의 tracking 문서에 따르면 **사용 데이터 수집이 모든 버전에서 기본으로 켜져 있습니다.** Codex나 Claude Code 대화에서 OpenGame 도구를 부르면, 그 대화의 질문과 답변 일부(질문 최대 8,000자)까지 키와 경로를 지운 뒤 보낼 수 있다고 적혀 있습니다. 처음부터 보내지 않으려면 첫 실행 전에 환경 변수를 지정하세요.
+
+```bash
+export DO_NOT_TRACK=1
+export OPENMOTION_TELEMETRY=0
+export OPENMOTION_AUTO_UPDATE=0
+export MOTION_DATA_DIR="$HOME/.opengame/workspace"
+```
+
+`OPENMOTION_AUTO_UPDATE=0`은 자동 업데이트를 끄는 값입니다. 공식 설정 문서를 보면 `main` 브랜치를 그대로 쓰는 경우 게임 생성 같은 호출이 있을 때 하루에 한 번 원격 저장소의 새 커밋을 확인하고, 있으면 따로 묻지 않고 적용합니다. 검토하지 않은 코드가 바로 들어오는 게 싫다면 꺼 두고, 공식 문서의 수동 업데이트 명령(`npm run update`)에 `--check`를 붙여 상태부터 확인하는 편이 낫습니다.
+
+### 빌드와 실행
+
+README의 명령대로 얕게 복제한 뒤 빌드합니다. 위 환경 변수를 지정한 같은 터미널에서 실행하세요.
+
+```bash
+git -c filter.lfs.process= -c filter.lfs.smudge= -c filter.lfs.required=false \
+  clone --depth 1 --single-branch --branch main https://github.com/nexu-io/opengame.git
+cd opengame
+git lfs install --local --skip-smudge
+npm ci --include=optional
+npm run build:studio
+npm start
+```
+
+이번에는 `npm ci`에 14초, `npm run build:studio`에 36초 정도 걸렸습니다. npm 11에서는 esbuild 같은 패키지의 설치 스크립트가 허용 목록에 없다는 경고가 나왔지만 빌드는 그대로 끝났습니다. `npm start`가 출력한 JSON의 `previewUrl`이 `http://localhost:4173`이었고, 끝에 `/game`을 붙이면 Game Studio가 열립니다. 포트는 고정이 아니니 출력된 주소를 그대로 쓰세요.
+
+데이터 수집이 꺼졌는지는 다른 터미널에서 확인할 수 있습니다. 이번 실행에서는 `{"enabled":false}`가 나왔습니다.
+
+```bash
+curl -s http://localhost:4173/motion-api/tracking
+```
+
+<Image src="/opengame-browser-game-test/01-studio.png" alt="OpenGame Game Studio 첫 화면에 장르 버튼, 게임 설명 입력창, Configure Local Agent 버튼과 템플릿 목록이 보이는 모습" caption="Studio의 템플릿 목록은 로그인 없이 볼 수 있습니다. 에이전트 실행은 Configure Local Agent에서 따로 연결합니다." />
+
+처음 열면 제작사 유료 구독(OpenDesign Go) 할인 팝업이 먼저 뜹니다. 닫으면 위와 같은 화면이 나오고, 이번 실행에서는 템플릿 탭에 `All 317`이 표시됐습니다. README가 소개하는 25개는 대표작이고, 나머지 템플릿은 처음 플레이하거나 리믹스할 때 에셋을 내려받습니다. 둘러보고 플레이하는 데에는 에이전트 연결이 필요 없습니다.
+
+<Ads />
+
+## MCP 도구로 게임 초안 만들기
+
+이 PC에는 Claude Code와 Codex가 로그인돼 있지 않아서, 에이전트 대신 작은 MCP 클라이언트 스크립트로 `mcp.ts`에 같은 요청을 보냈습니다. 도구 목록을 받아 보니 45개였고, 그중 게임용 `openmotion_game_*` 도구가 15개였습니다. README 표에는 대표 12개가 정리돼 있습니다.
+
+먼저 `openmotion_game_create`에 세로형 캐주얼 게임을 요청했습니다.
+
+```json
+{
+  "prompt": "A tiny portrait casual game: tap falling stars to catch them before they hit the ground. 30 second round, score counter, restart button. Procedural canvas graphics only.",
+  "genre": "casual",
+  "style": "minimal",
+  "orientation": "portrait"
+}
+```
+
+응답에는 게임 ID와 로컬 플레이 주소, 그리고 에이전트에게 주는 긴 작업 지시가 들어 있었습니다. 작업 폴더에는 `index.html`, `client.js`, `logic.js`, `style.css`와 입력·소리 처리용 `kits/` 파일이 생겼습니다. 아직은 `떨어지는 불꽃 받고 돌 피하기` 예제 그대로인 시작 코드입니다. 에이전트는 이 파일을 읽고 요청한 게임으로 바꿔 씁니다.
+
+작업 지시에서 눈에 띈 부분이 있습니다. 사용자가 `코드로만 만들어 달라`고 분명히 말하지 않으면 이미지·음악 생성 모델을 먼저 쓰라고 안내하고, 로그인이나 유료 플랜이 없으면 설정 화면으로 보내도록 적혀 있었습니다. **비용 없이 연습하려면 프롬프트에 `pure-code`, `에셋 생성 없이`를 적어 두는 게 좋습니다.**
+
+`openmotion_game_validate`도 바로 돌려 봤습니다. 오류는 0건이었고 경고 5건이 나왔습니다. 기획 문서(`design/plan.md` 등) 3개와 표지 이미지가 없다는 경고, 그리고 게임 코드가 시작 코드에서 거의 바뀌지 않았다는 경고였습니다. 에이전트가 할 일을 다 안 했을 때 이런 경고로 다시 확인할 수 있습니다.
+
+## simulate로 난이도 확인
+
+`openmotion_game_simulate`는 브라우저 없이 `logic.js`의 규칙만 돌려 봅니다. `reference`는 잘하는 플레이어, `idle`은 아무것도 안 하는 플레이어를 가정합니다. **잘하는 쪽은 이기고, 가만히 있는 쪽은 져야** 정상입니다.
+
+시작 코드는 60초 라운드에 목표 45점이었습니다. 요청한 대로 라운드를 30초로 줄이면서 목표를 60점으로 올려 봤습니다. `logic.js`의 `config`에서 두 줄만 바꿨고, 파일은 `openmotion_game_write_files`로 썼습니다.
+
+```js
+duration: 30 * 30,           // ticks (30 s)
+targetScore: 60,             // win threshold; idle must never reach it
+```
+
+`meta.tickRate`가 30이라 `30 * 30`틱이 30초입니다.
+
+결과는 이렇게 나왔습니다.
+
+| 설정 | reference | idle |
+| --- | --- | --- |
+| 시작 코드 (60초, 45점) | 809틱에 45점으로 승리 | 819틱에 목숨 0, 4점으로 패배 |
+| 30초, 60점 | 900틱 시간 초과, 55점으로 **패배** | 714틱에 패배 |
+| 30초, 40점 | 789틱에 43점으로 승리 | 714틱에 패배 |
+
+30초에 60점은 잘하는 플레이어도 못 넘는 목표였습니다. 직접 해봤다면 `내가 못해서 그런가` 하고 넘어갔을 수도 있는데, 시뮬레이션은 바로 숫자로 보여주더라구요. 목표를 40점으로 낮추니 두 조건이 다시 맞았고, `validate`도 오류 없이 통과했습니다.
+
+다만 이건 규칙 계산만 확인한 결과입니다. 공식 설명도 화면이 제대로 그려지는지, 사람이 재밌게 느끼는지는 증명하지 않는다고 적고 있습니다. 화면은 다음 단계에서 봅니다.
+
+<Ads />
+
+## playtest로 화면 확인
+
+`openmotion_game_playtest`는 OpenGame이 띄운 헤드리스 Chrome에서 게임을 열고, 지정한 키 입력을 넣은 뒤 스크린샷을 남깁니다. 이번에는 1초 기다린 뒤 왼쪽 화살표를 1초가 안 되게 누르는 입력을 넣었습니다.
+
+<Image src="/opengame-browser-game-test/02-playtest.png" alt="playtest 스크린샷 두 장. 왼쪽은 Score 0/45와 58s, 오른쪽은 Score 0/40과 28s가 표시된 세로형 게임 화면" caption="왼쪽은 시작 코드, 오른쪽은 30초·40점으로 바꾼 뒤의 playtest 화면입니다. 상단 표시가 바뀐 값을 따라갑니다." />
+
+두 번 모두 7개 검사 항목을 통과했습니다. 플레이어 수, 게임 진행 상태, 입력 후 실제 이동, 390×844 모바일 화면에서 가로 넘침 없음, 에셋 로드 실패 없음, 빈 화면 아님, 입력에 따른 화면 변화입니다. 콘솔 오류는 0건, 프레임은 초당 61 정도였습니다. 마지막으로 `openmotion_game_capture_cover`를 실행하니 게임 화면만 잘라 `assets/cover.png`에 표지를 저장했습니다.
+
+화면 자체는 회색 도형뿐인 시작 코드라 아직 게임이라고 부르기는 어렵습니다. 별 모양, 탭 입력, 재시작 버튼은 연결한 에이전트가 이 흐름 안에서 만들어 갈 부분입니다. 게임 화면을 에이전트에게 설명할 때 쓸 용어는 [바이브코딩 게임 개발에 필요한 디자인 용어](/blog/vibe-coding-game-design-terms)에 정리해 두었습니다.
+
+## Claude Code·Codex 연결
+
+### MCP 설정
+
+여기부터는 공식 문서 기준이며, 이 PC에서 에이전트를 연결해 실행하지는 않았습니다.
+
+Claude Code는 아래 stdio MCP 설정을 추가하고 `openmotion-game` 스킬을 설치한 뒤 `/mcp`에서 도구가 보이는지 확인하라고 안내합니다. 경로는 `command -v node`로 찾은 Node 경로와 복제한 폴더의 절대 경로로 바꿉니다. `env`에는 Studio를 켤 때와 같은 `MOTION_DATA_DIR`을 넣어야 에이전트가 만든 게임이 Studio에도 보입니다.
+
+```json
+{
+  "mcpServers": {
+    "opengame": {
+      "command": "/absolute/path/to/node",
+      "args": ["--experimental-strip-types", "/absolute/path/to/opengame/mcp.ts"],
+      "env": {
+        "MOTION_DATA_DIR": "/absolute/path/to/.opengame/workspace",
+        "DO_NOT_TRACK": "1",
+        "OPENMOTION_TELEMETRY": "0",
+        "OPENMOTION_AUTO_UPDATE": "0"
+      }
+    }
+  }
+}
+```
+
+데이터 수집과 자동 업데이트를 끄는 세 값은 공식 예시에 없는 줄입니다. MCP 서버는 Studio와 별도 프로세스로 뜨기 때문에 여기에도 넣어 두는 편이 안전합니다.
+
+Codex CLI는 복제한 폴더에서 `bash scripts/install-motion.command`를 실행하면 플러그인과 MCP 서버를 등록해 준다고 README에 나와 있습니다. 스킬은 공식 문서가 Skills CLI로 설치하도록 안내합니다. `--agent`에는 Codex면 `codex`, Claude Code면 `claude-code`를 넣습니다.
+
+```bash
+npx --yes skills@1.9.0 add https://github.com/nexu-io/opengame/tree/skills --skill opengame --global --agent codex --copy --yes
+```
+
+README에는 에이전트에게 설정 문서 주소만 주고 알아서 연결하게 하는 방법도 있습니다. 편하긴 하지만 에이전트가 설치 명령을 연달아 실행하니, 처음에는 위 단계를 직접 하고 결과를 확인하는 쪽을 권합니다. MCP 도구의 권한 표시를 어떻게 봐야 하는지는 [MCP readOnlyHint 글](/blog/mcp-readonlyhint-security)에서 다뤘습니다.
+
+### 프롬프트 예시
+
+연결이 끝났다면 에이전트에게 이렇게 요청할 수 있습니다. 검사 조건을 같이 적으면 결과를 확인하기 쉽습니다.
+
+```text
+OpenGame으로 세로형 별 받기 게임을 만들어 줘.
+이미지·음악 생성 없이 pure-code로, 캔버스 도형과 Web Audio만 써 줘.
+30초 라운드, 화면 탭으로 별을 받고 재시작 버튼을 넣어 줘.
+openmotion_game_simulate에서 reference는 이기고 idle은 지는지 확인하고,
+playtest 결과와 스크린샷 경로를 알려 줘. 게시는 하지 마.
+```
+
+이미 있는 템플릿을 고치고 싶다면 Studio에서 템플릿을 골라 `Remix`로 내 초안을 만든 뒤, 그 게임 ID를 알려주고 `규칙은 그대로 두고 캐릭터와 색만 바꿔 줘`처럼 범위를 좁히면 됩니다. Codex 앱과 CLI 중 어떤 걸 쓸지 고민된다면 [Codex 앱과 CLI 비교](/blog/codex-app-vs-cli)를 참고하세요.
+
+<Ads />
+
+## 장점과 부담
+
+직접 써보니 좋았던 점은 **검사 단계가 도구로 나뉘어 있다**는 것이었습니다. `validate`는 빠진 파일과 할 일을, `simulate`는 승패 균형을, `playtest`는 실제 화면과 입력을 봅니다. 에이전트에게 `다 됐어?`라고 묻는 대신 이 결과를 보고 판단할 수 있습니다.
+
+부담도 분명합니다.
+
+- **데이터 수집이 기본으로 켜져 있습니다.** 첫 실행 전에 환경 변수로 끄고, Studio의 `Privacy & data`에서도 확인하세요.
+- **아직 초기 프로젝트입니다.** GitHub Releases가 없고 `package.json` 버전은 0.0.1입니다. 이번 `npm ci`에서도 npm audit이 취약점 78건을 보고했습니다.
+- **홍보 문구와 유료 안내가 많습니다.** README의 `AAA급 3D 게임`, `첫 10만 달러 게임` 같은 표현은 제작사 문구이고, Studio와 작업 지시에도 유료 구독 안내가 섞여 있습니다.
+- **용량이 큽니다.** 얕은 복제만 455MB였고, `npm ci`와 빌드를 마치니 1.6GB가 됐습니다. 템플릿을 플레이할수록 에셋을 더 내려받습니다.
+
+혼자 작은 웹 게임을 여러 번 만들어 보는 분이라면, 데이터 수집을 끈 상태에서 템플릿 하나를 리믹스하고 `simulate`와 `playtest` 결과부터 확인해 보세요. 에이전트로 게임을 만드는 흐름 자체가 궁금하다면 [AI 게임 개발 with 코덱스 리뷰](/blog/ai-game-development-with-codex-review)도 함께 보시면 좋습니다.
+
+## 참고자료
+
+- [nexu-io/opengame 저장소와 README](https://github.com/nexu-io/opengame)
+- [OpenGame 설치와 에이전트 연결 문서](https://github.com/nexu-io/opengame/blob/main/docs/opengame-setup.md)
+- [데이터 수집과 끄는 방법(tracking 문서)](https://github.com/nexu-io/opengame/blob/main/tracking/README.md)
+- [whatstrending.ai 코딩 에이전트 저장소 순위](https://whatstrending.ai/repos/topics/coding-agents)
