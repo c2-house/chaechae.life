@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { allPosts, allProjects } from '@/lib/content';
 import { authors, navLinks, tags } from '@/constants/pages';
+import { tools } from '@/constants/tools';
 import { slugify } from '@/components/Blog/utils';
 
 const sitemap = (): MetadataRoute.Sitemap => {
@@ -15,6 +16,14 @@ const sitemap = (): MetadataRoute.Sitemap => {
     url: `https://chaechae.life/projects/${project.name}`,
     lastModified: new Date(),
   }));
+
+  const toolPages = [
+    { url: 'https://chaechae.life/tools', lastModified: new Date() },
+    ...tools.map((tool) => ({
+      url: `https://chaechae.life${tool.path}`,
+      lastModified: new Date(),
+    })),
+  ];
 
   const posts = allPosts.map((post) => ({
     url: `https://chaechae.life/blog/${post.slug}`,
@@ -38,6 +47,7 @@ const sitemap = (): MetadataRoute.Sitemap => {
     },
     ...navbarPages,
     ...projects,
+    ...toolPages,
     ...posts,
     ...tagPages,
     ...authorPages,

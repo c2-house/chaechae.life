@@ -184,6 +184,54 @@
   right: 3%;
   color: #00a8ac;
 }
+/* Easter egg: a toolbox prop sitting next to mingke that opens on hover. */
+.toolbox {
+  position: absolute;
+  z-index: 2;
+  right: 6.5%;
+  bottom: 23.5%;
+  display: block;
+  width: 12%;
+  min-width: 46px;
+  transform: rotate(6deg);
+  transition: transform 220ms ease;
+}
+.toolboxArt {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  filter: drop-shadow(0 4px 0 rgb(126 115 196 / 8%));
+}
+.toolboxLid,
+.toolboxTools {
+  transform-box: fill-box;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.toolboxLid {
+  transform-origin: left bottom;
+}
+.toolboxTools {
+  transform-origin: center bottom;
+  transform: translateY(14px);
+}
+.toolbox:hover,
+.toolbox:focus-visible {
+  transform: rotate(2deg) translateY(-2px);
+}
+.toolbox:hover .toolboxLid,
+.toolbox:focus-visible .toolboxLid {
+  transform: rotate(-22deg) translate(-2px, -6px);
+}
+.toolbox:hover .toolboxTools,
+.toolbox:focus-visible .toolboxTools {
+  transform: translateY(0);
+}
+.toolbox:focus-visible {
+  outline: 3px solid #4430c5;
+  outline-offset: 6px;
+  border-radius: 12px;
+}
 .confetti {
   position: absolute;
   top: 52%;
@@ -958,5 +1006,10 @@
   }
   .primaryButton:hover {
     transform: none;
+  }
+  .toolbox,
+  .toolboxLid,
+  .toolboxTools {
+    transition: none;
   }
 }
