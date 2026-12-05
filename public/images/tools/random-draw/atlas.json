@@ -1,0 +1,68 @@
+{
+  "columns": 24,
+  "mascots": {
+    "eko": {
+      "portrait": "/images/avatar/eko-1.png",
+      "attack": {
+        "frames": 17,
+        "placement": { "size": 1.38, "top": -1.09 }
+      },
+      "defeat": {
+        "frames": 17
+      },
+      "victory": {
+        "frames": 17,
+        "durationMs": 708
+      }
+    },
+    "mingke": {
+      "portrait": "/images/avatar/mingke-1.png",
+      "attack": {
+        "frames": 15
+      },
+      "defeat": {
+        "frames": 18
+      },
+      "victory": {
+        "frames": 24,
+        "durationMs": 1375
+      }
+    },
+    "amber": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    },
+    "rose": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    },
+    "cobalt": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    },
+    "turquoise": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    },
+    "antenna": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    },
+    "mint": {
+      "columns": 12,
+      "attack": { "frames": 12 },
+      "defeat": { "frames": 4 },
+      "victory": { "frames": 6, "durationMs": 840 }
+    }
+  }
+}

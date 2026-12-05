@@ -1,0 +1,167 @@
+.twoColumns,
+.threeColumns,
+.groups,
+.output,
+.history {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
+.groups {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  align-items: start;
+}
+
+.group {
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--media-border);
+  border-radius: 10px;
+}
+
+.group h3 {
+  font-size: 16px;
+}
+
+.group li {
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+
+.numbered {
+  padding-inline-start: 26px;
+  list-style: decimal;
+  overflow-wrap: anywhere;
+}
+
+.numbered li + li {
+  margin-top: 4px;
+}
+
+.nestedForm,
+.history {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--media-border);
+}
+
+.history summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.history li + li {
+  margin-top: 6px;
+}
+
+.checkbox {
+  display: flex;
+  min-height: 44px;
+  width: fit-content;
+  align-items: center;
+  gap: 8px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.checkbox input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--media-accent);
+}
+
+.sum {
+  color: var(--media-accent);
+  font-size: clamp(24px, 5vw, 36px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.row,
+.cities {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.row > label {
+  flex: 1 1 160px;
+}
+
+.cities li button {
+  font-weight: 600;
+}
+
+.timeList li {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--media-border);
+}
+
+.timeList time {
+  grid-column: 2;
+  grid-row: 1;
+  color: var(--media-accent);
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.timeList .details {
+  grid-column: 1 / -1;
+  color: var(--media-muted);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 625px) {
+  .twoColumns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .threeColumns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .timeList li {
+    grid-template-columns: minmax(120px, 1fr) minmax(0, 2fr) auto;
+    align-items: baseline;
+  }
+
+  .timeList time {
+    grid-column: 3;
+  }
+
+  .timeList .details {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+
+.priceList li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 9px;
+  border-top: 1px solid var(--media-border);
+  overflow-wrap: anywhere;
+}
+
+.priceList strong {
+  flex: 1 1 140px;
+}
+
+.priceList span {
+  font-variant-numeric: tabular-nums;
+}

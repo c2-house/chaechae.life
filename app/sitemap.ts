@@ -18,10 +18,9 @@ const sitemap = (): MetadataRoute.Sitemap => {
   }));
 
   const toolPages = [
-    { url: 'https://chaechae.life/tools', lastModified: new Date() },
+    { url: 'https://chaechae.life/tools' },
     ...tools.map((tool) => ({
       url: `https://chaechae.life${tool.path}`,
-      lastModified: new Date(),
     })),
   ];
 
