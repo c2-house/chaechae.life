@@ -1,0 +1,282 @@
+.draw {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+
+.settings,
+.range,
+.rosterField,
+.drawControls {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 10px;
+}
+
+.rosterField textarea {
+  min-height: 108px;
+}
+
+.rangeForm {
+  padding-top: 12px;
+  border-top: 1px solid var(--media-border);
+}
+
+.range legend {
+  margin-bottom: 8px;
+  color: #11112c;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.rangeFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 8px 10px;
+}
+
+.rangeFields button {
+  width: 100%;
+}
+
+.arena {
+  scroll-margin-top: 82px;
+}
+
+.arena:focus-visible {
+  outline: 2px solid var(--media-accent);
+  outline-offset: 3px;
+}
+
+.arenaHeader,
+.scoreboard,
+.scoreboard > :is(span, a) {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.arenaHeader {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.scoreboard {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scoreboard > :is(span, a) {
+  padding: 6px 9px;
+  border: 1px solid var(--media-border);
+  border-radius: 8px;
+  background: #f8f7ff;
+  color: var(--media-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard strong,
+.scoreboard .arenaWinners {
+  color: var(--media-accent);
+  font-weight: 780;
+}
+
+.scoreboard :is(.finalExchange, .resultLink) {
+  border-color: #a99aea;
+  background: #eee8ff;
+  color: var(--media-accent);
+  font-weight: 750;
+}
+
+.resultLink:hover {
+  text-decoration: underline;
+}
+
+.resultLink:focus-visible {
+  outline: 2px solid var(--media-accent);
+  outline-offset: 2px;
+}
+
+.scoreboard .ringOut {
+  max-width: 100%;
+  border-color: #e6b4c5;
+  background: #fff1f6;
+  color: #93234c;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.stage {
+  position: relative;
+  isolation: isolate;
+  height: clamp(326px, 40vw, 488px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--media-border);
+  border-radius: 12px;
+  background: #f4f1ff;
+}
+
+.canvas {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.arenaFloor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.empty {
+  position: absolute;
+  z-index: 2;
+  inset: 50% 8px auto;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fbf9ff;
+  color: var(--media-muted);
+  font-size: 14px;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.entryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: 6px;
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.entryGrid li {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--media-border);
+  border-radius: 7px;
+  color: #11112c;
+  font-size: 13px;
+}
+
+.robotName {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.robotStatus,
+.meter {
+  flex: none;
+  margin-left: auto;
+}
+
+.robotStatus {
+  color: var(--media-muted);
+  font-size: 11px;
+}
+
+.entryGrid li[data-status='out'] {
+  background: #f8f7fb;
+  color: var(--media-muted);
+}
+
+.entryGrid li[data-status='out'] .robotName {
+  text-decoration: line-through;
+}
+
+.entryGrid li[data-status='winner'] {
+  border-color: #a99aea;
+  background: #f1ecff;
+}
+
+.entryGrid li[data-status='winner'] .robotStatus {
+  color: var(--media-accent);
+  font-weight: 780;
+}
+
+.meter {
+  display: flex;
+  gap: 2px;
+}
+
+.meter i {
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #dcd4ea;
+}
+
+.meter i[data-filled='true'] {
+  background: #6651ff;
+}
+
+.entryGrid li[data-health='1'] .meter i[data-filled='true'] {
+  background: #aa2f57;
+}
+
+.resultTitle {
+  scroll-margin-top: 82px;
+}
+
+.resultActions {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.orderedResults li::marker {
+  color: var(--media-accent);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.drawResults {
+  display: grid;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 710px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 220px);
+    grid-template-rows: auto 1fr;
+    gap: 16px 20px;
+  }
+
+  .modeField {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .rosterField {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+  }
+
+  .drawAction {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+@media (min-width: 880px) {
+  .rangeFields {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 0.85fr) minmax(0, 1fr) auto;
+  }
+}
