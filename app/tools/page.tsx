@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  CalendarDays,
+  ScanFace,
+  Scale,
   Dices,
   Film,
   Globe,
@@ -16,6 +19,9 @@ import styles from '@/components/Tools/Tools.module.css';
 
 const icons = {
   stopwatch: Timer,
+  'date-calculator': CalendarDays,
+  'unit-price': Scale,
+  'photo-privacy': ScanFace,
   'image-resizer': ImageDown,
   'video-frame-extractor': Film,
   'random-groups': Users,
