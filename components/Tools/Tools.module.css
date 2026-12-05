@@ -20,6 +20,16 @@
 }
 
 /* Tool list */
+.toolGroups {
+  display: grid;
+  gap: 32px;
+}
+.toolGroups h2 {
+  margin-bottom: 12px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
 .toolGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -81,20 +91,6 @@
   right: 18px;
   color: #6651ff;
 }
-.soonCard {
-  display: grid;
-  place-items: center;
-  min-height: 132px;
-  padding: 24px;
-  border: 2px dashed #e6e4f2;
-  border-radius: 18px;
-  color: #676a85;
-  font-size: 18px;
-  font-weight: 600;
-  letter-spacing: -0.025em;
-  text-align: center;
-}
-
 /* Stopwatch */
 .fullscreenButton {
   position: absolute;

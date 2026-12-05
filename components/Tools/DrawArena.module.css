@@ -1,0 +1,193 @@
+.draw {
+  max-width: 1160px;
+  margin-inline: auto;
+}
+
+.settings,
+.rosterField,
+.drawControls {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: 10px;
+}
+
+.rosterField textarea {
+  min-height: 108px;
+}
+
+.arena {
+  scroll-margin-top: 82px;
+}
+
+.arena:focus-visible {
+  outline: 2px solid var(--media-accent);
+  outline-offset: 3px;
+}
+
+.arenaHeader,
+.scoreboard,
+.scoreboard > span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.arenaHeader {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.scoreboard {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scoreboard > span {
+  padding: 6px 9px;
+  border: 1px solid var(--media-border);
+  border-radius: 8px;
+  background: #f8f7ff;
+  color: var(--media-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard strong,
+.scoreboard .arenaWinners {
+  color: var(--media-accent);
+  font-weight: 780;
+}
+
+.stage {
+  position: relative;
+  height: clamp(326px, 40vw, 488px);
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--media-border);
+  border-radius: 12px;
+  background: #f4f1ff;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.empty {
+  position: absolute;
+  inset: 50% 8px auto;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  margin-inline: auto;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #fbf9ff;
+  color: var(--media-muted);
+  font-size: 14px;
+  text-align: center;
+  transform: translateY(-50%);
+}
+
+.entryGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 138px), 1fr));
+  gap: 6px;
+  max-height: 184px;
+  overflow-y: auto;
+}
+
+.entryGrid li {
+  display: flex;
+  min-width: 0;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 7px;
+  border: 1px solid var(--media-border);
+  border-radius: 7px;
+  color: #11112c;
+  font-size: 13px;
+}
+
+.robotNumber {
+  flex: none;
+  color: #a02e62;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.robotNumber[data-mascot='mingke'] {
+  color: #1b6b68;
+}
+
+.robotName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.robotStatus,
+.meter {
+  flex: none;
+  margin-left: auto;
+}
+
+.robotStatus {
+  color: var(--media-muted);
+  font-size: 11px;
+}
+
+.entryGrid li[data-status='out'] {
+  background: #f8f7fb;
+  color: var(--media-muted);
+}
+
+.entryGrid li[data-status='out'] .robotName {
+  text-decoration: line-through;
+}
+
+.entryGrid li[data-status='winner'] {
+  border-color: #a99aea;
+  background: #f1ecff;
+}
+
+.entryGrid li[data-status='winner'] .robotStatus {
+  color: var(--media-accent);
+  font-weight: 780;
+}
+
+.meter {
+  display: flex;
+  gap: 2px;
+}
+
+.meter i {
+  width: 5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #dcd4ea;
+}
+
+.meter i[data-filled='true'] {
+  background: #6651ff;
+}
+
+.resultNumber {
+  color: var(--media-accent);
+  font-weight: 750;
+}
+
+@media (min-width: 710px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 220px);
+    gap: 16px 20px;
+  }
+
+  .drawControls {
+    align-content: end;
+  }
+}

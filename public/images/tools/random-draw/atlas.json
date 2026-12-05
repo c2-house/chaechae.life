@@ -1,0 +1,29 @@
+{
+  "columns": 24,
+  "mascots": {
+    "eko": {
+      "attack": {
+        "frames": 17
+      },
+      "defeat": {
+        "frames": 17
+      },
+      "victory": {
+        "frames": 17,
+        "durationMs": 708
+      }
+    },
+    "mingke": {
+      "attack": {
+        "frames": 15
+      },
+      "defeat": {
+        "frames": 18
+      },
+      "victory": {
+        "frames": 24,
+        "durationMs": 1375
+      }
+    }
+  }
+}
