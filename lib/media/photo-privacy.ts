@@ -4,6 +4,17 @@ import { canvasBlob, MiB } from './browser';
 export type Mask = { x: number; y: number; width: number; height: number };
 export type CleanPhoto = { blob: Blob; width: number; height: number };
 
+export function drawMosaicTile(tile: HTMLCanvasElement, source: CanvasImageSource, mask: Mask) {
+  const { x, y, width, height } = mask;
+  const blockSize = Math.max(8, Math.ceil(Math.max(width, height) / 8));
+  tile.width = Math.ceil(width / blockSize);
+  tile.height = Math.ceil(height / blockSize);
+  const context = tile.getContext('2d');
+  if (!context) throw new Error('이 브라우저에서 모자이크를 그릴 수 없어요.');
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(source, x, y, width, height, 0, 0, tile.width, tile.height);
+}
+
 export async function renderPhoto(source: Blob, masks: Mask[]): Promise<CleanPhoto> {
   const image = new Image();
   const canvas = document.createElement('canvas');
@@ -24,8 +35,13 @@ export async function renderPhoto(source: Blob, masks: Mask[]): Promise<CleanPho
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('이 브라우저에서 사진을 편집할 수 없어요.');
     ctx.drawImage(image, 0, 0);
-    ctx.fillStyle = '#000';
-    for (const mask of masks) ctx.fillRect(mask.x, mask.y, mask.width, mask.height);
+    const tile = document.createElement('canvas');
+    ctx.imageSmoothingEnabled = false;
+    for (const mask of masks) {
+      drawMosaicTile(tile, canvas, mask);
+      ctx.clearRect(mask.x, mask.y, mask.width, mask.height);
+      ctx.drawImage(tile, mask.x, mask.y, mask.width, mask.height);
+    }
     return { width, height, blob: await pngPixels(await canvasBlob(canvas, 'image/png')) };
   } finally {
     canvas.width = canvas.height = 0;

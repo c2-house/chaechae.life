@@ -16,7 +16,8 @@
 
 .draft {
   position: absolute;
-  background: #000;
+  background: #e8e7ee;
+  image-rendering: pixelated;
   outline: 1px dashed #fff;
   outline-offset: -1px;
   pointer-events: none;

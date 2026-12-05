@@ -1,7 +1,7 @@
 'use client';
 
-import { useRef, useState, type PointerEvent, type FormEvent } from 'react';
-import type { CleanPhoto, Mask } from '@/lib/media/photo-privacy';
+import { useLayoutEffect, useRef, useState, type PointerEvent, type FormEvent } from 'react';
+import { drawMosaicTile, type CleanPhoto, type Mask } from '@/lib/media/photo-privacy';
 import { useBlobSource } from './MediaControls';
 import form from './ToolForms.module.css';
 import styles from './UtilityTools.module.css';
@@ -39,9 +39,16 @@ export default function PhotoEditor({
   const { width, height } = photo;
   const source = useBlobSource<HTMLImageElement>(photo.blob);
   const start = useRef<(Point & { id: number }) | null>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const tile = useRef<HTMLCanvasElement>(null);
   const [draft, setDraft] = useState<Mask>();
   const [coords, setCoords] = useState({ x: '0', y: '0', width: '', height: '' });
   const [error, setError] = useState('');
+
+  useLayoutEffect(() => {
+    const image = stage.current?.querySelector('img');
+    if (draft && tile.current && image?.naturalWidth) drawMosaicTile(tile.current, image, draft);
+  }, [draft]);
 
   function point(event: PointerEvent<HTMLDivElement>): Point {
     const box = event.currentTarget.getBoundingClientRect();
@@ -70,10 +77,11 @@ export default function PhotoEditor({
   return (
     <>
       <p className={form.hint}>
-        사진에서 얼굴이나 차량번호를 드래그해 가려 주세요. 키보드로는 아래에서 위치와 크기를 입력할
-        수 있어요.
+        얼굴이나 차량번호를 드래그하면 선택한 영역에 모자이크가 적용돼요. 키보드로는 아래에서 위치와
+        크기를 입력할 수 있어요.
       </p>
       <div
+        ref={stage}
         className={editor.stage}
         style={{
           width: `min(${width}px, ${(55 * width) / height}vh, 100%)`,
@@ -85,8 +93,10 @@ export default function PhotoEditor({
           start.current = { ...point(event), id: event.pointerId };
         }}
         onPointerMove={(event) => {
-          if (start.current?.id === event.pointerId)
-            setDraft(rectangle(start.current, point(event)));
+          if (start.current?.id === event.pointerId) {
+            const selection = rectangle(start.current, point(event));
+            setDraft(selection.width && selection.height ? selection : undefined);
+          }
         }}
         onPointerUp={(event) => {
           if (start.current?.id !== event.pointerId) return;
@@ -111,7 +121,9 @@ export default function PhotoEditor({
           draggable={false}
         />
         {draft && (
-          <span
+          <canvas
+            ref={tile}
+            aria-hidden="true"
             className={editor.draft}
             style={{
               left: `${(draft.x / width) * 100}%`,
