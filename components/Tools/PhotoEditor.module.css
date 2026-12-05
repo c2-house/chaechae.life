@@ -1,0 +1,51 @@
+.heading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.heading [role='status'] {
+  overflow: hidden;
+  text-align: end;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stage {
+  position: relative;
+  max-width: 100%;
+  background: #e8e7ee;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.stage img {
+  display: block;
+  width: 100%;
+  height: auto;
+  pointer-events: none;
+}
+
+.draft {
+  position: absolute;
+  background: #e8e7ee;
+  image-rendering: pixelated;
+  outline: 1px dashed #fff;
+  outline-offset: -1px;
+  pointer-events: none;
+}
+
+.coordinates {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 10px;
+}
+
+@media (min-width: 640px) {
+  .coordinates {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

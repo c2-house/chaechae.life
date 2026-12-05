@@ -1,0 +1,225 @@
+---
+title: 'ffmpeg-skill 사용법, 강의 영상을 릴스용 세로 영상으로 바꾸기'
+description: 'ffmpeg-skill을 Linux 터미널에 설치하고, 100초짜리 가로 강의 샘플에서 쉬는 구간을 잘라 한국어 자막이 들어간 9:16 릴스 영상으로 바꾼 뒤 규격 검사까지 해봤습니다. Claude Code·Codex 연결과 MCP 설정도 정리했습니다.'
+author: mingke
+date: 2026/12/05
+tags: [AI, Tools, MCP]
+thumbnail: /ffmpeg-skill-lecture-reels/00.png
+---
+
+### 목차
+
+## 강의 영상 쇼츠 작업
+
+강의 영상을 찍고 나면 쇼츠나 릴스용으로 짧게 잘라 올리고 싶을 때가 많습니다. 그런데 쉬는 구간 자르기, 세로 화면 맞추기, 자막 넣기, 소리 크기 맞추기를 하나씩 하다 보면 편집 프로그램을 한참 붙잡고 있게 되더라구요. 코딩 에이전트에게 `ffmpeg로 해줘`라고 맡겨도, 긴 명령어를 그럴듯하게 만들어 놓고 결과를 열어 보지 않은 채 `완료했습니다`라고 하는 경우가 있습니다.
+
+**ffmpeg-skill은 코딩 에이전트에게 영상 편집 도구 41개와 작업 순서를 알려 주는 에이전트 스킬**입니다. 내 컴퓨터의 FFmpeg로 자르고, 붙이고, 자막을 넣고, 마지막에 결과 파일을 다시 재서 검사하는 데까지 도구로 나뉘어 있습니다. MCP 서버로도 쓸 수 있고, MIT 라이선스입니다. 12월 5일 기준 GitHub 스타가 14,000개를 넘었고, whatstrending.ai의 MCP 서버 순위에서는 11월 27일부터 12월 4일까지 일주일 동안 스타가 2,491개 늘었습니다.
+
+이번에는 Linux 터미널에서 ffmpeg-skill을 설치하고, 에이전트가 부르는 것과 같은 스크립트를 직접 실행해 봤습니다. 100초짜리 가로 강의 샘플에서 쉬는 구간을 자르고, 한국어 자막이 들어간 릴스용 세로 영상으로 바꾼 뒤 규격 검사까지 확인했습니다.
+
+## ffmpeg-skill 구성
+
+ffmpeg-skill은 크게 네 부분으로 나뉩니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| `SKILL.md` | 에이전트에게 `파일부터 재고, 편집하고, 검사하라`는 작업 순서를 알려줌 |
+| `scripts/` 도구 41개 | `probe`, `cut`, `silence`, `fit`, `caption`, `render`, `check`, `look` 등 실제 편집 스크립트 |
+| `mcp/server.py` | 같은 도구를 MCP로 내주는 서버. 기본으로 12개만 목록에 보여줌 |
+| `doctor`, `contract` | 내 FFmpeg에 필요한 기능이 있는지 확인하고, 도구별 입력·출력 규칙을 JSON으로 보여줌 |
+
+에이전트가 FFmpeg 명령어를 직접 조립하지 않는다는 점이 이 도구의 특징입니다. `--aspect 9:16`, `--fit crop`처럼 이름 있는 옵션만 넘기면 스크립트가 명령을 만들고, 결과 파일의 길이와 해상도를 다시 재서 JSON으로 돌려줍니다. 공식 README에 따르면 셸을 거쳐 실행하지 않고, 호출하는 쪽에서 필터 문자열을 받지도 않습니다.
+
+**클라우드 업로드나 API 키는 필요 없습니다.** 저장소의 PRIVACY 문서에는 사용 데이터 수집이 없고, 영상은 내 컴퓨터에서만 읽고 쓴다고 적혀 있습니다. 사용 기록 파일은 `FFMPEG_SKILL_USAGE_LOG`를 켰을 때만 로컬에 남습니다.
+
+## 설치와 doctor 확인
+
+### 준비물
+
+필요한 것은 FFmpeg, Python 3.10 이상, 그리고 설치 명령을 돌릴 Node.js 16 이상입니다. 파이썬 패키지는 따로 설치하지 않습니다. 이번 환경은 Debian 13 Linux x86_64, FFmpeg 7.1.5, Python 3.13.5, Node.js 24.22.1이었고, ffmpeg-skill 버전은 12월 4일에 나온 4.40.6입니다.
+
+### setup 실행
+
+`setup`은 내 컴퓨터에 있는 에이전트 폴더(`~/.claude`, `~/.cursor`, `~/.codex`, `~/.agents`)를 찾아 스킬을 복사하고, FFmpeg가 없으면 패키지 관리자로 설치한 뒤 `doctor`까지 실행합니다. 이번에는 FFmpeg가 이미 있어서 패키지 관리자를 건드리지 않도록 `--no-ffmpeg`를 붙였습니다.
+
+```bash
+npx -y ffmpeg-skill@4.40.6 setup --no-ffmpeg
+```
+
+<Image src="/ffmpeg-skill-lecture-reels/01-setup.png" alt="npx ffmpeg-skill setup 실행 결과. Claude Code 스킬 폴더에 설치되고 94개 기능 사용 가능, 필수 누락 0개, 선택 누락 2개가 표시된 터미널" caption="setup 출력 일부입니다. 필수 기능은 모두 있고, 빠진 두 개는 음성 인식 엔진입니다." />
+
+5초 정도 걸렸습니다. 에이전트 폴더를 하나도 못 찾으면 Claude Code 위치(`~/.claude/skills/ffmpeg-skill`)에 설치한다고 README에 나와 있는데, 실제로도 그렇게 설치됐습니다. Codex에 넣으려면 `npx ffmpeg-skill --codex`(`~/.agents/skills/ffmpeg-skill`), 세 에이전트 모두면 `--all`을 쓰면 됩니다.
+
+`missing optional`에 나온 parakeet와 whisper는 말소리를 받아 적는 음성 인식 엔진입니다. 자막 문장을 내가 직접 적어 넣는다면 없어도 됩니다. 한국어 글꼴도 `renders ... ko`로 확인됐습니다.
+
+출력 중간에는 이 FFmpeg 7.1.5가 알려진 보안 취약점(CVE-2026-8461)을 고친 업스트림 버전보다 오래됐다는 경고도 있었습니다. 배포판 패키지는 버전 번호를 그대로 두고 수정만 들여올 수 있어서 취약하다는 뜻은 아니라고 같이 적혀 있었고요. 이런 부분까지 먼저 알려주는 점은 좋았습니다.
+
+<Ads />
+
+## 쉬는 구간 자르기
+
+### 샘플 영상과 probe
+
+실제 강의 녹화 대신, FFmpeg로 100초짜리 1920×1080 샘플을 만들었습니다. 슬라이드 5장이 20초씩 넘어가고, 소리는 사람 목소리 대신 일정한 톤을 넣었습니다. 17초, 48초, 79초 부근에 6~8초씩 아무 소리 없는 구간을 넣어 `말을 쉬는 부분`을 흉내 냈습니다.
+
+먼저 파일을 잽니다. ffmpeg-skill의 작업 순서도 항상 `probe`로 시작합니다.
+
+```bash
+S=~/.claude/skills/ffmpeg-skill/scripts
+python3 $S/probe.py lecture.mp4 --compact
+```
+
+```text
+lecture.mp4: 100.000s | 1920x1080 @ 30.0fps h264 yuv420p | audio aac 1ch 48000Hz
+```
+
+### silence로 무음 제거
+
+`silence.py`에 `--list`를 붙이면 파일을 만들지 않고 어디를 자를지만 보여줍니다.
+
+```bash
+python3 $S/silence.py lecture.mp4 --list
+```
+
+결과는 `3 silences, keeping 4 ranges: 81.17s of 100.00s`였습니다. 넣어 둔 세 구간(17.0~23.0초, 48.0~56.0초, 79.0~85.0초)을 정확히 찾았고, 말이 잘리지 않게 앞뒤로 0.2초씩 여유를 남겼습니다. 기본값은 -35dB 아래로 0.6초 이상 조용하면 무음으로 봅니다.
+
+목록이 괜찮으면 `-o`로 새 파일을 만듭니다.
+
+```bash
+python3 $S/silence.py lecture.mp4 -o lecture_tight.mp4 --json-brief
+```
+
+8초 정도 걸렸고, 결과 JSON에 `"verified": true`와 함께 81.167초, 1920×1080, 30fps가 찍혔습니다. 만든 파일을 다시 재서 요청한 길이와 맞는지 확인한 값입니다.
+
+원본을 지키는 장치도 확인해 봤습니다. 출력 파일을 원본과 같은 이름으로 주면 실행 자체를 거부합니다.
+
+```text
+error: refusing to run: output 'lecture.mp4' is the same file as input 'lecture.mp4'
+(the result would replace the source) -- choose a different --output/-o path
+```
+
+에이전트가 실수로 원본을 덮어쓰는 일을 도구 쪽에서 막아 주는 셈입니다. 이미 있는 다른 파일을 덮어쓰려 해도 `--overwrite`를 따로 붙여야 합니다.
+
+<Ads />
+
+## 릴스용 세로 영상 만들기
+
+### 자막 파일 준비
+
+자막은 `시작-끝 문장` 형식의 텍스트 파일로 적습니다. 시간은 무음을 뺀 `lecture_tight.mp4` 기준입니다.
+
+```text
+0:00-0:05 오늘은 바이브코딩 준비물부터 볼게요
+0:05-0:12 터미널과 코딩 에이전트만 있으면 됩니다
+0:18-0:26 프로젝트 폴더를 먼저 만들어 둡니다
+0:43-0:50 에이전트에게 첫 요청을 보내 볼게요
+1:06-1:12 결과는 꼭 직접 확인합니다
+```
+
+### render 템플릿 한 번에
+
+세로 맞추기, 자막, 소리 크기, 내보내기, 검사를 따로 부를 필요 없이 `render.py --template` 한 줄로 끝납니다. `--list-templates`로 보면 `reels`는 1080×1920, 최대 90초, -14 LUFS로 정해져 있습니다. 가로 슬라이드를 세로로 자르면(`crop`) 양옆 글자가 잘리기 때문에 `--fit blur`를 줬습니다. 원본은 가운데 그대로 두고 위아래를 흐린 배경으로 채우는 방식입니다.
+
+```bash
+python3 $S/render.py --template reels lecture_tight.mp4 --cues cues.txt --fit blur --dry-run
+python3 $S/render.py --template reels lecture_tight.mp4 --cues cues.txt --fit blur
+```
+
+`--dry-run`은 계획만 보여줍니다. 여기서 이미 `세로 맞추기 → 자막 → 소리 크기 → 내보내기` 순서와 함께 원본 소리 크기가 -34.0 LUFS라는 측정값이 나왔습니다. 실제 실행은 1분 12초 정도 걸렸고, 끝에 `check: OK for reels`가 찍혔습니다.
+
+<Image src="/ffmpeg-skill-lecture-reels/02-compare.png" alt="같은 2초 지점의 원본 가로 영상과 결과 세로 영상을 나란히 놓은 비교 이미지. 오른쪽에는 슬라이드 아래에 노란색과 흰색 한국어 자막이 보인다" caption="look.py --compare로 뽑은 2초 지점 비교입니다. 왼쪽이 원본, 오른쪽이 릴스용 결과입니다." />
+
+위 이미지는 결과를 눈으로 확인하라고 들어 있는 `look.py`로 만든 것입니다. 한국어 글꼴(Noto Sans CJK)은 자동으로 골라졌고, 자막은 단어가 하나씩 노랗게 바뀌는 방식(`--animate pop --karaoke`)이 템플릿 기본값이었습니다. 자막이 화면 가운데보다 살짝 왼쪽에 놓였는데, 릴스 템플릿의 안전 영역 설정(오른쪽 17%)을 피한 위치로 보입니다. 오른쪽에는 좋아요·댓글 버튼이 올라오니까요.
+
+눈에 띈 점이 두 가지 있었습니다.
+
+- **자막 크기가 자동으로 줄었습니다.** 요청 크기 24가 화면 높이의 4.5% 크기로 줄었고, 긴 문장 하나는 두 자막으로 나뉘었습니다. 한 자막을 두 줄 안에 넣으려고 줄인 것이라, 폰에서 보기에는 조금 작을 수 있습니다. 문장을 짧게 쓰는 편이 낫겠더라구요.
+- **흐린 배경이 거의 검게 나왔습니다.** 슬라이드 배경이 원래 단색이라 흐리게 해도 볼 게 없었던 거라, 실제 촬영 영상이면 느낌이 다를 겁니다.
+
+### check로 규격 검사
+
+`render`가 끝에 이미 검사를 돌리지만, 따로 실행하면 항목별 표를 볼 수 있습니다.
+
+```bash
+python3 $S/check.py lecture_tight_reels.mp4 --platform reels
+```
+
+<Image src="/ffmpeg-skill-lecture-reels/03-check.png" alt="check.py 결과 표. 길이, 비율, 해상도, 코덱, 소리 크기 등 12개 항목이 PASS, subtitles 항목 하나가 WARN으로 표시된 터미널" caption="13개 항목 중 실패는 0개, 경고는 자막 트랙 1개였습니다." />
+
+81.17초, 9:16, 1080×1920, H.264, -14.0 LUFS로 릴스 기준을 모두 통과했습니다. -34 LUFS였던 소리가 -14 LUFS로 맞춰졌습니다. 경고 하나는 `영상 안에 켜고 끌 수 있는 자막 트랙이 없다`는 내용입니다. 이번 자막은 화면에 새겨 넣은 것이라 생긴 경고이고, `render`가 같은 내용을 `lecture_tight_reels.srt` 파일로도 따로 남겨 줘서 업로드할 때 자막 파일로 쓸 수 있습니다.
+
+<Ads />
+
+## Claude Code·Codex 연결
+
+### MCP 설정
+
+스킬로 설치하면 Claude Code·Codex가 `SKILL.md`를 읽고 위 스크립트를 직접 실행합니다. 셸을 쓰기 어려운 MCP 클라이언트라면 같은 도구를 MCP 서버로 붙일 수 있습니다. 공식 README의 설정 예시는 이렇습니다.
+
+```json
+{
+  "mcpServers": {
+    "ffmpeg-skill": {
+      "command": "python3",
+      "args": ["/Users/you/.claude/skills/ffmpeg-skill/mcp/server.py"],
+      "env": { "FFMPEG_SKILL_ROOTS": "/Users/you/Videos" }
+    }
+  }
+}
+```
+
+`FFMPEG_SKILL_ROOTS`를 넣으면 지정한 폴더 밖의 파일은 읽지도 쓰지도 않습니다. 영상 폴더 하나만 열어 두는 편이 안심되더라구요. MCP 도구 권한을 어떻게 봐야 하는지는 [MCP readOnlyHint 글](/blog/mcp-readonlyhint-security)에서 따로 다뤘습니다.
+
+서버가 실제로 뜨는지는 작은 파이썬 스크립트로 `initialize`, `tools/list`, `tools/call`을 보내 확인했습니다. 서버 이름은 `ffmpeg-skill 4.40.6`, 도구 목록에는 `audio`, `caption`, `check`, `cut`, `export`, `fit`, `graphics`, `look`, `loudness`, `probe`, `render`, `silence` 12개가 나왔습니다. `FFMPEG_SKILL_MCP_FULL=1`을 주면 41개가 다 보입니다. `probe` 호출도 위 터미널 결과와 같은 값을 돌려줬습니다. 목록에 없는 도구도 이름으로 부를 수 있어서, 기본 12개는 에이전트가 읽어야 할 설명을 줄이려는 선택으로 보입니다. MCP 자체가 처음이라면 [MCP 알아보기](/blog/mcp-study)를 먼저 보셔도 좋습니다.
+
+Claude Code 플러그인이나 Codex 플러그인으로 설치하는 방법도 README에 있습니다. 여기부터는 공식 문서 기준이며, 이 PC에는 Claude Code와 Codex가 로그인돼 있지 않아 에이전트로 실행하지는 않았습니다.
+
+```bash
+# Claude Code 2.1.275 이상, Claude Code 안에서
+/plugin install ffmpeg-skill --marketplace kajisho5/ffmpeg-skill
+
+# Codex CLI
+codex plugin marketplace add kajisho5/ffmpeg-skill --sparse .claude-plugin
+codex plugin add ffmpeg-skill@ffmpeg-skill
+```
+
+### 프롬프트 예시
+
+연결이 끝났다면 이렇게 요청해 볼 수 있습니다. 원하는 규격과 확인 방법을 같이 적어야 에이전트가 `check`와 `look` 결과까지 보고합니다.
+
+```text
+lecture.mp4에서 말 없는 구간을 먼저 목록으로 보여줘. 원본은 덮어쓰지 마.
+괜찮으면 무음을 뺀 파일을 만들고, cues.txt 자막을 넣어 릴스용 9:16으로 만들어 줘.
+가로 슬라이드라 양옆이 잘리지 않게 blur로 맞춰 줘.
+끝나면 check.py --platform reels 결과와 look.py 이미지 경로를 알려 줘.
+```
+
+```text
+interview.mp4의 0:45~1:20과 5:00~5:25만 이어 붙여서 60초 유튜브 쇼츠로 만들어 줘.
+자막은 넣지 말고, 소리 크기만 쇼츠 기준에 맞춰 줘.
+```
+
+Codex 앱과 CLI 중 무엇으로 시작할지 고민된다면 [Codex 앱과 CLI 비교](/blog/codex-app-vs-cli)를 참고하세요.
+
+<Ads />
+
+## 장점과 부담
+
+직접 써보니 좋았던 점은 **결과를 숫자로 다시 잰다**는 것이었습니다. 무음 제거도, 릴스 변환도 끝나면 길이·해상도·소리 크기를 재서 돌려주고, `check`가 규격과 비교해 줍니다. 에이전트에게 `잘 됐어?`라고 묻는 대신 이 값을 보고 판단할 수 있습니다. 어제 [OpenGame 글](/blog/opengame-browser-game-test)에서 본 `simulate`·`playtest`처럼, 만들기와 확인하기가 도구로 나뉘어 있는 구조입니다.
+
+부담도 있습니다.
+
+- **무엇을 자를지는 정해 주지 않습니다.** 공식 문서도 어느 장면이 좋은지, 결과물을 올려도 되는지는 사람이나 에이전트가 판단할 몫이라고 적고 있습니다. `silence`도 소리 크기만 볼 뿐, 말의 내용은 모릅니다.
+- **음성 자막은 따로 준비해야 합니다.** 말소리를 받아 적는 `--transcribe`는 faster-whisper 같은 엔진을 직접 설치해야 하고, 첫 실행 때 모델을 내려받습니다. 이번에는 목소리 없는 샘플이라 이 부분은 해보지 않았습니다.
+- **업데이트가 아주 잦습니다.** 12월 4일 하루에만(한국 시간 오전 9시 전후부터 오후 4시 반까지) v4.40.2에서 v4.40.6까지 릴리스가 다섯 번 나왔습니다. 설치한 복사본은 자동으로 바뀌지 않으니, 가끔 `npx ffmpeg-skill`을 다시 실행해야 합니다.
+- **README가 매우 깁니다.** 기능이 많은 만큼 문서도 길어서, 처음에는 `render.py --template`과 `check.py` 두 개만 기억해도 충분했습니다.
+
+강의나 발표 영상을 자주 짧게 잘라 올리는 분이라면, 먼저 영상 하나로 `silence --list`와 `render --template --dry-run`부터 돌려 보세요. 파일을 만들지 않고 계획만 볼 수 있어서 부담 없이 시작할 수 있습니다. 스킬이라는 형식 자체가 궁금하다면 [Library Skills 글](/blog/library-skills)도 함께 보시면 좋습니다.
+
+## 참고자료
+
+- [kajisho5/ffmpeg-skill 저장소와 README](https://github.com/kajisho5/ffmpeg-skill)
+- [ffmpeg-skill SKILL.md (에이전트 작업 순서)](https://github.com/kajisho5/ffmpeg-skill/blob/main/SKILL.md)
+- [ffmpeg-skill 개인정보 문서(PRIVACY.md)](https://github.com/kajisho5/ffmpeg-skill/blob/main/PRIVACY.md)
+- [ffmpeg-skill 공식 사이트](https://kajisho5.github.io/ffmpeg-skill/)
+- [whatstrending.ai MCP 서버 저장소 순위](https://whatstrending.ai/repos/topics/mcp-servers)

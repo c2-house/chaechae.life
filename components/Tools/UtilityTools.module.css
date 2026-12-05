@@ -147,3 +147,21 @@
     grid-row: 1;
   }
 }
+
+.priceList li {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding-block: 9px;
+  border-top: 1px solid var(--media-border);
+  overflow-wrap: anywhere;
+}
+
+.priceList strong {
+  flex: 1 1 140px;
+}
+
+.priceList span {
+  font-variant-numeric: tabular-nums;
+}

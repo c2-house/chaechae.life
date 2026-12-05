@@ -6,7 +6,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "test": "node --experimental-strip-types --test lib/content/preview-links-loader.test.mjs lib/fetch-preview.test.mjs lib/tools/tools.test.mjs",
+    "test": "node --experimental-strip-types --test lib/content/preview-links-loader.test.mjs lib/fetch-preview.test.mjs lib/tools/tools.test.mjs lib/tools/everyday.test.mjs",
     "lint": "eslint ."
   },
   "engines": {

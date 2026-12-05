@@ -1,10 +1,13 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  CalendarDays,
   Dices,
   Film,
   Globe,
   ImageDown,
+  ShieldCheck,
+  Tags,
   Timer,
   TimerReset,
   Users,
@@ -18,11 +21,11 @@ import { siteUrl, toolboxBreadcrumbs, ToolJsonLd } from './tool-guide';
 import { toolboxMetadata } from './tool-page';
 
 const description =
-  '설치 없이 브라우저에서 쓰는 무료 도구함이에요. 랜덤 추첨과 조 편성, 온라인 스톱워치, 시간 계산, 사진 압축과 영상 프레임 저장 도구를 모았어요.';
+  '랜덤 추첨, 조 편성, 스톱워치, 날짜·시간 계산, 단가 비교, 사진 압축과 개인정보 지우기, 영상 프레임 저장을 브라우저에서 무료로 할 수 있어요.';
 
 export const metadata = toolboxMetadata(
   '/tools',
-  '무료 온라인 도구함 · 추첨, 시간 계산, 이미지·영상',
+  '무료 온라인 도구함 · 추첨, 날짜·시간 계산, 이미지·영상',
   description,
 );
 
@@ -34,6 +37,9 @@ const icons = {
   'random-draw': Dices,
   'time-sum': TimerReset,
   'time-zone-converter': Globe,
+  'date-calculator': CalendarDays,
+  'unit-price': Tags,
+  'photo-privacy': ShieldCheck,
 };
 
 const Page = () => (
@@ -100,12 +106,17 @@ const Page = () => (
           추첨기를 사용하세요.
         </p>
         <p className={styles.guideParagraph}>
-          경과 시간은 스톱워치로 측정하고, 이미 기록한 여러 시간은 시간 합산기로 더해요. 다른 도시의
-          현지 시각이 필요하면 시간대 변환기를 사용하세요.
+          경과 시간은 스톱워치로 측정하고, 여러 시간 기록은 시간 합산기로 더해요. 날짜 차이와 평일
+          수는 디데이·날짜 계산기에서, 다른 도시의 현지 시각은 세계 시간대 변환기에서 확인하세요.
         </p>
         <p className={styles.guideParagraph}>
-          사진 크기나 용량을 줄이려면 이미지 크기·용량 줄이기를, 영상 속 장면을 사진으로 남기려면
-          영상 프레임 추출기를 선택하세요.
+          용량이 다른 묶음 상품 중 어느 쪽이 저렴한지 보려면 가격·용량 비교기에서 100g, 100mL, 개당
+          가격을 비교하세요.
+        </p>
+        <p className={styles.guideParagraph}>
+          사진 파일이 크면 이미지 크기·용량 줄이기를, 촬영 위치를 지우거나 얼굴을 가리려면 사진
+          개인정보 지우기를 사용하세요. 영상 속 장면을 사진으로 남길 때는 영상 프레임 추출기를
+          선택하세요.
         </p>
       </section>
       <ToolAd />

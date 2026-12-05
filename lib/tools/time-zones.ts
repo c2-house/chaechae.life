@@ -59,6 +59,24 @@ export function cityTime(origin: Temporal.ZonedDateTime, city: City) {
     date,
     time: value.toPlainTime().toString({ smallestUnit: 'minute' }),
     offset: `UTC${value.offset}`,
+    offsetDifferenceSeconds: (value.offsetNanoseconds - origin.offsetNanoseconds) / 1_000_000_000,
     dateChange: days === -1 ? '전날' : days === 1 ? '다음 날' : '',
   };
+}
+
+export function describeTimeDifference(seconds: number, basis: City) {
+  if (seconds === 0) return '시차 없음';
+
+  const absolute = Math.abs(seconds);
+  const hours = Math.floor(absolute / 3600);
+  const minutes = Math.floor((absolute % 3600) / 60);
+  const remainder = absolute % 60;
+  const duration = [
+    hours && `${hours}시간`,
+    minutes && `${minutes}분`,
+    remainder && `${remainder}초`,
+  ]
+    .filter(Boolean)
+    .join(' ');
+  return `${cities[basis]}보다 ${duration} ${seconds > 0 ? '빠름' : '느림'}`;
 }

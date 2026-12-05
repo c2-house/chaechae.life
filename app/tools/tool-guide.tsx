@@ -63,6 +63,7 @@ export function ToolGuide({ tool, guide }: { tool: Tool; guide: Guide }) {
               url,
               description: guide.description,
               applicationCategory: 'UtilitiesApplication',
+              operatingSystem: 'Any',
               inLanguage: 'ko',
               isAccessibleForFree: true,
               offers: { '@type': 'Offer', price: 0, priceCurrency: 'KRW' },

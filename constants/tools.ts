@@ -35,9 +35,30 @@ export const timeSumTool = {
 
 export const timeZoneConverterTool = {
   name: 'time-zone-converter',
-  title: '시간대 변환기',
-  description: '회의 날짜와 시각을 여러 도시의 현지 시간으로 확인해요.',
+  title: '세계 시간대 변환기',
+  description: '한 도시의 날짜와 시간을 다른 도시의 현지 시간으로 바꾸고 시차를 비교해요.',
   path: '/tools/time-zone-converter',
+} as const;
+
+export const dateCalculatorTool = {
+  name: 'date-calculator',
+  title: '디데이·날짜 계산기',
+  description: '기준일에서 며칠 뒤인지, 두 날짜 사이에 평일이 며칠인지 계산해요.',
+  path: '/tools/date-calculator',
+} as const;
+
+export const unitPriceTool = {
+  name: 'unit-price',
+  title: '가격·용량 비교기',
+  description: '묶음 상품의 100g·100mL·개당 가격을 계산하고 같은 기준끼리 비교해요.',
+  path: '/tools/unit-price',
+} as const;
+
+export const photoPrivacyTool = {
+  name: 'photo-privacy',
+  title: '사진 개인정보 지우기',
+  description: '사진의 촬영 정보를 지우고 얼굴이나 차량번호를 가린 뒤 PNG로 저장해요.',
+  path: '/tools/photo-privacy',
 } as const;
 
 export const stopwatchTool = {
@@ -54,11 +75,15 @@ export const toolGroups = [
   },
   {
     title: '시간·날짜',
-    tools: [timeSumTool, timeZoneConverterTool, stopwatchTool],
+    tools: [timeSumTool, timeZoneConverterTool, dateCalculatorTool, stopwatchTool],
+  },
+  {
+    title: '생활 계산',
+    tools: [unitPriceTool],
   },
   {
     title: '이미지·영상',
-    tools: [imageResizerTool, videoFrameExtractorTool],
+    tools: [imageResizerTool, photoPrivacyTool, videoFrameExtractorTool],
   },
 ] as const;
 
