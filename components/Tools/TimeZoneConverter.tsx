@@ -7,6 +7,7 @@ import {
   cityOptions,
   cityTime,
   currentCityTime,
+  describeTimeDifference,
   resolveLocalTime,
   type City,
 } from '@/lib/tools/time-zones';
@@ -61,10 +62,25 @@ export default function TimeZoneConverter() {
         ? resolution[occurrence]
         : undefined;
   const rows =
-    origin && targets.length ? [basis, ...targets].map((city) => cityTime(origin, city)) : [];
-  const invite = [
-    '회의 시간',
-    ...rows.map((row) => `${cities[row.city]} · ${row.date} ${row.time} (${row.offset})`),
+    origin && targets.length
+      ? [basis, ...targets].map((city) => {
+          const row = cityTime(origin, city);
+          const comparison = [
+            row.dateChange,
+            city !== basis && describeTimeDifference(row.offsetDifferenceSeconds, basis),
+          ]
+            .filter(Boolean)
+            .join(' · ');
+          return { ...row, comparison };
+        })
+      : [];
+  const comparisonText = [
+    `도시별 현지 시간 (${cities[basis]} 기준)`,
+    ...rows.map((row) =>
+      [cities[row.city], `${row.date} ${row.time} (${row.offset})`, row.comparison]
+        .filter(Boolean)
+        .join(' · '),
+    ),
   ].join('\n');
 
   return (
@@ -129,7 +145,7 @@ export default function TimeZoneConverter() {
         </button>
 
         <fieldset className={form.fields}>
-          <legend>변환할 도시</legend>
+          <legend>비교할 도시</legend>
           {targets.length > 0 && (
             <ul className={styles.cities}>
               {targets.map((city) => (
@@ -200,7 +216,8 @@ export default function TimeZoneConverter() {
         <section className={form.panel} aria-labelledby="choose-time">
           <h2 id="choose-time">두 번 나타나는 시각이에요</h2>
           <p className={form.hint}>
-            서머타임 전환으로 기준 도시의 시각이 겹쳐요. 회의에 해당하는 시각을 선택하세요.
+            서머타임 전환으로 기준 도시의 시각이 겹쳐요. UTC 오프셋을 확인하고 변환할 시각을
+            선택하세요.
           </p>
           <label className={form.field}>
             기준 시각 구분
@@ -225,8 +242,8 @@ export default function TimeZoneConverter() {
       {rows.length > 0 && (
         <section className={form.panel} aria-labelledby="city-results">
           <div className={form.panelHeading}>
-            <h2 id="city-results">도시별 시간</h2>
-            <CopyResultButton label="초대 문구 복사" text={invite} />
+            <h2 id="city-results">도시별 현지 시간</h2>
+            <CopyResultButton label="시간 비교 결과 복사" text={comparisonText} />
           </div>
           <ul className={styles.timeList}>
             {rows.map((row) => (
@@ -237,7 +254,7 @@ export default function TimeZoneConverter() {
                 </strong>
                 <span className={styles.details}>
                   {row.date} · {row.offset}
-                  {row.dateChange && ` · ${row.dateChange}`}
+                  {row.comparison && ` · ${row.comparison}`}
                 </span>
                 <time dateTime={row.time}>{row.time}</time>
               </li>

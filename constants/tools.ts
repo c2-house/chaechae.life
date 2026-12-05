@@ -35,8 +35,8 @@ export const timeSumTool = {
 
 export const timeZoneConverterTool = {
   name: 'time-zone-converter',
-  title: '시간대 변환기',
-  description: '회의 날짜와 시각을 여러 도시의 현지 시간으로 확인해요.',
+  title: '세계 시간대 변환기',
+  description: '한 도시의 날짜와 시간을 다른 도시의 현지 시간으로 바꾸고 시차를 비교해요.',
   path: '/tools/time-zone-converter',
 } as const;
 
