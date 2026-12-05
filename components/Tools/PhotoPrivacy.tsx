@@ -5,6 +5,7 @@ import { createZip, downloadBlob } from '@/lib/media/browser';
 import { openPhoto, renderPhoto, type CleanPhoto, type Mask } from '@/lib/media/photo-privacy';
 import { MediaFileInput } from './MediaControls';
 import PhotoEditor from './PhotoEditor';
+import editor from './PhotoEditor.module.css';
 import form from './ToolForms.module.css';
 import styles from './UtilityTools.module.css';
 
@@ -93,7 +94,12 @@ export default function PhotoPrivacy() {
   return (
     <div className={form.tool}>
       <section className={form.panel}>
-        <h2>사진 선택</h2>
+        <div className={editor.heading}>
+          <h2>사진 선택</h2>
+          <p role="status" className={form.status} title={status || undefined}>
+            {status}
+          </p>
+        </div>
         <MediaFileInput
           multiple
           disabled={busy || photos.length >= 12}
@@ -139,16 +145,6 @@ export default function PhotoPrivacy() {
             </ul>
           </>
         )}
-        <p role="status" className={form.status}>
-          {status}
-        </p>
-        {errors.length > 0 && (
-          <ul role="alert" className={form.error}>
-            {errors.map((error, index) => (
-              <li key={index}>{error}</li>
-            ))}
-          </ul>
-        )}
       </section>
       {active && (
         <section className={form.panel}>
@@ -178,6 +174,13 @@ export default function PhotoPrivacy() {
             )}
           </div>
         </section>
+      )}
+      {errors.length > 0 && (
+        <ul role="alert" className={form.error}>
+          {errors.map((error, index) => (
+            <li key={index}>{error}</li>
+          ))}
+        </ul>
       )}
     </div>
   );
