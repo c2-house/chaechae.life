@@ -498,3 +498,26 @@
     transition: none;
   }
 }
+
+.guideSteps,
+.guideParagraph {
+  color: #43455c;
+  font-size: 16px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.guideSteps {
+  list-style: decimal;
+  padding-inline-start: 1.6em;
+}
+
+.guideSteps li + li,
+.guideParagraph + .guideParagraph {
+  margin-top: 8px;
+}
+
+.guideSteps li::marker {
+  color: #523bd1;
+  font-weight: 700;
+}
