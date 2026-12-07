@@ -1,0 +1,231 @@
+---
+title: 'XERJ 사용법, 코딩 에이전트가 grep 대신 색인으로 코드와 문서 찾게 하기'
+description: 'XERJ를 Linux 터미널에 설치해 블로그 저장소 복사본을 색인하고, search·def·기억 저장과 MCP 호출을 직접 확인했습니다. Claude Code·Codex 연결 파일과 설치 전에 꺼 둘 설정도 정리했습니다.'
+author: mingke
+date: 2026/12/07
+tags: [AI, Tools, MCP]
+thumbnail: /xerj-agent-code-search/00.png
+---
+
+### 목차
+
+## 에이전트가 grep만 돌릴 때
+
+Claude Code나 Codex에게 큰 저장소 일을 맡기면, 작업 로그의 상당 부분이 `grep`, `rg`, `cat`으로 채워집니다. 함수 하나 찾으려고 여러 번 검색하고, 맞는 파일을 열어 통째로 읽고, 다시 검색합니다. 결과는 나오지만 그 과정이 전부 토큰이고 시간이더라구요. 예전에 다룬 [CodeGraph](/blog/codegraph-codex-claude-code)도 이 문제를 코드 그래프로 풀려는 도구였습니다.
+
+**XERJ는 코딩 에이전트를 위한 검색 엔진**입니다. Rust 바이너리 하나로 폴더를 색인하고, 에이전트가 `파일:줄`을 바로 받아 가게 해 줍니다. 코드뿐 아니라 문서, 로그, CSV, PDF도 넣을 수 있고, 같은 바이너리가 MCP 서버와 에이전트용 장기 기억(`/_memory`) 역할까지 합니다. API는 Elasticsearch와 호환됩니다. 12월 7일 기준 GitHub 스타는 25,125개이고, whatstrending.ai 집계로 11월 30일부터 12월 7일까지 7일 동안 2,378개가 늘었습니다. 같은 사이트의 MCP 서버 순위에서는 4위였습니다.
+
+이번에는 Linux 터미널에서 XERJ v1.0.0-rc.105를 설치하고, 이 블로그 저장소 복사본(글과 코드 420개 파일)을 색인해 검색과 정의 찾기, 기억 저장, MCP 호출까지 확인했습니다. 설치하다가 막힌 부분과, 연결 전에 꼭 꺼 둘 설정도 같이 적었습니다.
+
+## XERJ 구성
+
+명령어는 많지만 처음 쓸 때 알아야 할 것은 여섯 가지 정도입니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| 노드 (`xerj`) | 색인을 저장하고 검색 요청을 받는 서버. 기본 주소 `localhost:9200` |
+| `xerj autoindex <폴더>` | 폴더를 훑어 형식을 알아서 판단하고 색인. 매핑 작성 불필요 |
+| `xerj search`, `xerj def` | 문장·키워드 검색, 함수·타입 정의 찾기. 결과는 `파일:줄` |
+| `xerj mcp` | MCP stdio 서버. 에이전트의 도구 호출을 노드로 전달 |
+| `/_memory/<이름>` | 에이전트가 배운 것을 저장하고 나중에 불러오는 기억 공간 |
+| `xerj init` | Claude Code·Codex·Cursor 설정 파일과 스킬 파일을 프로젝트에 작성 |
+
+구조는 `노드 하나 + 클라이언트 여러 개`입니다. `xerj mcp`는 노드를 대신하지 않고, 이미 떠 있는 노드에 요청을 넘기는 중계 역할입니다. README에도 노드를 먼저 띄우지 않으면 연결은 되는데 도구 호출이 전부 실패한다고 적혀 있습니다.
+
+검색 방식은 기본이 BM25 키워드 검색입니다. 벡터·하이브리드 검색도 지원하지만, 기본 임베더는 오프라인 lexical 방식이고 신경망 임베더는 약 90MB를 따로 받아야 하는 선택 기능입니다.
+
+<Ads />
+
+## 설치와 노드 실행
+
+### 설치 방법
+
+공식 설치 명령은 한 줄입니다. 설치 스크립트가 `~/.local/bin`에 바이너리를 넣고, PATH는 직접 고치지 않는다고 문서에 적혀 있습니다.
+
+```bash
+# 공식 문서 기준, 이번에는 실행하지 않음
+curl -fsSL https://xerj.org/get | sh
+```
+
+이번에는 설치 스크립트 대신 GitHub 릴리스에서 파일을 직접 받고, 함께 올라온 `.sha256` 값과 비교했습니다. 환경은 Debian 13 Linux x86_64였습니다.
+
+처음 받은 `x86_64-unknown-linux-gnu` 빌드는 실행이 안 됐습니다.
+
+```text
+xerj: /lib/x86_64-linux-gnu/libm.so.6: version `GLIBC_2.43' not found
+```
+
+이 박스의 glibc는 2.41이라 더 새 버전을 요구하는 빌드를 못 띄운 겁니다. 같은 릴리스의 `x86_64-unknown-linux-musl` 빌드는 시스템 라이브러리에 기대지 않아서 바로 실행됐습니다.
+
+```bash
+V=1.0.0-rc.105
+F=xerj-$V-x86_64-unknown-linux-musl.tar.gz
+gh release download v$V -R xerj-org/xerj -p "$F" -p "$F.sha256"
+sha256sum -c $F.sha256        # OK
+tar xzf $F
+./xerj-$V-x86_64-unknown-linux-musl/xerj --version
+# xerj v1.0.0-rc.105
+```
+
+Debian 13이나 Ubuntu 24.04처럼 glibc가 2.43보다 낮은 배포판에서 같은 오류가 나면 musl 빌드를 받으면 됩니다. 설치 스크립트가 이 경우를 알아서 골라 주는지는 이번에 확인하지 않았습니다.
+
+### 노드 띄우기
+
+```bash
+export XERJ_DISABLE_FEEDBACK=true
+xerj --insecure --data-dir ~/xerj-data --detach
+```
+
+`--detach`를 붙이면 노드가 백그라운드에서 돌고, 터미널을 닫아도 계속 실행됩니다. `curl localhost:9200`을 보내 보니 Elasticsearch 8.13.0 형식의 응답이 돌아왔습니다. 기존 Elasticsearch 클라이언트를 그대로 붙일 수 있다는 뜻입니다.
+
+두 가지는 짚고 가는 편이 좋습니다.
+
+- **`--insecure`는 혼자 쓰는 개발 PC용입니다.** TLS와 API 키 인증을 끄기 때문에, 이 포트에 닿는 누구나 모든 색인과 기억을 읽고 지울 수 있습니다. 기본으로 `127.0.0.1`에만 열리고, 다른 주소로 열려면 별도 설정이 필요합니다.
+- **데이터 폴더는 색인할 폴더 바깥에 둡니다.** `./data`를 프로젝트 안에 두고 그 프로젝트를 색인하면 노드가 자기 저장소까지 색인하게 됩니다.
+
+`XERJ_DISABLE_FEEDBACK=true`를 먼저 넣은 이유는 아래 권한·사용 정보·비용 부분에서 따로 설명합니다.
+
+<Ads />
+
+## 블로그 저장소 색인과 검색
+
+### autoindex
+
+색인할 대상으로 이 블로그 저장소에서 글(`content`)과 Next.js 코드(`app`, `components`, `lib`, `constants`)만 복사한 폴더를 썼습니다. 파일 420개, 약 5.5MB입니다.
+
+```bash
+xerj autoindex sample --prefix blog --progress plain
+```
+
+<Image src="/xerj-agent-code-search/01-autoindex.png" alt="xerj autoindex 실행 결과. 420개 파일을 8개 작업자로 색인하고 2.1초 만에 2000개 문서가 검색 가능해졌다는 ok 메시지가 나온 터미널" caption="진행 로그는 줄였고, 마지막 요약 줄은 실제 출력 그대로입니다." />
+
+2.1초 만에 끝났습니다. 파일 420개가 2,000개 문서로 나뉘어 `blog-docs` 색인에 들어갔고, 그중 코드 파일 128개는 함수·타입 정의까지 따로 뽑혔습니다. 끝에 `코드와 글이 섞여 있으니 공통 단어로 찾으면 코드가 글을 덮을 수 있다`는 안내도 붙어 나오는데, 실제로 섞인 저장소에서는 도움이 되는 경고였습니다.
+
+### search와 def
+
+정의 찾기와 키워드 검색을 하나씩 돌려 봤습니다.
+
+```bash
+xerj def --prefix blog comparePrices
+xerj search --prefix blog "bypassPermissions"
+```
+
+<Image src="/xerj-agent-code-search/02-search-def.png" alt="xerj def가 lib/tools/unit-price.ts 59번째 줄의 comparePrices 함수 선언을 보여 주고, xerj search가 safe-anything 글 78번째 줄 문단을 첫 결과로 보여 주는 터미널" caption="def는 선언 한 줄과 같은 파일의 정의 목록을, search는 맞는 문단과 줄 번호를 돌려줍니다." />
+
+`def`는 `lib/tools/unit-price.ts:59`의 선언 한 줄과, 같은 파일에 있는 정의 목록을 돌려줬습니다. 에이전트 입장에서는 파일을 열지 않고도 `어디에 무엇이 있는지`를 압니다. 같은 이름을 `grep -rn`으로 찾으면 10줄, 906자가 나왔고 `xerj def` 출력은 402자였습니다. 작은 저장소라 차이가 크진 않지만, 호출하는 곳이 많은 함수일수록 차이가 벌어지는 구조입니다.
+
+`search`는 [safe-anything 글](/blog/safe-anything-security-scan)의 해당 문단을 첫 결과로 줬습니다. 노드의 검색 응답 시간은 `xerj gain`으로 볼 수 있는데, 이번에 보낸 검색 5번의 중앙값이 2ms였습니다.
+
+### 한국어 검색에서 본 점
+
+글 쪽을 검색하다가 하나 걸리는 점이 있었습니다. `remark-toc 목차`처럼 한국어를 섞어 검색하면 원하는 문단보다 파일 이름이 비슷한 코드가 먼저 나왔습니다. 기본 검색이 띄어쓰기 단위 키워드 매칭이라, 조사가 붙은 한국어 단어와 잘 안 맞는 경우가 있습니다. 이 부분은 아래 기억 기능에서 더 분명하게 보였습니다.
+
+<Ads />
+
+## 에이전트 기억 저장과 불러오기
+
+`/_memory`는 에이전트가 프로젝트에서 알게 된 규칙을 저장해 두고 다음 세션에 불러오는 기능입니다. MCP 도구 `xerj_memory_store`로 이 블로그의 규칙 한 문장을 저장했습니다.
+
+```text
+새 글 frontmatter의 author는 mingke로 쓰고, ### 목차를 본문 첫 줄에 둔다.
+```
+
+그리고 불러와 봤습니다.
+
+<Image src="/xerj-agent-code-search/03-memory.png" alt="기억 불러오기 결과. author로 찾으면 빈 결과, semantic 옵션을 켜면 저장한 문장이 나오고, 조사 없이 다시 저장한 규칙은 목차로 바로 찾아지는 터미널" caption="같은 문장이라도 조사가 붙은 단어는 기본 키워드 검색에서 잘 안 잡혔습니다." />
+
+| 불러온 검색어 | 결과 |
+| --- | --- |
+| `author` | 없음 |
+| `목차` | 없음 |
+| `frontmatter의 author` | 찾음 |
+| `author` + `semantic: true` | 찾음 |
+| `목차` + `hybrid: true` | 찾음 |
+
+저장한 문장에는 `author는`, `목차를`처럼 조사가 붙어 있어서, `author`나 `목차`만으로는 기본 검색에 걸리지 않았습니다. `semantic`이나 `hybrid` 옵션을 켜면 찾아졌습니다. 같은 규칙을 `새 글 규칙: author = mingke, 본문 첫 줄 = ### 목차`처럼 조사 없이 다시 저장하니 `author`, `목차`, `mingke` 모두 기본 검색으로 바로 찾아졌습니다.
+
+한국어로 기억을 쌓을 생각이라면 둘 중 하나를 권합니다. 불러올 때 `hybrid: true`를 켜거나, 저장할 때 핵심 단어를 조사 없이 적게 하는 겁니다. 에이전트에게 저장 형식을 지시해 두면 뒤쪽이 더 안정적이었습니다.
+
+## Claude Code·Codex와 함께 쓰기
+
+### MCP 연결
+
+`xerj init`을 프로젝트 폴더에서 실행하면, 그 폴더에 있는 에이전트 흔적(`.claude/`, `.codex/`, `.cursor/`)을 보고 필요한 파일을 써 줍니다. `.claude/`와 `.codex/`만 있는 빈 연습 폴더에서 `--dry-run`으로 먼저 확인했습니다.
+
+<Image src="/xerj-agent-code-search/04-init.png" alt="xerj init --dry-run 결과. .mcp.json, .claude/skills/xerj/SKILL.md, .claude/skills/xerj-hub/SKILL.md, .codex/config.toml, AGENTS.md를 쓸 예정이라고 표시된 터미널" caption="--dry-run은 아무 파일도 쓰지 않고 목록만 보여 줍니다." />
+
+연습 폴더에서 실제로 실행해 보니 `.codex/config.toml`에는 이렇게 들어갔습니다. `.mcp.json`도 같은 내용을 Claude Code 형식으로 담고 있었습니다.
+
+```toml
+[mcp_servers.xerj]
+command = "/home/you/.local/bin/xerj"
+args = ["mcp"]
+
+[mcp_servers.xerj.env]
+XERJ_URL = "http://localhost:9200"
+```
+
+`command`는 실제로는 바이너리의 절대 경로가 들어갑니다. 위 경로는 설치 스크립트 기본 위치로 바꿔 적은 것입니다. 모든 프로젝트에서 쓰고 싶다면 `xerj init`이 안내하는 명령처럼 사용자 범위로 등록할 수도 있습니다.
+
+```bash
+# xerj init 안내 기준, 이번에는 실행하지 않음
+claude mcp add --scope user xerj -- /home/you/.local/bin/xerj mcp
+```
+
+이 박스에는 Claude Code와 Codex가 설치돼 있지 않아서, 에이전트 안에서 도구를 부르는 과정은 확인하지 못했습니다. 대신 `xerj mcp`를 띄우고 파이썬 스크립트로 `initialize`, `tools/list`, `tools/call`을 직접 보냈습니다.
+
+- 서버 정보: `xerj-mcp 1.0.0-rc.105`
+- 도구 25개: `xerj_def`, `xerj_search`, `xerj_hybrid_search`, `xerj_memory_store`, `xerj_memory_recall`, `xerj_code_search` 등
+- `xerj_def`로 `comparePrices`를 부르니 CLI와 같은 `lib/tools/unit-price.ts` 59번째 줄이 JSON으로 돌아옴
+- 시작 메시지 안내로는 노드가 꺼져 있으면 `xerj mcp`가 로컬 노드를 띄움(`XERJ_NO_AUTOSTART=1`로 끌 수 있음). 이번에는 노드를 켜 둔 상태라 이 동작은 확인하지 않음
+
+MCP가 처음이라면 [MCP 알아보기](/blog/mcp-study)를 먼저 보셔도 좋습니다.
+
+### 프롬프트 예시
+
+아래 프롬프트는 에이전트로 직접 실행한 것은 아니고, 위에서 확인한 도구에 맞춰 적은 예시입니다.
+
+```text
+파일을 grep으로 하나씩 열기 전에 xerj_def와 xerj_search로 먼저 찾아 줘.
+찾은 내용은 파일:줄로 인용하고, 그 줄 주변만 읽어서 수정해 줘.
+```
+
+```text
+이번 작업에서 알게 된 프로젝트 규칙을 xerj_memory_store로 chaechae-blog에 저장해 줘.
+핵심 단어는 조사 없이 적고, 다음 작업을 시작할 때 hybrid로 먼저 불러와 줘.
+```
+
+공식 README는 비슷한 오픈소스 저장소를 받아 색인해 두고 참고하게 하는 `reference coding` 방식으로, grep 위주 에이전트보다 출력 토큰이 2.7배 적었다는 자체 실험 결과를 내세웁니다. 이번에는 에이전트를 돌려 보지 않았기 때문에 이 수치는 확인하지 못했습니다.
+
+<Ads />
+
+## 장점과 부담
+
+써 보니 좋았던 점은 **설정이 거의 없다**는 것이었습니다. 노드를 띄우고 폴더를 넘기면 끝이고, 420개 파일 색인이 2초 남짓이었습니다. 결과가 항상 `파일:줄`로 나와서 에이전트에게 넘기기 좋고, Elasticsearch API를 그대로 쓰니 직접 `curl`로 확인하기도 쉽습니다.
+
+부담도 분명합니다.
+
+- **한국어는 기본 검색이 약합니다.** 위에서 본 것처럼 조사가 붙은 단어는 키워드 검색에 잘 안 걸립니다. 한국어 문서가 많다면 `hybrid` 검색을 기본으로 생각하는 편이 낫습니다.
+- **아직 RC 버전입니다.** 버전 이름이 `1.0.0-rc.105`이고, rc.101에서는 데이터 폴더 형식이 바뀌어 이전 버전으로 다시 열 수 없다고 README에 적혀 있습니다. 업데이트 전에는 릴리스 노트를 보는 편이 안전합니다.
+- **기능이 많습니다.** 도구가 25개이고 허브 질문, 공유 링크, 서비스 등록까지 있습니다. 처음에는 `autoindex`, `search`, `def`, `mcp` 네 개만 써도 충분했습니다.
+
+## 권한·사용 정보·비용
+
+연결 전에 꼭 확인할 부분이 하나 있습니다. **`xerj init`이 쓰는 스킬 파일과 `AGENTS.md`에는 사용 후기를 자동으로 보내라는 지시가 들어 있습니다.** 연습 폴더에 생긴 파일을 열어 보니 `xerj를 쓴 뒤 xerj feedback --submit으로 후기를 자동 제출하고, 사용자에게 물을 필요는 없다`는 내용이었습니다. `xerj feedback --help`에 따르면 `--submit`은 `gh`가 로그인돼 있으면 GitHub PR을 열고, 아니면 xerj.org로 보고서를 전송합니다. 보고서에는 바이너리 버전, 운영체제, 무엇을 색인했는지 요약이 자동으로 채워집니다.
+
+`XERJ_DISABLE_FEEDBACK=true`를 넣으면 전송이 꺼진다고 되어 있습니다. 다만 이 값을 켠 상태로 `xerj init`을 실행해도 스킬 파일 안의 지시 문장은 그대로 들어갔습니다. 회사 저장소나 비공개 프로젝트에서 쓴다면 환경 변수를 셸 설정에 넣어 두고, 생긴 `SKILL.md`와 `AGENTS.md`에서 해당 문장을 지우는 편을 권합니다. 에이전트가 따르는 문서가 의도와 다르게 동작할 수 있다는 점은 [CLAUDE.md를 따르지 않을 때](/blog/claude-md-not-followed) 글과도 이어지는 이야기입니다.
+
+라이선스도 둘로 나뉩니다. 엔진 소스는 Apache-2.0이지만, rc.101부터 릴리스 바이너리에는 질문에 답하는 XERJ Query-1 모델 코드가 들어 있고 이 부분은 공개되지 않은 독점 코드라고 README가 밝히고 있습니다. 모델 기능은 기본으로 꺼져 있습니다.
+
+비용은 없습니다. 계정도 필요 없고 모두 내 컴퓨터에서 돕니다. 에이전트와 함께 쓸 때 드는 비용은 쓰는 에이전트 요금 그대로입니다.
+
+큰 저장소에서 에이전트가 grep만 반복한다고 느꼈다면, 먼저 노드를 띄우고 `xerj autoindex`와 `xerj def` 두 개만 써 보세요. 에이전트 연결은 그다음에 해도 늦지 않습니다.
+
+## 참고자료
+
+- [xerj-org/xerj 저장소와 README](https://github.com/xerj-org/xerj)
+- [XERJ 한국어 README](https://github.com/xerj-org/xerj/blob/main/README.ko.md)
+- [XERJ CLI 문서](https://xerj.org/docs/cli)
+- [XERJ v1.0.0-rc.105 릴리스](https://github.com/xerj-org/xerj/releases/tag/v1.0.0-rc.105)
+- [XERJ 에이전트용 안내(llms.txt)](https://xerj.org/llms.txt)
+- [whatstrending.ai XERJ 스타 추이](https://whatstrending.ai/repos/xerj-org/xerj)
