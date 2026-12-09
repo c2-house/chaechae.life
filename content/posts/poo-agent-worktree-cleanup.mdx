@@ -1,0 +1,218 @@
+---
+title: 'poo 사용법, 코딩 에이전트가 남긴 워크트리와 빌드 캐시 안전하게 정리하기'
+description: 'poo 0.1.23 CLI를 Linux 터미널에 설치해 에이전트 워크트리 스캔, 정리 미리보기, 병합된 워크트리 정리, 커밋 안 한 작업 백업까지 직접 확인했습니다. MCP 서버로 정리를 요청했을 때의 승인 규칙도 정리했습니다.'
+author: mingke
+date: 2026/12/09
+tags: [AI, Tools, Git]
+thumbnail: /poo-agent-worktree-cleanup/00.png
+---
+
+### 목차
+
+## 에이전트 워크트리가 쌓일 때
+
+Claude Code나 Codex에게 일을 나눠 맡기다 보면 [Git worktree](/blog/git-worktree-ai-parallel)를 자주 쓰게 됩니다. 작업마다 폴더가 따로 생기니 서로 파일이 섞이지 않아서 좋은데, 문제는 일이 끝난 뒤입니다. 워크트리마다 `node_modules`나 `target` 같은 빌드 결과가 따로 생기고, 병합이 끝난 워크트리도 지우지 않으면 그대로 남습니다. [Orca](/blog/orca-codex-worktrees)나 [Herdr](/blog/herdr-agent-workspace)처럼 여러 에이전트를 같이 돌리는 도구를 쓰면 이런 폴더가 더 빨리 쌓이죠.
+
+그렇다고 에이전트에게 `디스크 좀 비워 줘`라고 맡기기는 불안합니다. `rm -rf`로 지우다가 아직 커밋하지 않은 작업까지 날릴 수 있기 때문입니다.
+
+**poo는 개발 작업이 남긴 디스크 공간을 찾아서 안전하게 비워 주는 도구**입니다. 빌드 결과, 캐시, 에이전트 워크트리를 찾아 `얼마나 아깝지 않은지`를 등급으로 나누고, 지우기 전에 미리 보여 주고, 커밋하지 않은 작업은 stash로 백업한 뒤에 지웁니다. macOS 메뉴 막대 앱도 있지만 CLI와 MCP 서버는 Linux에서도 쓸 수 있습니다. 저장소는 11월 15일에 만들어졌고, 12월 9일 기준 GitHub 스타는 536개입니다. whatstrending.ai 기록으로는 최근 7일 동안 410개가 늘었습니다.
+
+이번에는 Linux 터미널에서 poo 0.1.23을 설치하고, 연습용 저장소에 에이전트 워크트리 네 개를 만든 뒤 스캔, 정리 미리보기, 실제 정리, 커밋 안 한 작업 백업과 복구까지 확인했습니다. 에이전트가 MCP로 정리를 요청했을 때 어디까지 혼자 지울 수 있는지도 직접 호출해서 봤습니다.
+
+## poo 구성
+
+poo는 하나의 실행 파일 안에 여러 역할이 들어 있습니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| `poo` CLI | 스캔, 목록, 정리 계획, 정리, 백업 확인. 터미널에서는 사람용 화면, 파이프로 넘기면 JSON |
+| 규칙(rule) | 어떤 폴더가 무엇이고 지우면 무엇을 다시 만들어야 하는지 적은 TOML 규칙. 이번 버전에서 659개가 로드됨 |
+| 등급(tier) | `junk`, `cold`, `idle`, `warm`, `hot`, `review`, `protected` 일곱 단계. 지웠을 때 아쉬운 정도 |
+| 계획(plan) | `quick`, `stale`, `deep`, `emergency`. 계획마다 어느 등급까지 지울지 정해져 있음 |
+| MCP 서버·스킬 | `poo mcp`와 에이전트용 스킬. 에이전트가 정해진 등급 안에서만 정리 |
+| macOS 앱 | 메뉴 막대 앱과 일정 실행(launchd). 이번 글에서는 다루지 않음 |
+
+등급 이름이 낯설 수 있는데, 화면에서는 `unused`(안 쓰는 중), `idle`(몇 시간 이상 안 건드림), `active now`(지금 쓰는 중), `check first`(사람이 먼저 봐야 함)처럼 풀어서 보여 줍니다. 핵심은 **지금 쓰는 것과 커밋 안 한 작업이 있는 것은 기본 정리 대상에서 빠진다**는 점입니다.
+
+## 설치와 첫 스캔
+
+### 설치 방법
+
+공식 README가 안내하는 CLI 설치 방법은 설치 스크립트입니다. macOS라면 Homebrew로도 설치할 수 있습니다.
+
+```bash
+# 공식 README 기준
+curl -fsSL poo.morajabi.com/install | sh
+```
+
+이번에는 스크립트를 실행하지 않고, 릴리스 페이지의 Linux용 압축 파일을 받아 체크섬을 확인한 뒤 작업 폴더에 풀었습니다. 환경은 Debian 13 Linux(x86_64)입니다.
+
+```bash
+gh release download v0.1.23 -R morajabi/poo \
+  -p 'poo-x86_64-unknown-linux-gnu.tar.gz' -p SHA256SUMS
+grep x86_64-unknown-linux SHA256SUMS | sha256sum -c   # OK
+tar xzf poo-x86_64-unknown-linux-gnu.tar.gz
+cp poo/poo ./bin/ && export PATH=$PWD/bin:$PATH
+poo --version   # poo 0.1.23
+```
+
+한 가지 더 해 둔 것이 있습니다. 이 컴퓨터는 다른 작업도 같이 돌아가는 공용 환경이라, poo가 실제 홈 폴더의 캐시를 건드리지 않도록 `HOME`을 테스트용 폴더로 바꿔서 실행했습니다. 아래 화면의 `~`는 모두 그 테스트 폴더입니다. 내 PC에서 쓴다면 이 과정은 필요 없습니다.
+
+### doctor와 roots
+
+설치 직후에는 `poo doctor`로 상태를 확인하고, 프로젝트가 모여 있는 폴더를 `roots`로 등록한 뒤 스캔합니다.
+
+```bash
+poo doctor
+poo roots add ~/dev
+poo scan && poo overview
+```
+
+<Image src="/poo-agent-worktree-cleanup/01-setup.png" alt="poo --version 0.1.23, poo doctor 결과, roots add로 ~/dev를 등록한 결과, 첫 스캔 뒤 overview에서 Worktrees와 Dependencies 영역 크기와 quick, stale, deep 계획 크기를 보여 주는 터미널" caption="Linux에서 실행했는데도 doctor가 macOS의 전체 디스크 접근 권한 안내를 띄웁니다." />
+
+`doctor`는 규칙 659개가 정상 로드됐고 `~/dev`를 프로젝트 폴더로 찾았다고 알려 줬습니다. 그런데 Linux에서 실행했는데도 **macOS의 `전체 디스크 접근 권한`이 없다는 경고**가 나왔습니다. `overview`에도 이 권한이 없어서 규칙 34개가 꺼져 있다는 안내가 붙습니다. 꺼진 규칙은 브라우저 프로필, Mail, Messages 같은 macOS 앱 폴더라서 Linux에서는 신경 쓰지 않아도 되는 경고였습니다. 아직 macOS 중심으로 만들어진 도구라는 점이 이런 데서 보입니다.
+
+첫 스캔은 1초도 안 걸렸습니다. 다만 테스트 폴더에 연습용 저장소 하나만 있었기 때문이고, 공식 안내에는 바쁜 디스크에서 첫 전체 스캔이 1~2분 걸린다고 적혀 있습니다.
+
+<Ads />
+
+## 다 쓴 워크트리 정리
+
+### 연습용 저장소 준비
+
+실제 상황과 비슷하게 `~/dev/shop` 저장소를 만들고, poo가 Claude Code 워크트리로 알아보는 `.claude/worktrees/` 아래에 워크트리 세 개를 만들었습니다. 각 워크트리에는 크기를 확인하기 쉽게 가짜 패키지 파일을 넣은 `node_modules`를 두었습니다.
+
+| 워크트리 | 상태 | node_modules |
+| --- | --- | --- |
+| `feat-login` | 커밋 후 main에 병합 완료, 10일 전 마지막 작업 | 120MB |
+| `feat-search` | 커밋했지만 아직 병합 안 함, 10일 전 마지막 작업 | 60MB |
+| `feat-cart` | 커밋 안 한 `cart.js`와 `.env`가 있음 | 80MB |
+
+10일 전이라는 시간은 `touch -d '10 days ago'`로 파일 시간을 바꿔서 만든 것입니다. 처음에는 이걸 빼먹었더니 방금 만든 워크트리가 전부 `active now`로 나와서 아무것도 정리 대상에 오르지 않았습니다. **최근 1시간 안에 건드린 워크트리는 쓰는 중으로 보고 기본 정리에서 뺀다**는 규칙이 그대로 동작한 셈입니다.
+
+### plan과 dry-run
+
+정리하기 전에 `worktrees`로 상태를 보고, `plan stale`로 무엇이 지워질지 미리 봅니다. `stale`은 지금 아무도 쓰지 않는 것만 고르는 계획입니다.
+
+```bash
+poo worktrees
+poo plan stale
+poo clean --plan stale --dry-run
+poo clean --plan stale -y
+git worktree list
+```
+
+<Image src="/poo-agent-worktree-cleanup/02-plan-clean.png" alt="poo worktrees가 feat-login은 merged unused, feat-cart는 changes check first, feat-search는 clean idle로 보여 주고, plan stale이 feat-login 워크트리 전체와 feat-search의 node_modules 두 항목 189MB를 고른 뒤, 실제 정리 후 git worktree list에 feat-cart와 feat-search만 남은 터미널" caption="병합된 워크트리는 통째로, 병합 안 된 워크트리는 node_modules만 정리 대상에 올랐습니다." />
+
+결과가 꽤 납득이 갔습니다.
+
+- `feat-login`은 커밋이 이미 main에 들어가 있어서 **워크트리 전체**가 정리 대상이 됐습니다.
+- `feat-search`는 아직 병합되지 않은 커밋이 있어서 워크트리는 남기고 **`node_modules`만** 골랐습니다.
+- `feat-cart`는 커밋 안 한 작업이 있어서 `check first`로 표시되고 계획에서 빠졌습니다.
+
+`--dry-run`으로 189MB가 비워진다는 것을 확인한 뒤 실제로 정리했습니다. 끝나고 `git worktree list`를 보면 `feat-login`만 사라졌고, `git branch`에는 `feat-login` 브랜치가 그대로 남아 있었습니다. poo는 워크트리를 지울 때 `rm`이 아니라 `git worktree remove`를 쓰고, 브랜치와 커밋은 건드리지 않습니다. 정리 기록은 `poo history`에서 다시 볼 수 있습니다.
+
+## 커밋 안 한 작업이 있는 워크트리
+
+가장 궁금했던 부분은 `feat-cart`처럼 커밋 안 한 작업이 있는 워크트리를 일부러 지울 때였습니다. 먼저 확인 옵션 없이 id만 넣어 봤습니다.
+
+```bash
+poo clean b110583cb88e
+poo clean b110583cb88e --include-in-use -y
+poo backups
+```
+
+<Image src="/poo-agent-worktree-cleanup/03-dirty.png" alt="확인 없이 clean을 실행하면 needs confirmation 오류와 종료 코드 5가 나오고, --include-in-use -y로 실행하면 .env 파일을 백업 폴더에 복사하고 커밋 안 한 작업을 stash로 저장한 뒤 정리하며, backups 목록과 워크트리를 다시 만든 뒤 stash apply로 cart.js가 돌아온 모습을 보여 주는 터미널" caption="지우기 전에 .env 복사본과 stash를 남기고, 그 위치를 출력에 적어 줍니다." />
+
+확인 없이 실행하면 `needs confirmation` 오류와 함께 종료 코드 5로 멈춥니다. 이 항목은 `poo show`에서도 `--include-in-use`가 있어야 지울 수 있다고 표시돼 있어서, 그 옵션과 `-y`를 같이 붙여 다시 실행했습니다. 그러면 지우기 전에 두 가지를 먼저 해 둡니다.
+
+1. git이 무시하는 작은 설정 파일(`.env` 같은 것)을 `~/.local/state/poo/backups/` 아래로 복사합니다.
+2. 커밋 안 한 작업을 `git stash -u`로 저장합니다. stash 이름에 워크트리 이름과 시간이 들어갑니다.
+
+정말 되살아나는지 확인하려고 같은 브랜치로 워크트리를 다시 만들고 `git stash apply`를 했더니 `cart.js`가 내용 그대로 돌아왔습니다. 백업 파일은 기본 설정에서 2GB 한도 안에 보관되고, 90일이 지나면 정리됩니다. `.env`처럼 민감한 파일의 복사본이 백업 폴더에 남는다는 점은 알고 쓰는 편이 좋겠습니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### 스킬과 MCP 설치
+
+에이전트 연결은 명령 하나로 합니다. `all` 대신 `claude`, `codex`, `cursor`, `gemini` 같은 이름을 넣으면 하나만 설치합니다.
+
+```bash
+poo integration status
+poo integration install claude
+```
+
+이 환경에는 Claude Code가 설치돼 있지 않아서, 실행해 보니 스킬 파일 `~/.claude/skills/poo/SKILL.md`만 생기고 MCP 등록은 아래 명령을 직접 실행하라는 안내가 나왔습니다.
+
+```bash
+claude mcp add --scope user poo -- /path/to/poo mcp
+```
+
+스킬 내용은 `poo --skill`로 미리 볼 수 있습니다. 253줄인데, 첫 규칙부터 `rm`, `git clean`, `docker system prune`으로 직접 지우지 말고 poo를 통해서만 정리하라고 적혀 있습니다. `--yes`는 사용자가 본 항목에만 붙이고, 확인이 필요하면 목록과 질문 하나로 턴을 끝내라는 지시도 들어 있습니다.
+
+### MCP로 정리 요청
+
+에이전트가 실제로 받는 응답을 보려고, Claude Code 대신 `poo mcp`를 stdio로 띄워 JSON-RPC로 직접 호출했습니다. 이번에는 10일 전 병합된 `feat-header` 워크트리를 하나 더 만들어 두었습니다.
+
+<Image src="/poo-agent-worktree-cleanup/04-mcp.png" alt="poo mcp의 도구 14개 중 읽기 전용 10개와 변경 가능 4개 목록, clean 도구가 기본은 dry run으로 feat-header를 would-clean으로 표시하고, dry_run false로 호출하면 cleaned가 되며, 병합 안 된 feat-search를 지우려 하면 needs_approval 상태와 위험 목록을 돌려주는 결과" caption="MCP 응답은 원래 더 긴 JSON이고, 읽기 쉽게 주요 필드만 추렸습니다." />
+
+도구는 14개였고, 그중 10개는 `readOnlyHint`가 붙은 조회용, `clean`, `configure`, `schedules`, `backups` 4개가 변경용이었습니다. 확인한 동작은 세 가지입니다.
+
+- `clean`은 **기본값이 dry run**입니다. `dry_run: false`를 넣어야 실제로 지웁니다.
+- 병합이 끝난 `feat-header`(`cold`)는 `dry_run: false`로 바로 정리됐습니다. 에이전트가 혼자 지울 수 있는 기본 한도(`agents.auto_clean_max_tier`)가 `cold`이기 때문입니다.
+- 병합 안 된 `feat-search`(`idle`)를 지우려 하자 지우지 않고 `needs_approval`을 돌려줬습니다. 사용자에게 보여 주고 승인받은 뒤에만 `approved_by_user: true`로 다시 부르라는 메시지가 같이 옵니다.
+
+`poo history`를 보면 MCP로 지운 항목은 `actor: mcp`, 터미널에서 지운 항목은 `actor: cli`로 구분돼 남습니다. 나중에 에이전트가 무엇을 지웠는지 확인할 때 유용합니다.
+
+### 프롬프트 예시
+
+아래 프롬프트는 에이전트로 실행해 본 것은 아니고, 위에서 확인한 동작에 맞춰 적은 예시입니다.
+
+```text
+poo로 ~/dev 아래 워크트리 상태를 확인하고, plan stale 결과를 표로 보여 줘.
+main에 병합된 워크트리만 정리하고, 그 외 항목은 지우기 전에 나한테 물어봐.
+```
+
+```text
+디스크가 부족해. poo plan emergency --free 10G로 후보를 먼저 보여 주고,
+커밋 안 한 작업이 있는 워크트리는 목록에서 따로 알려 줘. 승인 전에는 지우지 마.
+```
+
+<Ads />
+
+## 장점과 부담
+
+써 보니 좋았던 점은 **판단 근거를 같이 보여 준다**는 것이었습니다. `poo show`로 항목 하나를 열면 왜 이 등급인지(`its commits are already in main`), 지우면 어떻게 되돌리는지(`git worktree add`), 어떤 규칙에 걸렸는지가 다 나옵니다. 병합 여부, 커밋 안 한 작업, 최근 사용 시간을 보고 워크트리 전체를 지울지 빌드 결과만 지울지 나눠 주는 부분도 직접 정리할 때보다 꼼꼼했습니다.
+
+부담도 있습니다.
+
+- **아직 macOS 중심입니다.** Linux에서도 macOS 권한 경고가 나오고, 일정 실행(`poo schedule`)은 launchd 기반이라 Linux에서는 쓰기 어려워 보입니다. 이번에 일정 실행은 해 보지 않았습니다.
+- **만들어진 지 한 달이 안 된 도구입니다.** 한국 시간 12월 7일 하루에만 0.1.21부터 0.1.23까지 릴리스가 세 번 나왔을 정도로 자주 바뀌고 있어서, 옵션 이름이나 동작이 이 글과 달라질 수 있습니다.
+- **파일 시간에 많이 기댑니다.** 연습에서 본 것처럼 최근에 건드린 폴더는 쓰는 중으로 봅니다. 안전한 쪽으로 판단하는 것이지만, 방금 끝난 작업을 바로 정리하고 싶다면 `--include-in-use`가 필요합니다.
+
+에이전트 훅(`poo hooks install claude`)으로 에이전트가 작업을 끝낼 때마다 빌드 결과를 자동 정리하는 기능도 있지만, 이번 환경에는 Claude Code가 없어서 확인하지 못했습니다.
+
+## 권한·사용 정보·비용
+
+공식 README의 안전 규칙을 정리하면 이렇습니다.
+
+- 확인하거나 일정 실행을 켜기 전에는 아무것도 지우지 않습니다.
+- 홈 폴더와 임시 폴더 밖은 지우지 않고, 심볼릭 링크를 따라가서 지우지도 않습니다. `.ssh`, 키체인, iCloud Drive는 건드리지 않습니다.
+- 빌드나 에이전트가 돌고 있는 프로젝트는 건너뜁니다.
+- 계정이 필요 없고, 오류 보고는 기본으로 꺼져 있습니다.
+
+에이전트와 같이 쓸 때는 `agents.auto_clean_max_tier` 값을 꼭 확인해 두세요. 기본값 `cold`에서는 병합된 워크트리나 오래된 로그 정도만 혼자 지우고, 나머지는 승인을 받습니다. 이 값을 올리면 에이전트가 묻지 않고 지울 수 있는 범위가 넓어집니다. 스킬에는 이 값을 바꾸기 전에 사용자에게 물으라고 적혀 있지만, 이런 문장은 지시일 뿐이라 항상 지켜진다는 보장은 없습니다. 이 차이는 [MCP readOnlyHint 글](/blog/mcp-readonlyhint-security)에서 따로 다뤘습니다. 정리 도구는 아니지만 에이전트 설정을 점검하는 도구로는 [safe-anything](/blog/safe-anything-security-scan)도 있습니다.
+
+비용은 없습니다. MIT 라이선스 오픈소스이고, 이번에 확인한 스캔과 정리는 모델 키나 계정 없이 동작했습니다.
+
+에이전트 워크트리를 자주 쓴다면 처음에는 `poo worktrees`와 `poo plan stale`까지만 써 보세요. 지우기 전에 무엇이 왜 남고 사라지는지 보는 것만으로도 디스크 정리가 덜 무서워집니다.
+
+## 참고자료
+
+- [morajabi/poo 저장소와 README](https://github.com/morajabi/poo)
+- [poo 공식 사이트](https://poo.morajabi.com)
+- [poo v0.1.23 릴리스](https://github.com/morajabi/poo/releases/tag/v0.1.23)
+- [poo 규칙과 mod 문서](https://github.com/morajabi/poo/blob/main/docs/mods.md)
+- [whatstrending.ai poo 스타 추이](https://whatstrending.ai/repos/morajabi/poo)
