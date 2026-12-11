@@ -1,0 +1,248 @@
+---
+title: 'fast-anything 사용법, 느린 파이썬 함수만 Rust로 바꾸고 결과가 같은지 검증하기'
+description: 'fast-anything 1.8.1을 Linux 터미널에 설치해 블로그 글 제목 268개의 유사도를 계산하는 파이썬 앱에서 느린 함수를 찾고, Rust로 옮긴 함수를 실제 호출 800건으로 검증한 뒤 켜 봤습니다. 3.84초가 113ms로 줄어든 과정과 Claude Code·Codex 연결 방법을 정리했습니다.'
+author: mingke
+date: 2026/12/11
+tags: [AI, Tools, Python, Rust]
+thumbnail: /fast-anything-rust-port/00.png
+---
+
+### 목차
+
+## 느린 파이썬 코드를 만났을 때
+
+파이썬으로 만든 스크립트가 느릴 때 가장 먼저 떠오르는 말이 `Rust로 다시 짜면 빨라진다`입니다. 그런데 프로젝트 전체를 다시 짜는 건 현실적이지 않죠. 사실 느린 부분은 대부분 함수 몇 개에 몰려 있습니다. 그 함수만 Rust로 옮기면 되는데, 이번에는 다른 걱정이 생깁니다. 코딩 에이전트에게 `이 함수 Rust로 바꿔 줘`라고 맡겼을 때 **정말 원래 함수와 같은 값을 돌려주는지** 어떻게 확인할까요?
+
+**fast-anything은 앱에서 제일 느린 함수를 찾아 그 함수만 Rust로 옮기고, 실제로 호출됐던 값을 그대로 다시 넣어 결과가 같은지 검사한 뒤에 켜 주는 도구**입니다. 슬로건도 `Don't rewrite it in Rust. Rewrite the 5% that's slow.`입니다. Rust 코드는 Claude Code나 Codex 같은 코딩 에이전트가 쓰고, fast-anything은 측정, 기록, 빌드, 검사, 전환을 맡습니다. 저장소는 11월 21일에 공개됐고 다음 날 Hacker News에서 215점을 받았습니다. 12월 11일 기준 GitHub 스타는 7,219개입니다.
+
+이번에는 Linux 터미널에서 fast-anything 1.8.1을 설치하고, 이 블로그 글 제목 268개의 유사도를 계산하는 작은 파이썬 앱으로 scan, port, verify, enable, bench까지 한 바퀴 돌려 봤습니다. 일부러 틀린 Rust 함수를 넣었을 때 verify가 막아 주는지도 확인했습니다.
+
+## fast-anything 구성
+
+명령은 많지만 흐름은 단순합니다. 찾고, 기록하고, 검사하고, 켭니다.
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `scan` | 앱을 프로파일러로 실행하고 함수별 시간과 이식 가능 여부를 순위로 보여 줌 |
+| `port` | 앱을 한 번 더 실행해 그 함수의 실제 호출을 최대 500건 기록하고, Rust 크레이트와 `TASK.md`를 만듦 |
+| `verify` | Rust 함수를 release로 빌드하고 기록된 호출을 모두 다시 넣어 결과 비교 |
+| `enable` / `disable` | 검증된 Rust 함수로 바꾸거나 원래 코드로 되돌림 |
+| `bench` | 앱 전체 시간을 원래 코드와 Rust로 번갈아 측정 |
+| `check` | CI용. 켜 둔 Rust 함수를 다시 검사하고 앱 전체 성능 확인 |
+| `report` | PR에 붙일 마크다운과 SVG 카드 생성 |
+| `go` | 위 과정을 에이전트와 한 번에 실행. `--agent claude`, `--agent codex` 지원 |
+
+지원 언어는 Python, JavaScript·TypeScript, Go, Java, Kotlin, Ruby, PHP, C·C++, C#, Swift, R, PowerShell, CUDA 호스트 코드까지 14가지입니다. Python은 PyO3, JavaScript·TypeScript는 napi-rs로 연결합니다. 이번 글은 Python만 다룹니다. Rust와 Python을 PyO3로 잇는 원리가 궁금하다면 예전에 쓴 [Rust로 Python 라이브러리 만들어보기](/blog/rust-python-practice)를 같이 보시면 좋습니다.
+
+## 설치와 연습용 앱
+
+### 설치 방법
+
+npm이나 cargo로 설치합니다. 실제로 Rust 함수를 빌드하려면 Rust 툴체인(cargo)이 따로 있어야 합니다.
+
+```bash
+npm i -g @el4cteo/fast-anything      # 또는 cargo install fast-anything
+fast-anything --version              # fast-anything 1.8.1
+fast-anything doctor
+```
+
+환경은 Debian 13 Linux(x86_64, 8코어), Python 3.13.5, cargo 1.85.1입니다. 공용 컴퓨터라 전역 설치 대신 작업 폴더에 `npm i --prefix`로 설치했고 동작은 같습니다. GitHub에는 12월 10일에 v1.8.2 릴리스가 올라와 있었지만, 확인 시점의 npm 최신 버전은 1.8.1이었습니다.
+
+`doctor`는 cargo와 Python을 찾았고, `claude`와 `codex`는 `not found`로 나왔습니다. 이 컴퓨터에는 Claude Code와 Codex가 없어서, 에이전트가 할 일인 Rust 함수 작성은 fast-anything이 만들어 준 `TASK.md`를 보고 직접 채웠습니다. 나머지 명령은 모두 실제로 실행한 결과입니다.
+
+### 연습용 앱 준비
+
+이 블로그의 글 제목 268개를 두 개씩 모두 비교해서 비슷한 제목 쌍을 찾는 앱을 만들었습니다. 비슷한 글을 또 쓰지 않으려고 실제로 써 볼 만한 작업이기도 합니다. 유사도는 편집 거리(Levenshtein)로 계산하고, 함수는 `textsim.py`에 따로 두었습니다.
+
+```python
+# textsim.py
+def edit_distance(a: str, b: str) -> int:
+    if len(a) < len(b):
+        a, b = b, a
+    prev = list(range(len(b) + 1))
+    for i, ca in enumerate(a, 1):
+        cur = [i]
+        for j, cb in enumerate(b, 1):
+            cost = 0 if ca == cb else 1
+            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost))
+        prev = cur
+    return prev[-1]
+
+def similarity(a: str, b: str) -> float:
+    if not a and not b:
+        return 1.0
+    return 1.0 - edit_distance(a, b) / max(len(a), len(b))
+```
+
+`app.py`는 `titles.txt`를 읽어 35,778쌍을 비교하고, 유사도 0.6 이상인 쌍을 출력합니다. 그냥 실행하면 3.8초 정도 걸렸습니다. 함수를 진입 스크립트(`app.py`)가 아니라 별도 모듈에 둔 데는 이유가 있습니다. fast-anything은 진입 스크립트 안의 함수나 파일·네트워크 입출력, 난수, 전역 상태를 쓰는 함수는 옮길 수 없다고 표시합니다. enable을 쓰려면 Git 저장소로 만들어 두는 편이 변경 내용을 보기 편합니다.
+
+<Ads />
+
+## scan으로 느린 함수 찾기
+
+평소 앱을 실행하는 명령을 `--` 뒤에 그대로 붙입니다.
+
+```bash
+fast-anything scan -- python3 app.py
+```
+
+<Image src="/fast-anything-rust-port/01-scan.png" alt="python3 app.py가 3.82초 걸린 결과, fast-anything doctor에서 cargo와 python은 체크, claude와 codex는 not found, scan 결과 표에서 textsim.similarity가 port it, app.py:main이 does I/O, textsim.edit_distance가 covered by similarity로 나온 터미널" caption="doctor 출력에서 이번에 안 쓰는 언어 줄은 줄였습니다." />
+
+결과 표에서 볼 부분은 마지막 `verdict` 열입니다.
+
+- `textsim.similarity`는 `port it`. 실행 시간의 99.9%가 이 함수 아래에서 쓰였습니다.
+- `app.py:main`은 `does I/O: open, print`라서 옮길 수 없습니다.
+- 실제로 시간을 가장 많이 쓴 함수는 `edit_distance`(self 60.8%)인데, `similarity`를 옮길 때 같이 옮겨진다고 `covered by similarity`로 묶어 줬습니다.
+
+프로파일러를 붙인 실행은 22.03초로, 원래보다 5.7배 느렸습니다. 그래서 표의 비율은 순위를 정하는 용도로만 보는 게 맞습니다. 공식 문서에도 자기 시간(self)이 2% 미만인 함수는 `time is in callees/I/O`로 표시하고, DB나 네트워크를 기다리는 시간은 Rust로 바꿔도 빨라지지 않는다고 적혀 있습니다.
+
+## port와 verify
+
+### TASK.md 내용
+
+`port`를 실행하면 앱을 한 번 더 돌리면서 `similarity`의 실제 호출을 기록합니다. 이번에는 35,778번 중 500번이 기록됐습니다.
+
+```bash
+fast-anything port textsim.similarity
+```
+
+`.fast/ports/textsim.similarity/` 아래에 Rust 크레이트와 `TASK.md`가 생깁니다. `TASK.md`는 사실상 에이전트에게 주는 작업 지시서입니다.
+
+- 원래 파이썬 함수와 같이 옮길 보조 함수(`edit_distance`) 코드
+- 기록된 실제 호출 예시. 이번에는 블로그 글 제목 쌍과 결괏값이 그대로 들어갔습니다.
+- 규칙. Python의 `str`은 글자(code point) 단위이니 Rust에서는 `.chars()`를 쓸 것, 실수는 1e-9 안에서 같아야 하고 `-0.0`과 `0.0`도 구분할 것, 파이썬이 예외를 내면 Rust도 예외를 낼 것 등
+
+눈에 띄는 점은 **기록한 호출 중 100건은 에이전트에게 보여 주지 않는다**는 것입니다. 5번째 호출마다 따로 떼어 두고 verify 때만 씁니다. 보여 준 예시에만 맞춘 코드로는 통과하지 못하게 하려는 장치입니다.
+
+### 일부러 틀린 버전 넣어 보기
+
+verify가 정말 잡아내는지 보려고, 먼저 글자 대신 바이트 단위로 길이를 세는 Rust 함수를 넣어 봤습니다. 영어만 있으면 결과가 같지만 한글이 들어가면 달라지는, 실제로 실수하기 쉬운 버그입니다. 그다음 `.chars()`로 고친 버전으로 다시 검사했습니다.
+
+```bash
+fast-anything verify textsim.similarity
+```
+
+<Image src="/fast-anything-rust-port/02-port-verify.png" alt="port가 500개 호출을 기록하고 Rust 크레이트를 만든 결과, 바이트 단위로 센 버전은 verify에서 752/800 calls don't match와 기대값과 다른 결과로 실패하고, chars 기준으로 고친 버전은 800/800 일치, 함수 한 번 호출 117.0µs에서 2.9µs로 40배 빨라진 터미널" caption="한글 제목이 들어간 호출에서 바이트 버전의 결과가 달라졌습니다." />
+
+바이트 버전은 800건 중 752건이 달랐고, 어떤 입력에서 기대값과 실제 값이 어떻게 다른지 보여 줬습니다. 고친 버전은 800건 모두 같았습니다. 800건은 기록된 호출 400건, 숨겨 둔 100건, 빈 문자열이나 긴 입력 같은 경계값 100건, 기록에서 파생한 200건입니다. 함수 한 번 호출은 117.0µs에서 2.9µs로 40배 빨라졌습니다. 같은 검사를 한 번 더 돌렸을 때는 112.6µs에서 2.9µs로 38배였습니다.
+
+검사를 통과하지 못한 함수는 켜지지 않고, 검사를 통과해도 Rust 쪽이 호출당 더 느리면 꺼진 채로 남습니다. 기록 파일은 고치지 말라는 규칙도 스킬에 적혀 있습니다.
+
+<Ads />
+
+## enable과 bench
+
+### 앱에 적용되는 방식
+
+```bash
+fast-anything enable textsim.similarity
+python3 app.py
+fast-anything bench
+```
+
+`enable`을 하고 `git diff`를 보면 원래 `similarity` 함수는 그대로 두고, `textsim.py` 맨 아래에 18줄짜리 블록이 붙습니다. `.fast/lib`에 빌드된 Rust 모듈을 불러올 수 있으면 `similarity`를 그걸로 바꾸고, 없으면 원래 함수를 씁니다. 환경 변수 `FAST_ANYTHING_DISABLE=1`을 붙이면 한 번만 원래 코드로 돌릴 수 있습니다.
+
+<Image src="/fast-anything-rust-port/03-enable-bench.png" alt="enable 후 app.py가 0.10초로 끝나고, bench에서 Python 3.84s, Rust 113ms로 34배 빨라졌다는 결과와 A/A 오차 ±2.4%, 경과 시간을 stderr로 옮긴 뒤 check가 pass, disable로 원래 코드로 돌아온 터미널" caption="bench는 원래 코드를 두 번, Rust를 한 번씩 번갈아 5라운드 돌립니다." />
+
+결과는 다음과 같았습니다.
+
+| 측정 | 원래 Python | Rust 적용 |
+| --- | --- | --- |
+| `app.py` 직접 실행(앱이 찍은 경과 시간) | 3.82초 | 0.10초 |
+| `bench` 앱 전체(5라운드 중앙값) | 3.84초 | 113ms, 34배 |
+| `similarity` 한 번 호출 | 112.6~117.0µs | 2.9µs, 38~40배 |
+
+비슷한 제목 16쌍이라는 결과는 그대로였습니다. `bench`는 원래 코드끼리 비교한 A/A 오차(±2.4%)도 같이 보여 줘서, 34배가 측정 오차가 아니라는 걸 알 수 있습니다.
+
+공식 README에는 비슷한 Python 중복 찾기 예제가 116배 빨라졌다고 나와 있습니다. 차이가 나는 이유도 README에 적혀 있는데, 에이전트가 만든 Rust 함수는 CPU 스레드를 여러 개 쓰고 README 수치는 12스레드 PC 기준입니다. 이번에 직접 채운 함수는 스레드 하나만 쓰는 단순한 버전이라 34배에서 멈췄습니다.
+
+### check와 report
+
+`check`는 CI에서 쓰라고 만든 명령입니다. 처음 실행했을 때는 `inconclusive`가 나왔습니다. 앱이 경과 시간을 표준 출력에 찍고 있어서, 실행할 때마다 출력이 달라 원래 코드와 Rust의 출력을 비교할 수 없다는 이유였습니다. 경과 시간 출력을 표준 에러(stderr)로 옮기고 다시 돌리니 `pass`가 나왔습니다.
+
+```bash
+fast-anything check --runs 5 --max-slowdown 3
+fast-anything report
+fast-anything disable textsim.similarity
+```
+
+`report`는 `.fast/report.md`와 공유용 SVG 카드를 만듭니다. 마크다운에는 측정한 CPU, 프로파일러 때문에 실행이 몇 배 느려졌는지, 함수별 결과가 표로 들어가 있어서 PR 설명에 그대로 붙이기 좋습니다.
+
+<Image src="/fast-anything-rust-port/04-report.png" alt="fast-anything report가 만든 SVG 카드. demo 34x faster, Python 3.84s, Rust 113ms, textsim.similarity Rust 38x per call, 800/800 calls verified" caption="report가 만든 SVG 카드를 그대로 PNG로 옮긴 것입니다." />
+
+마지막으로 `disable`을 하면 `textsim.py`에 붙었던 블록이 사라지고 원래 파일로 돌아옵니다. `status`에는 `verified, off`로 남아서 다시 켜기도 쉽습니다. Git에는 `.fast/ports/*/src`와 `Cargo.toml`만 올리면 되고, 나머지 기록 파일과 빌드 결과는 fast-anything이 만든 `.fast/.gitignore`가 빼 줍니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### 플러그인과 MCP
+
+여기부터는 이 컴퓨터에 Claude Code와 Codex가 없어서 공식 README 기준으로 정리했습니다.
+
+```text
+# Claude Code 안에서
+/plugin marketplace add EL4CTEO/fast-anything
+/plugin install fast-anything@fast-anything
+```
+
+```bash
+# Codex
+codex plugin marketplace add EL4CTEO/fast-anything
+
+# MCP 서버로 연결 (다른 MCP 클라이언트도 같은 명령을 서버로 등록)
+claude mcp add fast-anything -- fast-anything mcp
+
+# 에이전트가 Rust 작성까지 한 번에
+fast-anything go --agent claude -- python app.py
+```
+
+`go`의 `--agent`에는 `claude`, `codex` 말고도 프롬프트를 표준 입력으로 받는 명령이면 무엇이든 넣을 수 있습니다. 함수마다 에이전트 시도는 기본 3번(`--attempts`)입니다.
+
+MCP 서버는 직접 띄워서 확인했습니다. `fast-anything mcp`를 stdio로 실행하고 `tools/list`를 보내니 `fast_scan`, `fast_port`, `fast_verify`, `fast_enable`, `fast_disable`, `fast_bench`, `fast_report`, `fast_status`, `fast_languages`, `fast_doctor`와 CUDA용 2개까지 도구 12개가 나왔습니다. 위에서 쓴 CLI 명령이 그대로 도구로 올라와 있다고 보면 됩니다. MCP 서버의 도구를 셸 명령처럼 다루는 방법은 [mcpfs 글](/blog/mcpfs-mcp-filesystem)에서 따로 정리했습니다.
+
+### 프롬프트 예시
+
+아래 프롬프트는 에이전트로 실행해 본 것은 아니고, 위에서 확인한 흐름에 맞춰 적은 예시입니다.
+
+```text
+fast-anything scan -- python3 app.py로 느린 함수를 찾아 줘.
+port it으로 나온 첫 번째 함수만 port하고, TASK.md를 끝까지 읽은 다음 src/lib.rs를 채워 줘.
+verify가 800/800 통과하기 전에는 enable하지 말고, 통과하면 bench 결과를 표로 알려 줘.
+```
+
+```text
+verify에서 불일치가 나면 실패한 호출의 입력과 기대값을 먼저 보여 줘.
+기록 파일(recordings.jsonl)은 절대 고치지 말고, Rust 코드만 고쳐서 다시 verify해 줘.
+```
+
+<Ads />
+
+## 장점과 부담
+
+써 보니 가장 좋았던 점은 **`빨라졌다`보다 `같다`를 먼저 증명한다**는 것이었습니다. 바이트 버전처럼 영어 입력에서는 멀쩡하고 한글에서만 틀리는 코드는 사람이 리뷰해도 놓치기 쉬운데, 실제 블로그 제목으로 기록된 호출이 바로 잡아냈습니다. 에이전트에게 성능 작업을 맡길 때 필요한 건 결국 이런 자동 검사라는 생각이 들더라구요. 원래 함수를 지우지 않고 스위치만 붙이는 방식이라 되돌리기 쉬운 것도 좋았습니다.
+
+부담도 있습니다.
+
+- **옮길 수 있는 함수가 제한적입니다.** 숫자, 문자열, 리스트, 딕셔너리 같은 단순한 값을 받고 같은 입력에 같은 결과를 내는 함수만 대상입니다. 웹 서버처럼 DB나 API를 기다리는 시간이 대부분인 앱은 scan에서 `time is in callees/I/O`만 잔뜩 나올 가능성이 큽니다.
+- **Rust 툴체인과 빌드 시간이 필요합니다.** 이번에는 PyO3 크레이트 첫 빌드에 10초 남짓 걸렸습니다. 팀원 모두가 Rust를 설치해야 하는지, 빌드된 모듈을 어떻게 배포할지도 따로 정해야 합니다.
+- **출력이 매번 달라지는 앱은 check가 판단을 못 합니다.** 이번처럼 경과 시간이나 현재 시각을 표준 출력에 찍으면 `inconclusive`가 나옵니다.
+- **공개된 지 3주 정도 된 도구입니다.** 릴리스가 자주 나오고 있어서 옵션이나 출력이 이 글과 달라질 수 있습니다.
+
+## 권한·사용 정보·비용
+
+- scan과 port는 **앱을 실제로 실행**합니다. 파일을 쓰거나 외부 API를 부르는 앱이라면 테스트 데이터와 개발 환경에서 돌리는 편이 안전합니다.
+- `TASK.md`와 기록 파일에는 **실제 호출 인자와 결괏값**이 들어갑니다. 이번에는 공개된 블로그 제목이라 문제가 없었지만, 고객 데이터를 다루는 앱이라면 스킬 문서 안내처럼 가짜 데이터로 기록하는 게 좋습니다. 이 파일이 에이전트에게 그대로 전달된다는 점도 기억해 두세요.
+- 공식 사이트는 `fastanything.com`이고, 하이픈이 들어간 비슷한 주소는 관련 없는 사이트라고 README에 경고가 있습니다. 설치는 npm 패키지 `@el4cteo/fast-anything`이나 crates.io를 쓰는 게 안전합니다.
+- 도구 자체는 MIT 또는 Apache-2.0 라이선스 오픈소스라 무료입니다. 이번에 확인한 scan부터 report까지는 계정이나 모델 키 없이 동작했고, `go --agent`로 에이전트에게 Rust 작성을 맡기면 그 에이전트의 사용량이 듭니다.
+
+파이썬 스크립트가 느리다고 느껴진다면 바로 Rust를 배우기 전에 `fast-anything scan`부터 한 번 돌려 보세요. 어디가 느린지, 그리고 그 부분을 옮길 수 있는지만 알아도 다음 작업이 훨씬 분명해집니다. 코딩 에이전트가 남긴 작업 폴더 정리가 필요하다면 [poo](/blog/poo-agent-worktree-cleanup), 코드 검색을 빠르게 하고 싶다면 [XERJ](/blog/xerj-agent-code-search) 글도 같이 참고해 보세요.
+
+## 참고자료
+
+- [EL4CTEO/fast-anything 저장소와 README](https://github.com/EL4CTEO/fast-anything)
+- [fast-anything 공식 사이트](https://fastanything.com/)
+- [npm @el4cteo/fast-anything](https://www.npmjs.com/package/@el4cteo/fast-anything)
+- [fast-anything 에이전트 스킬 SKILL.md](https://github.com/EL4CTEO/fast-anything/blob/main/skills/fast-anything/SKILL.md)
+- [fast-anything 릴리스](https://github.com/EL4CTEO/fast-anything/releases)
+- [Hacker News 토론](https://news.ycombinator.com/item?id=50596155)
