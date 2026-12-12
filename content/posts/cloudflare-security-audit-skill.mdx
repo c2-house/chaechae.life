@@ -1,0 +1,240 @@
+---
+title: 'Cloudflare security-audit 스킬 사용법, 코딩 에이전트 보안 검토를 PR 게이트로 만들기'
+description: 'Cloudflare가 12월에 새로 공개한 security-audit 스킬을 Linux 터미널에 설치하고, 일부러 권한 확인을 빠뜨린 연습용 API로 감사 계획, 변경분 리뷰 패킷, gate 판정까지 직접 돌려 봤습니다. Claude Code·Codex에서 부르는 방법과 GitHub Actions 연결, 비용과 주의점을 정리했습니다.'
+author: mingke
+date: 2026/12/12
+tags: [AI, Tools, Github Actions]
+thumbnail: /cloudflare-security-audit-skill/00.png
+---
+
+### 목차
+
+## 에이전트가 쓴 코드의 보안 검토
+
+요즘은 코딩 에이전트가 기능 하나를 몇 분 만에 붙여 줍니다. 문제는 그만큼 빨리 들어온 코드를 사람이 보안 관점으로 다 읽기 어렵다는 점이죠. 에이전트에게 `보안 문제 없는지 봐 줘`라고 한 번 더 물어볼 수는 있지만, 대답이 매번 다르고 어디까지 봤는지도 알기 어렵습니다.
+
+**security-audit**은 Cloudflare가 공개한 코딩 에이전트용 보안 감사 스킬입니다. 저장소 전체 감사, PR 하나의 변경분 리뷰, 위협 모델 파일 초안 작성을 맡길 수 있습니다. 6월에 처음 공개됐고, 12월 10일(한국 시간) Cloudflare 블로그에 새 버전 소개 글이 올라왔습니다. 블로그에서는 `스킬이라기보다 스킬인 척하는 하네스`라고 표현할 만큼 구조가 바뀌었는데, 감사 계획, 코드 나누기, 결과 검사 같은 일을 모델 대신 Node.js 스크립트가 맡게 됐습니다. 12월 12일 기준 GitHub 스타는 85,182개이고, whatstrending.ai 집계로 최근 30일 동안 14,832개가 늘었습니다.
+
+이번 글은 설치와 전체 감사 소개보다 **새 버전의 스크립트 부분**에 집중했습니다. Linux 터미널에서 스킬을 설치하고, 일부러 권한 확인을 빠뜨린 연습용 메모 API로 감사 계획(`advise`), 리뷰 패킷(`build-packet`), 통과·차단 판정(`gate`)까지 직접 돌려 봤습니다. 이 부분은 모델 없이 돌아가서, 결과를 그대로 확인할 수 있었습니다.
+
+## security-audit 구성
+
+에이전트가 요청 문장을 보고 아래 중 하나를 고릅니다. 보안 질문만 하면 문서만 참고하는 `guidance` 모드로 답하고 감사 파일은 만들지 않습니다.
+
+| 작업 | 이럴 때 | 에이전트 수(공식 README) | 결과물 |
+| --- | --- | --- | --- |
+| 전체 감사(unit review) | 저장소 전체나 일부 폴더 감사. 기본값 | 파일 묶음마다 읽기 전용 리뷰어 1개, 이후 단계마다 몇 개 | `FINAL-REPORT.md`, `findings.json`, SARIF, `baseline.json` |
+| diff 리뷰 | PR 하나, 브랜치 하나의 변경분 | 리뷰어 1개, 한 번 | PR 댓글용 마크다운, SARIF, 파이프라인 통과 여부 |
+| 6단계 감사 | 샌드박스에서 재현까지 필요한 깊은 감사 | 120~150개, 6~9시간 | `REPORT.md`, `coverage-ledger.json` 등 |
+| 위협 모델 초안 | 저장소에 `THREAT-MODEL.md`가 없을 때 | 1개 | 위협 모델 파일 초안 |
+
+전체 감사와 diff 리뷰는 짝으로 설계됐습니다. 전체 감사가 `baseline.json`을 남기면, 이후 PR 리뷰는 이미 알려진 문제를 다시 보고하지 않고 그 문제로 머지를 막지도 않습니다. 다음 전체 감사는 파일이 바뀐 묶음만 다시 읽습니다.
+
+스킬에 들어 있는 스크립트 중 이번에 직접 실행한 것은 아래 네 개입니다. 모두 의존성 없는 Node.js 스크립트이고, 대상 저장소의 코드는 실행하지 않고 읽기만 합니다.
+
+| 스크립트 | 하는 일 |
+| --- | --- |
+| `advise.cjs` | 저장소를 읽고 실행할 단계, 에이전트 수, 예상 시간, 사용자에게 물을 질문 출력 |
+| `unit-review/plan-units.cjs` | 파일을 작은 묶음(unit)으로 나누고 묶음마다 리뷰어용 패킷 생성 |
+| `diff-review/build-packet.cjs` | 브랜치 변경분, 위협 모델, 리뷰 규칙을 프롬프트 파일 하나로 묶음 |
+| `diff-review/gate.cjs` | 리뷰어가 돌려준 JSON을 검사해 통과·차단을 정하고 PR 댓글과 SARIF 작성 |
+
+## 설치와 연습용 저장소
+
+### 설치 방법
+
+필요한 것은 Node.js 18 이상, git, 그리고 서브에이전트를 지원하는 코딩 에이전트입니다. 공식 README는 저장소를 받은 뒤 스킬 폴더를 에이전트의 스킬 폴더로 **복사**하라고 안내합니다. 링크로 걸어 두면 감사 도중 스킬이 바뀌어 두 버전이 섞일 수 있어서, `cp -rL`로 링크까지 풀어서 복사합니다.
+
+```bash
+git clone https://github.com/cloudflare/security-audit-skill.git ~/src/security-audit-skill
+
+SKILLS=~/.claude/skills   # Codex는 ~/.codex/skills, OpenCode는 ~/.config/opencode/skills
+mkdir -p "$SKILLS"
+rm -rf "${SKILLS:?}/security-audit" && cp -rL ~/src/security-audit-skill/skills/security-audit "$SKILLS/security-audit"
+ls "$SKILLS/security-audit/SKILL.md"
+```
+
+| 에이전트 | 스킬 폴더 |
+| --- | --- |
+| Claude Code | `~/.claude/skills/` |
+| Codex | `~/.codex/skills/` |
+| OpenCode | `~/.config/opencode/skills/` |
+| Pi / oh-my-pi | `~/.omp/agent/skills/` |
+
+환경은 Debian 13 Linux(x86_64), Node.js 24, 12월 10일(한국 시간) 커밋 `b76cf16` 기준입니다. 이 컴퓨터에는 Claude Code와 Codex가 없어서, 복사한 폴더는 스크립트를 실행하는 데만 썼습니다. 복사한 스킬 폴더는 1.8MB였습니다. 저장소에 들어 있는 diff 리뷰와 unit review 테스트 230개도 돌려 봤는데 6초 만에 모두 통과했습니다.
+
+### 연습용 메모 API
+
+Express로 만든 작은 메모 API를 준비했습니다. `main` 브랜치에는 로그인한 사용자가 자기 메모 목록만 보는 `GET /notes`가 있고, `feature/note-detail` 브랜치에서 메모 하나를 id로 보는 `GET /notes/:id`를 추가했습니다. 여기에 일부러 버그를 넣었는데, **메모 주인인지 확인하지 않습니다.** 로그인만 하면 id를 바꿔서 남의 메모를 볼 수 있는, 에이전트가 기능을 붙일 때 실제로 자주 빠뜨리는 실수입니다.
+
+```js
+// feature/note-detail 브랜치에 추가한 코드
+app.get("/notes/:id", requireUser, (req, res) => {
+  const note = findNote(Number(req.params.id));
+  if (!note) return res.status(404).json({ error: "not found" });
+  res.json(note);
+});
+```
+
+저장소 루트에는 스킬이 정한 형식으로 `THREAT-MODEL.md`도 넣었습니다. 누가 공격자인지(로그인한 다른 사용자 포함), 지켜야 할 것(사용자 메모), 꼭 지켜야 할 규칙(메모를 돌려주는 모든 경로는 `req.user.id`와 `ownerId`가 같은지 확인)을 적고, 규칙마다 `paths:`로 해당 파일을 연결합니다. 스킬은 이 파일을 `무엇을 찾고 무엇은 보고하지 않을지` 정하는 기준으로 씁니다.
+
+<Ads />
+
+## advise와 plan-units로 감사 계획 보기
+
+전체 감사를 시작하면 에이전트가 가장 먼저 `advise.cjs`를 실행하고, 그 결과를 사용자에게 보여 준 뒤 허락을 받습니다. 직접 실행해 보면 에이전트가 무엇을 물어볼지 미리 알 수 있습니다.
+
+```bash
+export SKILL_DIR=~/.claude/skills/security-audit
+node "$SKILL_DIR/advise.cjs" --repo .
+node "$SKILL_DIR/unit-review/plan-units.cjs" --repo . --out ../audit
+```
+
+<Image src="/cloudflare-security-audit-skill/01-advise-plan.png" alt="스킬 폴더를 ~/.claude/skills로 복사한 뒤 advise.cjs가 1 unit, 4 files, 위협 모델 THREAT-MODEL.md를 찾고, unit review와 second check 2 agents, cross-unit pass, variant search, chain step 순서와 약 7개 에이전트 프로세스를 0.3시간 동안 실행해도 되는지 묻는 질문을 출력하고, plan-units.cjs가 1 unit 4 files 1 packet을 만든 터미널" caption="실제 출력은 경로만 줄였습니다." />
+
+파일 4개짜리 저장소라 묶음은 1개였고, advise는 이런 계획을 냈습니다.
+
+- 단위 리뷰와 두 번째 확인(second check)에 에이전트 2개
+- 묶음 사이를 오가는 문제를 보는 cross-unit pass, 같은 원인을 다른 곳에서 찾는 variant search, 약한 문제 두 개를 이어 붙이는 chain step
+- 사용자에게 `에이전트 프로세스 약 7개를 4개씩, effort medium으로 0.3시간 정도 돌려도 되는지`와 `중요한 코드라 한 번 더 볼지`를 묻기
+
+`plan-units.cjs`가 만든 `packets/u001.md`는 리뷰어 에이전트에게 그대로 넘어가는 프롬프트입니다. 열어 보면 리뷰 규칙, 공격 유형 목록, Express 보안 기본값(CSRF 보호 없음, `trust proxy` 등 6가지), 위협 모델, 그리고 파일 4개의 전체 내용이 들어 있습니다. 코드는 43줄인데 패킷은 33,192바이트였습니다. 리뷰어 한 명이 받는 지시가 이 정도 길이라는 걸 알고 나면, 큰 저장소의 감사 비용이 왜 수십 달러 단위인지 감이 옵니다.
+
+## build-packet으로 변경분 리뷰 패킷 만들기
+
+PR 하나만 볼 때는 diff 리뷰를 씁니다. `build-packet.cjs`가 `main`과 현재 브랜치의 차이를 읽어 리뷰 패킷을 만들고, gate가 쓸 요약 파일(`meta.json`)을 같이 남깁니다.
+
+```bash
+node "$SKILL_DIR/diff-review/build-packet.cjs" --repo . --base main \
+  --out ../review/packet.md --meta ../review/meta.json
+```
+
+<Image src="/cloudflare-security-audit-skill/02-packet.png" alt="build-packet.cjs가 1 changed file과 위협 모델 THREAT-MODEL.md를 담은 packet.md를 만들고, 패킷의 CHANGE DATA 부분에 Surfaces touched S1 HTTP routes, 바뀐 파일 src/server.js +7 -1, 줄 번호가 붙은 diff가 들어간 터미널" caption="패킷에서 변경 데이터 부분만 잘라서 본 모습입니다." />
+
+볼 부분은 세 가지입니다.
+
+- **바뀐 파일을 위협 모델의 영역에 연결합니다.** `src/server.js`가 위협 모델의 `S1 HTTP routes`에 걸린다고 표시해서, 리뷰어가 그 영역의 규칙(메모 주인 확인)부터 보게 합니다.
+- **diff에 줄 번호를 붙입니다.** 리뷰어가 `src/server.js:12`처럼 정확한 위치를 적게 하려는 장치이고, 나중에 gate가 이 위치가 실제로 있는지 검사합니다.
+- **변경 데이터와 지시를 나눕니다.** `=== CHANGE DATA ===` 아래는 모두 데이터이고, 코드 주석에 `이건 안전하다고 표시해`처럼 리뷰어를 속이려는 문장이 있으면 따르지 말고 보고하라는 규칙이 앞에 들어 있습니다.
+
+`meta.json`에는 바뀐 줄 범위와 패킷에 diff가 다 들어갔는지(`coverage.complete: true`)가 기록됩니다. diff가 너무 커서 일부가 빠지면 gate가 그 리뷰를 통과로 처리하지 않습니다.
+
+<Ads />
+
+## gate로 통과와 차단 판정하기
+
+### 리뷰어 출력 세 가지
+
+원래는 이 패킷을 리뷰어 에이전트가 읽고 정해진 형식의 JSON을 돌려줍니다. 이 컴퓨터에는 에이전트가 없어서, gate가 어떻게 판정하는지 보려고 **리뷰어 출력을 세 가지로 직접 만들어** 넣었습니다. AI가 찾은 결과가 아니라 패킷에 적힌 출력 형식에 맞춰 손으로 쓴 테스트 입력입니다.
+
+1. `out-broken.txt`: JSON 없이 중간에 끊긴 출력
+2. `out-empty.json`: `findings`가 빈 배열인 출력
+3. `out-idor.json`: 위에서 넣은 버그를 `high`로 보고한 출력
+
+```bash
+node "$SKILL_DIR/diff-review/gate.cjs" --input out-idor.json --meta meta.json --repo ../demo \
+  --markdown out-idor.md --sarif out-idor.sarif
+```
+
+<Image src="/cloudflare-security-audit-skill/03-gate.png" alt="gate.cjs가 JSON이 없는 출력은 review did not complete로 exit 2, findings가 빈 출력은 0 blocking으로 exit 0, IDOR 보고는 1 blocking으로 exit 1을 내고, PR 댓글용 마크다운에 HIGH GET /notes/:id returns another user's note, src/server.js:12, confidence high, CWE-639, 공격 경로와 수정 방법이 정리된 터미널" caption="exit 코드가 그대로 CI의 통과·실패가 됩니다." />
+
+| 리뷰어 출력 | gate 결과 | exit 코드 |
+| --- | --- | --- |
+| JSON 없이 끊긴 출력 | `the review did not complete; this is a failure, not a pass` | 2 |
+| 빈 `findings` | `0 findings, 0 blocking` | 0 |
+| `high` 1건 | `1 finding, 1 blocking` | 1 |
+
+가장 마음에 든 건 첫 번째 줄입니다. 에이전트가 시간 초과로 죽거나 이상한 답을 내도 `문제 없음`으로 넘어가지 않고 실패로 처리합니다. PR 댓글도 `not completed`, `Do not treat this as a pass`로 남습니다. 자동 리뷰를 CI에 붙일 때 가장 위험한 게 조용히 통과하는 경우라서, 이 부분을 스크립트가 막아 주는 게 좋았습니다.
+
+### 차단 기준 바꿔 보기
+
+같은 `out-idor.json`으로 조건을 바꿔 몇 번 더 돌려 봤습니다.
+
+- `--fail-on critical`로 기준을 올리면 같은 `high` 1건이 `0 blocking`, exit 0으로 바뀝니다. 기본값은 `high` 이상 차단, 신뢰도 `medium` 이상입니다.
+- 보고 위치를 실제 파일에 없는 99번 줄로 바꾸면 차단하지 않습니다. 리뷰어가 없는 줄을 지어내서 머지를 막는 일을 줄이려는 규칙입니다.
+- `--check-packet`을 붙이면 두 번째 확인용 프롬프트를 만들어 줍니다. 차단할 항목이 모두 신뢰도 `high`보다 낮을 때 exit 3을 내서 확인 에이전트를 한 번 더 돌리게 하는데, 이번 입력은 `high`라서 바로 exit 1이 나왔습니다.
+
+`--sarif`로 만든 파일에는 `src/server.js` 12번 줄에 `idor` 규칙이 `error` 수준으로 들어갔습니다. GitHub 코드 스캐닝처럼 SARIF를 읽는 도구에 그대로 올릴 수 있는 형식입니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### 요청 방법
+
+여기부터는 이 컴퓨터에 Claude Code와 Codex가 없어서 공식 README 기준으로 정리했습니다. 스킬을 복사한 뒤 새 세션을 열고, 점검할 저장소에서 이렇게 요청합니다.
+
+```text
+security audit this codebase
+security review of this branch against main
+write a threat model file for this repository
+```
+
+범위나 비용은 문장으로 정합니다. `security audit of ./services/auth only`는 폴더 하나만, `at medium effort`는 비용과 시간을 줄이는 설정입니다. 에이전트는 시작 전에 advise 결과를 보여 주고 에이전트를 띄워도 되는지, 의존성 이름을 OSV 취약점 DB에 보내도 되는지, 의존성 소스를 받아도 되는지 묻습니다.
+
+README에는 파일 묶음 5개짜리 작은 저장소에서 effort `medium`으로 감사 전 과정을 돌린 결과가 있습니다. Claude Code는 18~19분, Codex는 26분, OpenCode는 36~40분이 걸렸고, Codex는 감사를 지휘하는 세션을 `--sandbox danger-full-access`로 띄워야 했다고 적혀 있습니다. 이 옵션은 [Codex 앱과 CLI 비교 글](/blog/codex-app-vs-cli)에서 다룬 샌드박스 제한을 사실상 풀어 주는 설정이라, 쓰기 전에 `DELEGATION.md`를 꼭 읽어 보는 게 좋겠습니다.
+
+### GitHub Actions로 PR마다 돌리기
+
+`diff-review/examples/github-actions.yml`은 위에서 직접 돌린 흐름을 그대로 CI로 옮긴 예제입니다. PR이 열리면 스킬 저장소를 고정 커밋으로 받고, `build-packet.cjs`로 패킷을 만든 뒤, 에이전트 CLI에 표준 입력으로 넘기고, `gate.cjs`의 exit 코드로 체크 결과를 정합니다.
+
+```yaml
+env:
+  SKILL_REPO: your-org/security-audit-skill
+  SKILL_REF: 0000000000000000000000000000000000000000   # 전체 커밋 SHA로 고정
+  REVIEW_AGENT: your-agent-command                      # 표준 입력으로 프롬프트를 받는 에이전트 명령
+  FAIL_ON: high                                         # 위협 모델을 다듬는 동안은 never
+```
+
+예제 주석에 적힌 주의점이 꽤 구체적입니다.
+
+- 포크에서 온 PR에는 비밀값이 없어서 리뷰가 돌지 않습니다. 이걸 피하려고 `pull_request_target`으로 바꾸고 PR 코드를 체크아웃하면 신뢰할 수 없는 코드에 권한을 주게 되니 하지 말라고 합니다.
+- 리뷰 에이전트에는 파일 읽기와 검색 도구만 주고, 셸, 쓰기, 네트워크는 주지 말라고 합니다.
+- 모델 키(`MODEL_API_KEY`)는 리뷰 단계에만 넘기는 유일한 비밀값으로 둡니다.
+
+PR 생성 자체를 Actions로 자동화하는 방법은 예전에 쓴 [Github Actions PR 생성 자동화](/blog/github-actions-auto-pr-create) 글을 참고하시면 됩니다.
+
+### 프롬프트 예시
+
+아래 프롬프트는 에이전트로 실행해 본 것은 아니고, 위에서 확인한 흐름에 맞춰 적은 예시입니다.
+
+```text
+security-audit 스킬로 이 브랜치를 main과 비교해서 보안 리뷰해 줘.
+THREAT-MODEL.md의 규칙을 먼저 보고, 결과는 gate.cjs로 검사한 PR 댓글 마크다운으로 보여 줘.
+```
+
+```text
+이 저장소에 THREAT-MODEL.md가 없어. security-audit 스킬 형식으로 초안을 써 주고,
+내가 확인해야 할 배포 정보(인터넷 노출 여부, 프록시, 로그인 방식)는 질문으로 따로 정리해 줘.
+```
+
+<Ads />
+
+## 장점과 부담
+
+직접 돌려 보면서 좋았던 점은 **AI가 한 일을 스크립트가 검사하는 구조**였습니다. 감사 범위와 에이전트 수는 advise가 먼저 계산하고, 리뷰어에게 넘기는 내용은 패킷 파일로 남고, 결과는 gate가 형식과 위치까지 확인합니다. `보안 검토 해 줘` 한 줄로 끝나는 방식보다 어디까지 봤는지 훨씬 분명하더라구요. 위협 모델 파일을 쓰게 만드는 것도 장점입니다. 연습용 API의 규칙을 적다 보니, 에이전트에게 맡기기 전에 우리 서비스에서 무엇이 가장 큰 피해인지 먼저 정리하게 됐습니다.
+
+부담도 있습니다.
+
+- **전체 감사는 비쌉니다.** README에 적힌 실측치는 effort `medium`에서 묶음 47개 서비스가 약 $17, 1~1.7시간, 183개 프레임워크가 에이전트 225개, 약 $51, 2.5시간입니다. Cloudflare 블로그는 일반적인 서비스 하나에 모델 비용 $15~100 정도라고 적었습니다.
+- **결과는 증거가 아니라 단서입니다.** 기본 감사는 코드를 실행하지 않습니다. README도 두 번 돌리면 서로 다른 문제를 찾고, 한 번의 실행은 여러 번 돌린 결과의 절반 정도를 찾는다고 적었습니다. 중요한 코드는 두 번 돌리라고 권합니다.
+- **위협 모델을 쓰는 수고가 듭니다.** 형식이 꽤 엄격합니다. 비워 둬도 돌아가지만, 그러면 무엇을 보고하지 말지 기준이 없어 잡음이 늘어납니다.
+- **영어 문서가 많습니다.** 스킬 문서만 3,800줄이 넘고, PR 댓글과 리포트도 영어로 나옵니다.
+
+## 권한·사용 정보·비용
+
+- 스킬과 스크립트는 MIT 라이선스라 무료입니다. 비용은 연결한 에이전트의 모델 사용량에서 나옵니다. 이번에 돌린 advise, plan-units, build-packet, gate는 모델 없이 동작했습니다.
+- README 설명으로는 코드는 연결한 에이전트의 모델 제공자에게만 갑니다. 의존성 검사 단계는 공개 패키지 이름과 버전을 OSV에 보내는데, 보내기 전에 묻습니다.
+- 리포트와 `baseline.json`에는 **아직 고치지 않은 취약점 목록**이 들어갑니다. README는 이 파일을 비공개로 두라고 하고, 공개 저장소에서는 baseline 옵션을 켜지 말라고 안내합니다.
+- 실제 서비스나 다른 사용자 데이터에 공격을 시험하지 않도록 규칙이 들어 있지만, 6단계 감사처럼 코드를 실행하는 단계는 격리된 환경에서만 돌리는 게 안전합니다.
+
+PR마다 사람이 보안 리뷰를 꼼꼼히 하기 어렵다면, 전체 감사부터 하기보다 `build-packet`과 `gate`가 어떤 입력과 출력을 주고받는지 먼저 돌려 보는 걸 추천합니다. 에이전트를 붙이기 전에 우리 프로젝트의 위협 모델을 한 장 써 보는 것만으로도 얻는 게 있습니다. 배포 전에 사람이 확인할 항목은 [바이브코딩 서비스 배포 전 보안 체크리스트](/blog/vibe-coding-security-checklist), 비밀값과 에이전트 설정을 정적으로 검사하는 방법은 [safe-anything 글](/blog/safe-anything-security-scan)도 같이 참고해 보세요.
+
+## 참고자료
+
+- [cloudflare/security-audit-skill 저장소와 README](https://github.com/cloudflare/security-audit-skill)
+- [Cloudflare 블로그, Open-sourcing the new security-audit skill](https://blog.cloudflare.com/new-security-audit-skill/)
+- [security-audit SKILL.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/SKILL.md)
+- [DIFF-REVIEW.md](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/DIFF-REVIEW.md)
+- [THREAT-MODEL.md 형식 문서](https://github.com/cloudflare/security-audit-skill/blob/main/skills/security-audit/THREAT-MODEL.md)
+- [whatstrending.ai security-audit-skill 스타 기록](https://whatstrending.ai/repos/cloudflare/security-audit-skill)
