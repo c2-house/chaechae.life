@@ -1,0 +1,215 @@
+---
+title: 'Engram 사용법, 코딩 에이전트가 지난 세션의 결정과 버그 원인을 기억하게 하기'
+description: 'Engram을 Linux 터미널에 설치해 연습용 프로젝트에 결정과 버그 원인을 저장하고, MCP로 세션 요약을 남긴 뒤 다음 세션에서 불러오는 과정을 직접 확인했습니다. 한국어 검색 요령과 Codex·Claude Code 연결 방법도 정리했습니다.'
+author: mingke
+date: 2026/12/13
+tags: [AI, Tools, MCP]
+thumbnail: /engram-agent-memory/00.png
+---
+
+### 목차
+
+## 세션이 끝나면 잊는 에이전트
+
+Claude Code나 Codex로 며칠에 걸쳐 같은 프로젝트를 만지다 보면, 새 세션을 열 때마다 비슷한 설명을 다시 하게 됩니다. `이 버그는 어제 재시도 때문이라고 결론 냈잖아`, `로컬 DB는 SQLite로 하기로 했잖아` 같은 말이요. 대화가 길어져 컨텍스트가 압축될 때도 앞에서 정한 내용이 사라지더라구요. [CLAUDE.md](/blog/claude-md-not-followed)에 적어 두는 방법도 있지만, 매일 바뀌는 결정과 버그 원인까지 손으로 옮기기는 번거롭습니다.
+
+**Engram은 코딩 에이전트용 기억 저장소**입니다. Go 바이너리 하나와 SQLite 파일 하나로 동작하고, 에이전트가 MCP 도구로 결정·버그 원인·세션 요약을 저장했다가 다음 세션에서 꺼내 쓰게 해 줍니다. CLI, HTTP API, 터미널 화면(TUI)도 같은 바이너리에 들어 있습니다. 12월 13일 기준 GitHub 스타는 8,545개이고, whatstrending.ai의 MCP 서버 집계로 최근 30일 동안 602개가 늘었습니다.
+
+이번에는 Linux 터미널에서 Engram v3.7.2를 설치하고, 연습용 메모 API 프로젝트에 기억을 저장하고 검색했습니다. MCP로 세션 요약을 남긴 뒤 새 프로세스에서 다시 불러오는 흐름, 한국어 검색에서 알아 둘 점, Codex 연결 파일까지 확인했습니다.
+
+## Engram 구성
+
+처음 쓸 때 알아 둘 구성은 다섯 가지입니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| `engram mcp` | MCP stdio 서버. 기본 27개 도구, `--tools=agent`면 23개 |
+| `engram save`, `engram search` | 터미널에서 직접 저장하고 검색 |
+| `engram context` | 최근 세션과 기억을 모아 보여 주는 복구용 요약 |
+| `engram tui` | 기억과 세션을 둘러보는 터미널 화면 |
+| `engram setup <에이전트>` | Claude Code, Codex, Cursor 등 14개 에이전트에 연결 설정 작성 |
+
+저장 단위는 `observation`이라고 부릅니다. 제목, 종류(`bugfix`, `decision`, `pattern`, `config` 등), 본문으로 이루어지고, 본문은 **What, Why, Where, Learned** 네 줄로 쓰기를 권합니다. 무엇을 했고, 왜 했고, 어느 파일이고, 무엇을 배웠는지입니다.
+
+중요한 점은 Engram이 대화를 전부 녹음하는 도구가 아니라는 것입니다. README도 `transcript sink`(대화 기록 저장소)가 아니라고 못 박고, 에이전트가 다시 알아내기 비싼 결정과 원인만 골라 저장하라고 안내합니다.
+
+<Ads />
+
+## 설치와 저장 위치
+
+### 설치 방법
+
+macOS와 Linux는 Homebrew로 설치할 수 있고, Go가 있다면 `go install`도 됩니다.
+
+```bash
+# 공식 문서 기준, 이번에는 실행하지 않음
+brew install gentleman-programming/tap/engram
+go install github.com/Gentleman-Programming/engram/v3/cmd/engram@latest
+```
+
+이번에는 GitHub 릴리스에서 Linux x86_64 파일을 받고, 함께 올라온 `checksums.txt`와 비교했습니다. 환경은 Debian 13 Linux x86_64입니다.
+
+```bash
+V=3.7.2
+curl -sLO https://github.com/Gentleman-Programming/engram/releases/download/v$V/engram_${V}_linux_amd64.tar.gz
+curl -sLO https://github.com/Gentleman-Programming/engram/releases/download/v$V/checksums.txt
+grep linux_amd64 checksums.txt | sha256sum -c   # OK
+tar xzf engram_${V}_linux_amd64.tar.gz
+./engram version                                  # engram 3.7.2
+```
+
+압축을 풀면 약 22MB짜리 실행 파일 하나가 나옵니다. Node.js, Python, Docker는 필요 없습니다. `engram`이라는 이름의 AI 기억 도구가 생각보다 많아서, 검색으로 찾을 때는 저장소 주소가 `Gentleman-Programming/engram`인지 확인하는 편이 좋습니다.
+
+### 데이터 폴더와 프로젝트 이름
+
+기억은 기본으로 `~/.engram/engram.db`에 쌓입니다. 위치를 바꾸려면 `ENGRAM_DATA_DIR`에 절대 경로를 넣으면 됩니다. 이번에는 다른 작업과 섞이지 않게 연습용 폴더를 따로 지정했습니다.
+
+기억은 프로젝트별로 나뉩니다. 프로젝트 폴더에서 `engram init`을 실행하면 `.engram/config.json`에 이름이 고정되고, 하지 않으면 Git 원격 저장소 이름이나 폴더 이름으로 정해집니다. 같은 저장소를 여러 이름으로 부르면 기억도 갈라지기 때문에, 처음에 한 번 `init`을 해 두는 쪽이 깔끔했습니다.
+
+## 기억 저장과 검색
+
+### save와 search
+
+FastAPI 메모 API를 만든다고 가정한 연습 저장소(`memo-api`)를 만들고, 수업에서 자주 나오는 두 가지를 저장했습니다. 재시도 때문에 메모가 두 번 저장되던 버그와, 로컬 DB를 SQLite로 정한 결정입니다. 본문은 한국어로 적었습니다.
+
+<Image src="/engram-agent-memory/01-save-search.png" alt="engram init으로 memo-api 프로젝트를 만들고 save 두 번으로 1번 bugfix, 2번 decision 기억을 저장한 뒤 타임아웃으로 검색해 1번 기억을 찾고, 여러 한국어 검색어 결과를 비교한 터미널" caption="save 명령의 긴 본문 문자열만 줄였고, 출력은 실제 결과 그대로입니다." />
+
+`engram search 타임아웃`으로 찾으니 버그 기억이 What, Why, Where, Learned 그대로 나왔습니다. 결과 아래에는 저장 시각과 프로젝트, 범위(`scope`)가 붙습니다.
+
+### 한국어 검색에서 본 점
+
+[XERJ 글](/blog/xerj-agent-code-search)에서는 조사가 붙은 한국어 단어가 키워드 검색에 잘 안 걸렸습니다. Engram은 결과가 조금 달랐습니다.
+
+| 검색어 | 결과 | 본문에 있는 표현 |
+| --- | --- | --- |
+| `중복` | 2개 | `중복 저장` |
+| `중복이` | 없음 | `중복이`라는 글자가 본문에 없음 |
+| `되던`, `장되던` | 1개 | `저장되던` |
+| `네이션` | 2개 | `페이지네이션` |
+| `페이지네이션을` | 없음 | 기억을 고친 뒤 본문에서 사라진 표현 |
+
+단어 중간 글자로 찾아도 걸리는 이유가 궁금해서 DB 구조를 열어 보니, 검색 색인이 SQLite FTS5의 `trigram` 방식이었습니다. 단어를 띄어쓰기로 자르지 않고 세 글자씩 겹쳐 색인하기 때문에, 검색어가 본문 어딘가에 **글자 그대로 들어 있으면** 찾습니다. 공식 문서에도 세 글자보다 짧은 검색어는 LIKE 검색으로 처리한다고 적혀 있어서, 두 글자 단어도 문제없이 찾았습니다.
+
+반대로 본문에 없는 조사를 붙이면 바로 빈 결과가 나옵니다. 정리하면 **검색어는 조사를 빼고 명사만 짧게** 쓰면 됩니다. 에이전트에게도 같은 규칙을 알려 두는 편이 좋습니다.
+
+<Ads />
+
+## 세션 요약과 다음 세션 복구
+
+### MCP로 세션 요약 남기기
+
+에이전트가 실제로 쓰는 경로는 CLI가 아니라 MCP입니다. 이 박스에는 Claude Code와 Codex가 설치돼 있지 않아서, `engram mcp`를 띄우고 파이썬 스크립트로 JSON-RPC 요청을 직접 보냈습니다. 에이전트가 하는 호출을 손으로 흉내 낸 것입니다.
+
+- `tools/list`: 도구 27개. `mem_search`, `mem_context`, `mem_get_observation` 등 읽기 도구는 `readOnlyHint: true`, 저장·삭제 도구는 `false`로 표시됨
+- `mem_session_start`로 `lecture-day1` 세션 등록
+- `mem_save`로 목록 API 페이지네이션 기억 저장(`topic_key: api/pagination`)
+- `mem_session_summary`로 Goal, Instructions, Discoveries, Accomplished, Next Steps, Relevant Files 형식의 요약 저장
+- `mem_session_end`로 세션 종료
+
+`readOnlyHint`가 실제 권한을 막는 장치는 아니라는 점은 [MCP readOnlyHint 글](/blog/mcp-readonlyhint-security)에서 다뤘습니다. 에이전트 쪽에서 쓰기 도구 허용 여부는 따로 정하는 편이 안전합니다.
+
+### engram context
+
+세션을 닫은 뒤 새 터미널에서 `engram context`를 실행했습니다. 다음 날 아침 새 세션을 연 상황이라고 보면 됩니다.
+
+<Image src="/engram-agent-memory/02-context.png" alt="MCP로 세션 시작, 기억 저장, 세션 요약, 세션 종료를 호출한 결과와, 새 터미널에서 engram context가 최근 세션 2개와 세션 요약, 페이지네이션, SQLite 결정, 중복 버그 기억을 보여 주는 화면" caption="MCP 호출 결과는 응답 JSON에서 result 문장만 옮겼습니다. engram context 출력은 그대로입니다." />
+
+세션 요약이 맨 위에 오고, 그 아래로 최근 기억이 이어졌습니다. 특히 `Next Steps`의 `메모 검색 API에 한글 검색 테스트 추가`가 그대로 남아 있어서, 다음 세션에서 무엇부터 할지 바로 알 수 있었습니다. MCP의 `mem_context`도 같은 내용을 돌려주고, `compact: true`를 주면 본문 미리보기를 빼고 제목만 보내 토큰을 아낍니다.
+
+### topic_key로 같은 주제 갱신
+
+같은 주제를 여러 번 저장하면 기억이 겹칩니다. Engram은 `topic_key`가 같으면 새로 만들지 않고 기존 기억을 고칩니다. 페이지네이션 기억을 `limit 최대값 50` 내용으로 다시 저장해 보니, 응답의 번호가 처음과 같은 `#3`이었고 전체 기억 수도 늘지 않았습니다. 검색 결과에는 새 본문만 나왔습니다.
+
+비밀값은 `<private>...</private>`로 감싸면 저장 전에 `[REDACTED]`로 바뀝니다. 연습용 가짜 비밀번호를 감싸서 저장한 뒤 검색해 보니 `[REDACTED]`로 나왔고, DB 파일을 직접 조회해도 원래 값은 없었습니다. 다만 태그로 감싸지 않은 값까지 알아서 가려 주는지는 확인하지 않았기 때문에, 에이전트에게 비밀값은 저장하지 말라고 따로 적어 두는 편이 좋습니다.
+
+### TUI로 둘러보기
+
+`engram tui`를 실행하면 기억과 세션을 키보드로 둘러볼 수 있습니다. `s`로 검색하고 `Enter`로 상세 화면에 들어갑니다.
+
+<Image src="/engram-agent-memory/03-tui.png" alt="engram tui에서 중복으로 검색해 세션 요약과 bugfix 기억 2개가 나온 목록과, 세션 요약 4번 기억의 종류, 세션 lecture-day1, 생성 시각, 본문을 보여 주는 상세 화면" caption="tmux로 실제 TUI 화면을 캡처해 이미지로 옮겼습니다. 색은 터미널 테마에 따라 다를 수 있습니다." />
+
+에이전트가 무엇을 저장했는지 사람이 가끔 들여다보는 용도로 좋았습니다. 엉뚱한 내용이 쌓였다면 `engram delete <번호>`로 지울 수 있습니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### Codex 연결
+
+Codex는 `engram setup codex` 한 줄로 연결합니다. 실제 설정 파일을 건드리지 않으려고 연습용 HOME에서 실행했습니다.
+
+<Image src="/engram-agent-memory/04-setup-codex.png" alt="engram setup codex 실행 결과. codex CLI가 없어 플러그인 설치는 실패했다는 안내와 함께 config.toml, engram-instructions.md, engram-compact-prompt.md가 생성되고, config.toml에 mcp_servers.engram 항목이 들어간 화면" caption="실행 파일 경로만 일반적인 위치로 바꿔 표시했습니다." />
+
+`config.toml`에는 `[mcp_servers.engram]` 항목이 `--tools=agent`(23개 도구)로 들어갔습니다. 이 박스에는 codex CLI가 없어서 플러그인 설치 단계는 실패했고, 안내대로라면 아래 두 명령을 따로 실행하면 됩니다.
+
+```bash
+# 위 setup 출력의 안내 기준, 이번에는 실행하지 않음
+codex plugin marketplace add Gentleman-Programming/engram --ref main
+codex plugin add engram@engram
+```
+
+공식 문서에 따르면 플러그인은 세션 시작과 압축 직후에 기억 사용 규칙(Memory Protocol)을 넣어 주는 역할입니다. MCP만 연결하고 플러그인이 없으면, 에이전트가 기억 도구를 언제 써야 하는지 모를 수 있습니다. 문서는 Codex의 `model_instructions_file`에 Engram 안내 파일을 연결하지 말라고도 경고합니다. 이 설정은 Codex 기본 지시문을 덮어쓰기 때문입니다.
+
+### Claude Code 연결
+
+Claude Code도 방식은 같습니다. 아래는 공식 문서 기준이고, 이번에는 실행하지 않았습니다.
+
+```bash
+# 공식 문서 기준, 이번에는 실행하지 않음
+engram setup claude-code
+
+# 플러그인 없이 MCP만 연결할 때
+claude mcp add --transport stdio --scope user engram -- /절대경로/engram mcp --tools=agent
+```
+
+`engram setup claude-code`는 플러그인(세션 훅, 기억 규칙 스킬)을 설치하고 MCP를 사용자 범위로 등록합니다. 훅 스크립트 때문에 `jq`와 `curl`이 필요하다고 되어 있습니다. MCP만 연결했다면 `CLAUDE.md`에 압축 뒤 기억을 다시 불러오라는 안내를 넣어 두라고 권합니다.
+
+### 프롬프트 예시
+
+아래 프롬프트는 에이전트로 직접 실행한 것은 아니고, 위에서 확인한 도구와 검색 방식에 맞춰 적은 예시입니다.
+
+```text
+작업을 시작하기 전에 mem_context로 지난 세션 요약을 먼저 읽어 줘.
+Next Steps에 남은 일이 있으면 그것부터 이어서 해 줘.
+```
+
+```text
+이번에 고친 버그는 What, Why, Where, Learned 형식으로 mem_save에 저장해 줘.
+검색할 단어는 조사 없이 명사로 적고, 비밀값과 토큰은 절대 저장하지 마.
+끝나면 mem_session_summary로 오늘 작업을 요약해 줘.
+```
+
+## 장점과 부담
+
+써 보니 좋았던 점은 **구조가 단순하다**는 것이었습니다. 실행 파일 하나와 SQLite 파일 하나라서 설치가 1분이면 끝났고, 기억이 어디에 있는지도 명확합니다. 세션 요약 형식이 정해져 있어서, 다음 세션에서 무엇을 이어 할지가 자연스럽게 남습니다. 한국어도 조사만 빼면 단어 일부로 잘 찾았습니다.
+
+부담도 있습니다.
+
+- **에이전트가 규칙을 지켜야 의미가 있습니다.** 무엇을 저장할지는 에이전트가 판단합니다. 저장을 빼먹거나 쓸모없는 내용을 쌓을 수 있어서, 가끔 TUI로 들여다보는 습관이 필요합니다.
+- **고른 내용만 남습니다.** 같은 주에 Hacker News에서 718점을 받은 [The bitter lesson for agent memory](https://hatchery.build/blog/the-bitter-lesson-for-agent-memory) 글은, 기억을 미리 요약하기보다 원본 로그를 남겨 두고 필요할 때 검색하는 쪽이 벤치마크에서 더 나았다고 주장합니다. Engram은 반대로 `골라서 저장`하는 쪽이라, 저장하지 않은 세부 내용은 나중에 찾을 수 없습니다.
+- **문서가 깁니다.** 도구가 27개이고 Cloud, 충돌 검사, 세션 바인딩 같은 개념이 많습니다. 처음에는 `mem_save`, `mem_search`, `mem_context`, `mem_session_summary` 네 개만 알아도 충분했습니다.
+
+코드 구조를 찾는 일은 [CodeGraph](/blog/codegraph-codex-claude-code)나 XERJ 같은 색인 도구가, 결정과 이유를 남기는 일은 Engram이 맡는다고 나눠 생각하면 이해가 쉬웠습니다.
+
+## 권한·사용 정보·비용
+
+기억은 기본으로 내 컴퓨터의 SQLite 파일에만 저장됩니다. 계정도 필요 없습니다. 다만 몇 가지는 알고 쓰는 편이 좋습니다.
+
+- **업데이트 확인**: CLI와 TUI는 GitHub 릴리스로 새 버전을 확인하고, 결과를 24시간 동안 기억합니다. `ENGRAM_NO_UPDATE_CHECK=1`로 끌 수 있습니다.
+- **Git Sync**: `engram sync`는 기억을 압축 파일로 `.engram/chunks/`에 내보내 팀과 Git으로 나누는 기능입니다. 사용자 프롬프트는 기본으로 빠지지만, 공식 문서도 커밋 전에 비밀값이 없는지 직접 확인하라고 안내합니다.
+- **Engram Cloud**: 여러 컴퓨터나 팀이 같은 기억을 쓰는 선택 기능입니다. 이번에는 쓰지 않았습니다.
+- **기억 검토 시점**: 저장할 때 종류별로 `review_after`가 붙었습니다. `pattern`은 약 6개월, `config`는 약 3개월 뒤였습니다. 오래된 기억을 다시 확인하라는 표시입니다.
+
+라이선스는 MIT이고 비용은 없습니다. 에이전트와 함께 쓸 때 드는 비용은 쓰는 에이전트 요금 그대로입니다.
+
+새 세션마다 같은 설명을 반복하고 있었다면, 먼저 `engram init`과 `engram save`로 결정 하나를 저장하고 `engram context`로 다시 불러와 보세요. 감이 오면 그때 `engram setup`으로 쓰는 에이전트에 연결하면 됩니다.
+
+## 참고자료
+
+- [Gentleman-Programming/engram 저장소와 README](https://github.com/Gentleman-Programming/engram)
+- [Engram v3.7.2 릴리스](https://github.com/Gentleman-Programming/engram/releases/tag/v3.7.2)
+- [Engram 에이전트별 설정 문서](https://github.com/Gentleman-Programming/engram/blob/main/docs/AGENT-SETUP.md)
+- [Engram 전체 문서(DOCS.md)](https://github.com/Gentleman-Programming/engram/blob/main/DOCS.md)
+- [Engram 문서 사이트](https://engram.gentlemanprogramming.com/)
+- [whatstrending.ai MCP 서버 순위](https://whatstrending.ai/repos/topics/mcp-servers)
+- [The bitter lesson for agent memory (Hatchery)](https://hatchery.build/blog/the-bitter-lesson-for-agent-memory)
