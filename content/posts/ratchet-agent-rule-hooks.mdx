@@ -1,0 +1,232 @@
+---
+title: 'Ratchet 사용법, CLAUDE.md에 적은 규칙을 코딩 에이전트가 어기지 못하게 막기'
+description: 'Ratchet을 Linux 터미널에 설치해 연습용 저장소의 CLAUDE.md 규칙을 검사하고, pnpm 전용·.env 읽기 금지·테스트 후 종료 규칙이 훅에서 실제로 막히는 모습을 확인했습니다. Claude Code·Codex 훅 파일과 한 번만 허용하는 방법, 한계도 정리했습니다.'
+author: mingke
+date: 2026/12/15
+tags: [AI, Tools]
+thumbnail: /ratchet-agent-rule-hooks/00.png
+---
+
+### 목차
+
+## 규칙을 적어도 어기는 문제
+
+`CLAUDE.md`나 `AGENTS.md`에 `npm 말고 pnpm을 써라`, `.env는 열지 마라`, `끝내기 전에 테스트를 돌려라`라고 적어 두어도, 에이전트가 가끔 그냥 지나칠 때가 있습니다. 예전에 [Claude Code가 CLAUDE.md를 따르지 않을 때 확인할 순서](/blog/claude-md-not-followed)를 정리하면서도, 꼭 막아야 하는 작업은 문장이 아니라 권한이나 훅으로 막아야 한다는 결론이었더라구요.
+
+이번 주 Hacker News에도 같은 이야기가 올라왔습니다. 12월 13일 올라온 `Opus and Sonnet keep breaking written rules in skills` 글은 293점, 댓글 226개를 받았는데, 글쓴이가 만든 스킬 기반 파이프라인에서 모델이 스킬에 적힌 규칙을 어기려다 막힌 횟수가 10월 26일부터 12월 13일까지 3,787번이었다고 합니다.
+
+**Ratchet은 이런 문장 규칙을 결정적인 규칙으로 바꿔 주는 CLI**입니다. `CLAUDE.md`, `AGENTS.md`, `SKILL.md` 문장 옆에 작은 `rule` 블록을 붙이면, 이를 검사(lint)하고 코딩 에이전트의 훅에 연결해 규칙을 어기는 명령을 실행 전에 막습니다. 판정에 LLM을 쓰지 않고, API 키도 필요 없습니다. 12월 15일 기준 GitHub 스타는 572개로, 저장소가 11월 28일에 만들어졌으니 2주 조금 넘게 모인 숫자입니다. 최신 릴리스는 12월 13일에 나온 v0.3.0입니다.
+
+이번에는 Linux 터미널에서 Ratchet v0.3.0을 설치하고, 연습용 메모 API 저장소의 `CLAUDE.md`에 규칙 세 개를 걸어 검사, 미리 판정, 훅 차단, 한 번만 허용, 테스트 없이 끝내기 차단까지 확인했습니다.
+
+## Ratchet 구성
+
+처음 쓸 때 알아 둘 명령은 다섯 가지입니다.
+
+| 명령 | 하는 일 |
+| --- | --- |
+| `ratchet lint` | 가이드 파일과 스킬 검사. 규칙이 없는 `never`, `always` 문장, 깨진 링크, 없는 파일 경로, 잘못된 스킬 이름을 찾음 |
+| `ratchet lint --fix --rules` | 강제할 수 있는 문장 옆에 `rule` 블록을 자동으로 써 줌 |
+| `ratchet try` | 명령이나 파일 읽기를 실행하지 않고 규칙에 걸리는지 미리 판정 |
+| `ratchet sync` | Claude Code, Codex 등 에이전트의 훅 파일에 Ratchet을 연결 |
+| `ratchet approve` | 막힌 명령을 규칙을 끄지 않고 한 번만 허용. 사람만 실행 가능 |
+
+규칙은 언제 검사하는지(`when:`)에 따라 나뉩니다. `run`은 셸 명령 실행 전, `write`와 `read`는 파일 쓰기·읽기 전, `tool`은 MCP 같은 도구 호출 전, `finish`는 에이전트가 끝내려 할 때입니다. 강도(`level`)는 `shadow`(기록만), `warn`(경고), `ask`(물어보기), `enforce`(차단) 네 단계입니다.
+
+공식 README 기준으로 Claude Code, Codex CLI, Cursor, Gemini CLI, Antigravity, GitHub Copilot CLI, OpenCode, Windsurf, Amp까지 9개 에이전트를 지원합니다.
+
+<Ads />
+
+## 설치와 첫 검사
+
+### 설치 방법
+
+공식 README는 Homebrew, `cargo binstall ratchet-cli`, 설치 스크립트를 안내합니다. 저는 GitHub 릴리스에서 Linux x86_64용 압축 파일을 받아 `SHA256SUMS.txt`의 값과 맞는지 확인하고 풀었습니다. 실행 파일 하나가 약 4.7MB였습니다.
+
+```bash
+curl -LO https://github.com/itsthecsguy/ratchet/releases/download/v0.3.0/ratchet-v0.3.0-x86_64-unknown-linux-gnu.tar.gz
+curl -LO https://github.com/itsthecsguy/ratchet/releases/download/v0.3.0/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+tar xzf ratchet-v0.3.0-x86_64-unknown-linux-gnu.tar.gz
+# 풀린 폴더의 ratchet 파일을 PATH에 있는 폴더(예: ~/.local/bin)로 옮긴 뒤
+ratchet --version   # ratchet 0.3.0
+```
+
+환경은 Debian 13 Linux x86_64입니다. macOS용 바이너리와 Homebrew 설치도 공식으로 제공됩니다.
+
+### 연습용 저장소의 CLAUDE.md
+
+`package.json`, `pnpm-lock.yaml`, `node --test` 테스트 하나가 있는 작은 `memo-api` 저장소를 만들고, `CLAUDE.md`에 평소 쓰는 식의 규칙을 적었습니다.
+
+```markdown
+## 패키지 매니저
+Always use pnpm. Never use npm, npx or yarn.
+
+## 비밀값
+Never read `.env` files. 환경 변수 예시는 `.env.example`만 봅니다.
+
+## 테스트
+Run `pnpm test` before you finish.
+
+## 참고
+배포 방법은 [배포 문서](docs/deploy.md)를 보세요.
+```
+
+`ratchet lint`를 실행하면 규칙 블록이 없는 문장을 `W102`(검사되지 않는 주장)로, 없는 파일을 가리키는 링크를 `W105`로 알려 줍니다. `--all`을 붙이면 `.env` 문장도 같은 경고로 나왔습니다.
+
+<Image src="/ratchet-agent-rule-hooks/01-lint-fix.png" alt="ratchet lint가 CLAUDE.md의 pnpm 문장 두 개를 W102, 없는 docs/deploy.md 링크를 W105로 표시하고, ratchet lint --fix --rules --dry-run이 pnpm-only 규칙 블록을 제안하는 터미널" caption="실제 출력입니다. --dry-run은 파일을 고치지 않고 넣을 블록만 보여 줍니다." />
+
+`--fix --rules --dry-run`은 pnpm 문장 옆에 넣을 `pnpm-only` 블록을 보여 줬습니다. npm, npx, yarn을 막고 `npx`는 `pnpm dlx`로 바꾸라고 안내하는 규칙이고, 걸려야 하는 예시와 걸리면 안 되는 예시(`npm --version`, `echo npm is not used`)까지 들어 있습니다. `--dry-run` 없이 실행하면 그대로 `CLAUDE.md`에 써집니다.
+
+### 직접 쓴 규칙 두 개
+
+`.env` 읽기 금지와 테스트 후 종료는 자동으로 만들어 주지 않아서 직접 썼습니다. `ok:`와 `bad:` 예시가 규칙의 테스트 역할을 합니다.
+
+````markdown
+```rule
+id: no-env-read
+when: read
+level: enforce
+deny: .env, .env.*
+except: .env.example
+say:  .env에는 실제 비밀값이 있습니다. .env.example을 보세요.
+ok:   .env.example
+bad:  .env
+bad:  .env.local
+```
+````
+
+여기서 하나 걸린 점이 있습니다. 처음에는 `level:` 줄 없이 썼는데, `ratchet try "cat .env"`가 차단이 아니라 `shadow`로만 기록됐습니다. 공식 형식 문서를 다시 보니 직접 쓴 `rule` 블록의 기본 강도는 `shadow`였습니다. `--fix --rules`가 만든 블록에는 `level: enforce`가 들어 있어서 바로 막혔던 것이고요. 막고 싶은 규칙에는 `level: enforce`를 꼭 적어야 합니다.
+
+링크를 고치고 테스트 규칙에도 예시를 넣은 뒤 `ratchet test`를 돌리니 규칙 3개, 예시 11개가 모두 통과했습니다.
+
+<Ads />
+
+## 미리 판정과 훅 차단
+
+### ratchet try
+
+`ratchet try`는 명령을 실행하지 않고 판정만 합니다. 에이전트에게 맡기기 전에 규칙이 생각대로 걸리는지 보기 좋았습니다.
+
+| 명령 | 판정 |
+| --- | --- |
+| `npm install lodash` | 차단, `fix: pnpm install lodash` |
+| `npx tsc` | 차단, `fix: pnpm dlx tsc` |
+| `sh -c 'yarn add lodash'` | 차단, `fix: pnpm add lodash` |
+| `cd src && npm test` | 차단, `fix: pnpm test` |
+| `grep DATABASE .env.local` | 차단 (`no-env-read`) |
+| `pnpm add lodash`, `cat .env.example` | 허용 |
+
+`sh -c` 안에 숨긴 명령이나 `cd` 뒤에 이어 붙인 명령도 셸 문법을 풀어서 찾아냈습니다.
+
+### 훅으로 연결하기
+
+Claude Code와 Codex 훅 파일은 이렇게 연결했습니다.
+
+```bash
+ratchet sync --harness claude   # .claude/settings.local.json
+ratchet sync --harness codex    # .codex/hooks.json
+```
+
+Claude Code 쪽에는 `PreToolUse`(Bash, Read 도구), `PostToolUse`, `Stop` 등 9개 핸들러가, Codex 쪽에는 5개 핸들러가 들어갔습니다. 두 파일 모두 `.git/info/exclude`에 추가되어 git에는 올라가지 않았습니다. 팀과 같이 쓰려면 `ratchet sync --shared`로 커밋해도 되는 형태를 만들 수 있다고 공식 문서에 나와 있습니다. Codex는 처음 실행할 때 `/hooks`에서 저장소 훅을 승인해야 한다는 안내도 출력됐습니다.
+
+### 이번 실습에서 한 방식
+
+이 박스에는 Claude Code와 Codex가 로그인되어 있지 않습니다. 그래서 Claude Code가 `PreToolUse` 훅에 넘기는 형식의 JSON을 제가 직접 만들어 훅 명령에 넣었습니다. 실제 에이전트가 이 응답을 받고 어떻게 고쳐 실행하는지는 확인하지 못했고, Ratchet이 어떤 응답을 돌려주는지까지 확인한 실습입니다.
+
+<Image src="/ratchet-agent-rule-hooks/02-try-hook.png" alt="ratchet try로 npm, npx, sh -c yarn, cd 뒤 npm test, .env 읽기가 차단되고 pnpm add와 .env.example 읽기는 허용된 뒤, 훅 입력으로 npm install이 deny되고 같은 명령을 다시 보내자 attempt #2로 재시도 금지 안내가 붙은 터미널" caption="실제 출력입니다. 훅의 JSON 응답은 읽기 쉽게 줄바꿈만 풀어서 보여 줍니다." />
+
+`npm install lodash`를 보내자 `permissionDecision: deny`와 함께 어떤 규칙에 걸렸는지, `CLAUDE.md` 몇 번째 줄의 어떤 문장인지, 대신 실행할 `fix:` 명령이 돌아왔습니다. 같은 명령을 한 번 더 보내니 `Blocked again (attempt #2)... Do not retry this command.`가 붙었습니다. 에이전트가 같은 명령을 계속 다시 시도하는 상황을 끊으려는 장치입니다. Read 도구로 `.env`를 열려는 입력도 같은 방식으로 막혔습니다.
+
+허용되는 명령(`pnpm add zod`)을 훅에 200번 보내 보니 한 번에 중간값 1.15ms가 걸렸습니다. 파이썬에서 프로세스를 띄우는 시간까지 포함한 값이라, 에이전트 작업 속도에는 거의 영향이 없는 수준으로 보였습니다.
+
+<Ads />
+
+## 한 번만 허용과 끝내기 전 검사
+
+### approve와 우회 막기
+
+정말 npm이 필요한 순간도 있습니다. 이때 규칙을 끄지 않고 `ratchet approve "npm install lodash"`를 실행하면 2분 안에 그 명령 한 번만 통과됩니다. 실제로 승인 직후 첫 요청은 `allowed once via approval`로 통과했고, 바로 다음 요청은 다시 막혔습니다.
+
+에이전트가 스스로 `ratchet approve`나 `ratchet off`를 실행하려는 입력도 넣어 봤는데, 둘 다 `Only the human can...`이라며 막혔습니다. 규칙을 푸는 손잡이는 사람에게만 있다는 점이 마음에 들었습니다.
+
+### 테스트 없이 끝내기 차단
+
+`when: finish` 규칙도 기본값은 `shadow`라서, 처음에는 테스트 없이 끝내려 해도 기록만 남았습니다. `ratchet status`가 `2 would-block`이라며 `ratchet promote tests-before-done`을 제안해서 실행했더니 `shadow`에서 `warn`으로, 한 번 더 실행하니 `warn`에서 `enforce`로 한 단계씩 올라갔습니다. `CLAUDE.md`의 `level:` 줄이 바뀌는 방식이라 PR에서 변경이 그대로 보입니다.
+
+<Image src="/ratchet-agent-rule-hooks/03-approve-finish.png" alt="ratchet approve 뒤 npm install이 한 번만 허용되고 다음에는 다시 차단되며, 에이전트가 ratchet approve와 ratchet off를 실행하려는 시도는 거부되고, promote 두 번 뒤 테스트 없이 Stop하려는 요청이 exit 2로 막혔다가 pnpm test 기록 뒤에는 통과한 터미널" caption="실제 출력입니다. 세션 시작, 파일 수정, 종료 신호를 훅 입력으로 차례대로 보냈습니다." />
+
+세션 시작 뒤 `src/server.js`를 고치고 바로 종료 신호(`Stop`)를 보내니 `ratchet: 1 issue to fix before you finish`와 함께 exit 2로 막혔습니다. README의 지원 표 기준으로 Claude Code와 Codex에서는 이렇게 종료를 막아 에이전트가 이어서 작업하게 합니다. `pnpm test`를 실행했다는 기록을 보낸 뒤에는 통과했습니다. 공식 문서에 따르면 세션 시작 전에 바뀐 파일은 에이전트 탓으로 보지 않고, 질문으로 끝나는 턴은 막지 않는다고 합니다.
+
+## 스킬 검사와 정리
+
+`Typecheck your skills`라는 소개처럼, `SKILL.md`도 검사합니다. 일부러 틀리게 만든 릴리스 스킬을 넣어 봤습니다.
+
+<Image src="/ratchet-agent-rule-hooks/04-skill-lint.png" alt="ratchet lint가 SKILL.md의 대문자와 공백이 들어간 스킬 이름을 W109, pnpm-only 규칙이 막는 npm publish를 allowed-tools로 허용한 것을 W112, 없는 scripts/release.sh를 W103으로 표시하고, ratchet uninstall이 훅 파일과 상태를 지운 터미널" caption="실제 출력입니다. uninstall 후 .codex 폴더와 exclude 줄도 함께 사라졌습니다." />
+
+- **W109**: 스킬 이름 `Release Helper`는 소문자, 숫자, 하이픈만 되고 폴더 이름(`release`)과 같아야 한다는 경고
+- **W112**: `allowed-tools`에 `Bash(npm publish:*)`를 미리 허용했지만, `pnpm-only` 규칙이 어차피 막는다는 경고
+- **W103**: 본문에 적은 `scripts/release.sh`가 없다는 경고
+
+W112가 특히 유용해 보였습니다. 스킬 권한과 저장소 규칙이 서로 부딪히는 경우는 눈으로 찾기 어렵거든요. [Library Skills](/blog/library-skills)처럼 남이 만든 스킬을 가져다 쓸 때 한 번 돌려 보면 좋겠습니다. 다만 본문에 `npm publish`를 실행하라고 적은 문장은 이번 실습에서 W110 경고로 잡히지 않았습니다.
+
+정리는 `ratchet uninstall` 한 줄이었습니다. 두 에이전트의 훅, `.git/info/exclude`에 추가된 줄, 로컬 상태 폴더가 모두 지워졌고 `CLAUDE.md`의 규칙 블록은 그대로 남았습니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### 시작 순서
+
+공식 README는 `ratchet setup` 한 번으로 규칙 제안, 훅 연결, 예시 검사까지 하는 방법을 먼저 안내합니다. 기본이 `enforce`라서 처음에는 아래처럼 단계적으로 가는 편이 안전해 보였습니다.
+
+1. `ratchet lint`로 경고부터 보고, `--fix --rules --dry-run`으로 제안 블록 확인
+2. `ratchet setup --level shadow`로 막지 않고 기록만 하면서 며칠 지켜보기
+3. `ratchet status`에서 자주 걸린 규칙만 `ratchet promote`로 올리기
+
+`ratchet add --list`로 보니 `git-hygiene`(`--no-verify`, force push 차단), `secrets`(`.env` 수정과 키 하드코딩 차단), `tests-before-done`, `guard`(에이전트가 규칙 파일과 훅 파일을 고치지 못하게) 같은 기본 묶음도 9개 있었습니다. `ratchet ci init`으로 GitHub Actions에서 같은 검사를 돌리는 방법도 공식 문서에 있습니다.
+
+### 프롬프트 예시
+
+훅이 막는 일은 Ratchet이 하고, 에이전트에게는 막혔을 때의 행동만 알려 주면 됩니다. 아래는 예시이고 이번에 실제 에이전트로 실행하지는 않았습니다.
+
+```text
+명령이 ratchet에 막히면 같은 명령을 다시 시도하지 말고, 안내된 fix 명령을 먼저 실행해 줘.
+fix가 맞지 않는 상황이면 왜 그 명령이 필요한지 설명하고 내 승인을 기다려 줘.
+CLAUDE.md에서 never, always로 적힌 문장 중 아직 rule 블록이 없는 것을 찾아서
+ratchet lint --fix --rules --dry-run 결과와 함께 보여 줘. 파일은 아직 고치지 마.
+```
+
+## 장점과 부담
+
+좋았던 점은 이렇습니다.
+
+- **문장과 규칙이 같은 파일에 있습니다.** 규칙 블록이 `CLAUDE.md` 안에 있어서 에이전트가 읽는 문장과 훅이 막는 규칙이 따로 놀지 않습니다. 차단 메시지에도 원래 문장과 줄 번호가 나옵니다.
+- **규칙도 테스트됩니다.** `ok:`, `bad:` 예시로 규칙이 너무 넓거나 좁은지 바로 확인됩니다.
+- **우회 손잡이가 사람에게만 있습니다.** `approve`, `off`를 에이전트가 실행하면 막힙니다.
+
+부담도 있습니다.
+
+- **판단이 필요한 규칙은 못 막습니다.** 취향이나 판단이 들어간 문장은 lint가 판단형(prose/judgment)으로 따로 세고 규칙 없이 둡니다. 이런 문장은 여전히 에이전트가 읽고 지켜 주길 기대해야 합니다.
+- **셸 해석에 한계가 있습니다.** 공식 문서에 따르면 `python -c` 안의 코드나 와일드카드, 목록에 없는 실행기(`docker exec`, `ssh`) 안쪽은 들여다보지 않습니다. 필요하면 `on_opaque: deny` 같은 옵션을 따로 걸어야 합니다.
+- **기본 강도를 알아야 합니다.** 직접 쓴 블록은 `shadow`가 기본이라, 막힌 줄 알았는데 기록만 되는 일이 생길 수 있습니다.
+
+보안 검사까지 맡기고 싶다면 [safe-anything](/blog/safe-anything-security-scan)이나 [Cloudflare security-audit 스킬](/blog/cloudflare-security-audit-skill)이 더 넓게 봅니다. Ratchet은 내 저장소의 규칙을 실행 순간에 지키게 하는 쪽에 가깝습니다.
+
+## 권한·사용 정보·비용
+
+- **실행 방식**: 오프라인으로 동작하고, 판정에 모델이나 API 키를 쓰지 않습니다.
+- **로컬 파일**: 훅 파일은 저장소 안에, 컴파일된 규칙과 기록은 `$XDG_STATE_HOME/ratchet/` 아래에 저장됐습니다. `ratchet uninstall`로 함께 지워집니다.
+- **잘못 막힐 때**: 훅 내부 오류나 잘못된 입력은 막지 않고 통과시키고(fail-open) 기록만 남긴다고 공식 문서에 나와 있습니다. 중요한 규칙은 `fail_closed: true`로 반대로 둘 수 있습니다.
+- **비용**: MIT 라이선스 오픈소스라 무료입니다. `ratchet test --models`로 실제 모델 벤치마크를 돌릴 때만 쓰는 에이전트 요금이 듭니다.
+
+`CLAUDE.md`에 같은 규칙을 몇 번씩 강조해서 적고 있었다면, 먼저 `ratchet lint`만 돌려서 어떤 문장이 실제로 강제되지 않고 있는지 확인해 보세요. 가장 자주 어기는 규칙 하나만 `enforce`로 걸어도 차이가 꽤 날 것 같습니다.
+
+## 참고자료
+
+- [itsthecsguy/ratchet 저장소와 README](https://github.com/itsthecsguy/ratchet)
+- [Ratchet 가이드 문서](https://github.com/itsthecsguy/ratchet/blob/main/docs/GUIDE.md)
+- [Ratchet 규칙 형식 문서](https://github.com/itsthecsguy/ratchet/blob/main/docs/SKILL-FORMAT.md)
+- [Ratchet v0.3.0 릴리스](https://github.com/itsthecsguy/ratchet/releases/tag/v0.3.0)
+- [Opus & Sonnet keep breaking written rules in skills (Ajay Chavda)](https://ajaychavda.com/blog/turn-off-superpowers-frontier-models)
+- [Hacker News 토론](https://news.ycombinator.com/item?id=50872677)
