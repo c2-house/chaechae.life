@@ -1,0 +1,246 @@
+---
+title: 'Sculta 사용법, 코딩 에이전트로 웹게임용 3D 소품 만들고 three.js에 띄우기'
+description: 'Sculta를 Linux 터미널에 설치해 상자·기둥·동전 소품을 코드로 만들고, GLB로 내보내 three.js 화면에 올려 봤습니다. 떠 있는 부품 검사, 바닥 맞추기, 회전 기준점, MCP 호출과 Codex 연결까지 실제로 확인한 내용을 정리했습니다.'
+author: mingke
+date: 2026/12/16
+tags: [AI, Tools, MCP]
+thumbnail: /sculta-3d-game-props/00.png
+---
+
+### 목차
+
+## 웹게임 소품을 코드로 만드는 도구
+
+브라우저 게임을 코딩 에이전트와 만들다 보면 3D 모델이 늘 걸립니다. 로직과 화면은 에이전트가 금방 짜 주는데, 상자 하나, 기둥 하나를 넣으려면 Blender를 열거나 무료 에셋을 찾아야 하더라구요. 예전에 [OpenGame으로 브라우저 게임을 자동 검사](/blog/opengame-browser-game-test)할 때도 그래픽은 대부분 기본 도형이었습니다.
+
+**Sculta는 AI 에이전트가 쓰도록 만든 3D 모델링 엔진**입니다. `box | bevel | cut`처럼 도형을 만들고 깎는 짧은 코드(`Sculta-Pipe`)를 실행하면, 모델 파일(`.glb`, `.stl`, `.step` 등)과 미리보기 PNG가 나옵니다. CLI, MCP 서버, npm(WASM) 패키지로 제공되고, 판정에 모델이나 API 키를 쓰지 않습니다.
+
+요즘 가장 빠르게 크는 저장소 중 하나입니다. 12월 16일 기준 GitHub 스타는 28,294개이고, 저장소는 12월 초에 만들어졌습니다. whatstrending.ai의 MCP 서버 순위(12월 15일 갱신)에서는 12월 8일부터 15일까지 7일 동안 스타가 13,441개 늘어 1위였습니다. 처음 이름은 `forma`였고, 릴리스 파일 이름도 v0.4.6까지는 `forma`였습니다.
+
+한국어 소개 글은 이미 몇 개 있어서, 이번에는 **웹게임에 바로 쓸 소품**에 초점을 맞췄습니다. Linux 터미널에서 Sculta v0.4.7로 상자·기둥·동전을 만들고, GLB를 three.js 장면에 올려 크기와 위치, 회전까지 확인했습니다.
+
+## Sculta 구성
+
+처음 쓸 때 알아 둘 것은 이 정도입니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| `sculta eval` | `Sculta-Pipe` 코드를 실행해 모델을 만들고 `--out`, `--render`로 파일과 미리보기를 씀 |
+| `sculta lint --critique` | 떠 있는 조각, 얇은 벽, 부품끼리 겹침 같은 문제를 규칙으로 검사 |
+| `sculta inspect` | `.glb`, `.obj`, `.stl` 파일을 읽어 크기, 부피, 구멍 같은 정보를 보여 줌 |
+| `sculta spec` | 에이전트에게 줄 언어 요약. `--topic`으로 필요한 부분만 더 불러옴 |
+| `sculta-mcp` | `eval`, `inspect`, `tx`, `export` 4개 도구를 가진 MCP 서버 |
+| `sculta-3d` (npm) | WASM 빌드. `npx`로 설치 없이 실행하거나 Node·브라우저 코드에서 호출 |
+
+모델링 좌표는 Z축이 위쪽이고 기본 단위는 미터입니다. 모든 결과는 구멍 없는 닫힌 도형(watertight)이어야 하고, 기본값인 `--strict`에서 이 조건이 깨지면 파일을 쓰지 않고 종료 코드 3으로 끝납니다.
+
+README에는 headless Blender와 비교한 속도, 토큰, 통과율 표가 있는데, 이건 제작자가 잰 숫자라 이번 글에서는 다시 재지 않았습니다.
+
+<Ads />
+
+## 설치와 첫 모델
+
+### 설치 방법
+
+가장 간단한 방법은 `npx`입니다. Node 24에서 아래처럼 바로 실행됐습니다.
+
+```bash
+npx -y sculta-3d eval --scene --out props.glb props.sculta
+```
+
+저는 반복해서 쓸 거라 GitHub 릴리스에서 Linux x86_64(musl)용 압축 파일을 받아 함께 올라온 `.sha256` 값과 맞는지 확인하고 풀었습니다. 안에는 `sculta`와 `sculta-mcp` 두 파일이 들어 있습니다.
+
+```bash
+curl -LO https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/sculta-linux-x86_64-musl.tar.gz
+curl -LO https://github.com/wrong-nebula/sculta/releases/download/v0.4.7/sculta-linux-x86_64-musl.sha256
+sha256sum sculta-linux-x86_64-musl.tar.gz   # .sha256 파일의 첫 줄과 비교
+tar xzf sculta-linux-x86_64-musl.tar.gz
+./sculta --version   # sculta 0.4.7
+```
+
+README는 네이티브 바이너리를 약 1.7MB로 소개하는데, 제가 받은 Linux musl 릴리스의 `sculta` 파일은 약 4.1MB였습니다. 빌드 방식에 따라 크기가 다른 것 같고, 어느 쪽이든 3D 도구치고는 아주 작습니다. macOS용 압축 파일도 같은 릴리스에 있습니다.
+
+### 첫 시도와 --critique 경고
+
+웹게임 맵에 흔히 놓는 소품 세 개를 한 파일(`props.sculta`)에 적었습니다. 나무 상자, 돌기둥, 금화입니다. 이름을 붙인 줄 하나가 부품 하나가 됩니다.
+
+```text
+crate = box(1, 1, 1) | bevel(all, 0.04)
+  | add(box(1.04, 1.04, 0.12), at=(0, 0, 0.3))
+  | add(box(1.04, 1.04, 0.12), at=(0, 0, 0.7))
+  | mat("wood", color=(0.62, 0.42, 0.24), roughness=0.8)
+pillar = cyl(0.25, 2.4) | move(2, 0, 0)
+  | add(box(0.8, 0.8, 0.2), at=(2, 0, 0.1))
+  | add(box(0.7, 0.7, 0.16), at=(2, 0, 2.38))
+  | mat("stone", color=(0.72, 0.72, 0.68), roughness=0.9)
+coin = cyl(0.3, 0.06, segs=48, axis=y) | cut(cyl(0.18, 0.04, segs=48, axis=y), at=(0, -0.03, 0))
+  | move(-1.6, 0, 0.6)
+  | mat("gold", color=(1.0, 0.78, 0.2), metallic=1, roughness=0.3)
+```
+
+`eval`은 9ms 만에 `OK`를 냈는데, 결과를 보니 상자 바닥이 `-0.50`, 기둥 바닥이 `-1.20`에 있었습니다. `box`와 `cyl`은 기본적으로 **가운데가 원점**에 오도록 만들어져서, 높이를 따로 지정하지 않으면 절반이 바닥 아래로 내려갑니다. 그래서 띠와 받침이 본체와 떨어져 둥둥 뜬 모양이 됐습니다.
+
+<Image src="/sculta-3d-game-props/01-first-try-lint.png" alt="sculta eval이 coin, crate, pillar 세 부품을 만들고, sculta lint --scene --critique가 crate와 pillar에 FLOATING_SHELL 경고 두 개를 낸 터미널 출력" caption="실제 출력입니다. eval은 통과했지만 --critique 검사에서 떠 있는 조각이 잡혔습니다." />
+
+여기서 `sculta lint --scene --critique`가 쓸모 있었습니다. 상자와 기둥에 `FLOATING_SHELL`(한 부품 안에 떨어진 조각이 2개) 경고를 냈습니다. 에이전트가 만든 모델을 사람이 매번 돌려 볼 수는 없으니, 이런 검사를 숫자로 받을 수 있는 게 이 도구의 좋은 점이라고 느꼈습니다.
+
+동전은 다른 실수가 있었습니다. 가운데 구멍을 뚫으려고 깎는 원기둥 길이를 `0.04`로 줬는데, 동전 두께가 `0.06`이라 끝까지 뚫리지 않고 홈만 생겼습니다. 출력의 `g=0`이 구멍이 없다는 뜻이고, 길이를 `0.1`로 늘리니 `g=1`로 바뀌었습니다.
+
+### 바닥에 맞춰 다시 만들기
+
+도형마다 `z0=0`을 주면 바닥 면이 높이 0에 놓입니다. 받침, 기둥, 머리 돌을 아래에서부터 쌓는 식으로 고쳤습니다.
+
+```text
+crate = box(1, 1, 1, z0=0) | bevel(all, 0.04)
+  | add(box(1.04, 1.04, 0.12, z0=0.2))
+  | add(box(1.04, 1.04, 0.12, z0=0.68))
+  | mat("wood", color=(0.62, 0.42, 0.24), roughness=0.8)
+pillar = box(0.8, 0.8, 0.2, z0=0)
+  | add(cyl(0.25, 2.0, z0=0.2))
+  | add(box(0.7, 0.7, 0.16, z0=2.2))
+  | move(2, 0, 0)
+  | mat("stone", color=(0.72, 0.72, 0.68), roughness=0.9)
+coin = cyl(0.3, 0.06, segs=48, axis=y) | cut(cyl(0.18, 0.1, segs=48, axis=y))
+  | move(-1.6, 0, 0.9)
+  | mat("gold", color=(1.0, 0.78, 0.2), metallic=1, roughness=0.3)
+```
+
+<Image src="/sculta-3d-game-props/02-render-compare.png" alt="Sculta 내장 렌더러로 그린 첫 시도와 수정본 비교. 왼쪽은 상자 띠와 기둥 받침이 떨어져 있고, 오른쪽은 바닥에 맞춰 정상적으로 붙어 있음" caption="두 그림 모두 sculta eval --render로 만든 실제 미리보기입니다. GPU 없이 Sculta가 직접 그립니다." />
+
+다시 `--critique`를 붙여 실행하니 경고 없이 끝났고, 세 부품의 바닥이 모두 `0.00`이 됐습니다.
+
+<Image src="/sculta-3d-game-props/03-fix-pivot.png" alt="수정한 props2.sculta를 --critique --pivot base로 실행해 경고 없이 통과한 출력과, 뚜껑이 떨어진 float.sculta를 --report-disjoint로 검사해 DISJOINT 0.2를 보여 준 출력" caption="아래쪽은 부품끼리 떨어진 경우입니다. 이건 기본 검사에서는 나오지 않고 --report-disjoint를 붙여야 보였습니다." />
+
+하나 알아 둘 점이 있습니다. 한 부품 안에서 떨어진 조각은 경고로 잡지만, **서로 다른 부품끼리 떨어진 것**은 기본 검사에서 `0 findings`로 지나갔습니다. 통 위에 뚜껑을 0.2m 띄워 놓은 파일로 확인해 보니 `--report-disjoint`를 붙여야 `DISJOINT(0.2000)`가 나왔습니다. 뚜껑, 문짝처럼 붙어 있어야 하는 부품이 있다면 이 옵션을 같이 쓰는 게 좋겠습니다.
+
+<Ads />
+
+## three.js에 띄우기
+
+### GLB 불러오기
+
+만든 `props.glb`를 three.js 0.187.0의 `GLTFLoader`로 불러왔습니다. Sculta는 Z축이 위쪽인 모델을 GLB로 내보낼 때 glTF 규칙대로 Y축이 위쪽이 되게 바꿔 줍니다. 그래서 three.js 쪽에서 따로 돌릴 필요가 없었습니다.
+
+```js
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const gltf = await new GLTFLoader().loadAsync('./props.glb');
+scene.add(gltf.scene);
+
+const box = new THREE.Box3().setFromObject(gltf.scene);
+console.log(box.getSize(new THREE.Vector3()), box.min.y);
+```
+
+브라우저 콘솔에는 부품 이름 `coin, crate, pillar`, 전체 크기 `4.30 x 2.36 x 1.04 m`, 바닥 높이 `0.00`이 찍혔습니다. Sculta에서 붙인 이름이 three.js 객체 이름으로 그대로 들어와서, `scene.getObjectByName('coin')`으로 동전만 꺼내 움직일 수 있었습니다. 페이지는 ES 모듈로 three.js를 불러오고 GLB를 내려받기 때문에 `python3 -m http.server` 같은 로컬 웹 서버로 띄웠습니다.
+
+### 돌릴 소품은 --pivot center
+
+게임에서 동전은 보통 제자리에서 빙글빙글 돕니다. 그런데 기본값으로 내보낸 GLB에서 `coin.rotation.y`를 바꾸니, 동전이 제자리가 아니라 **장면 원점을 중심으로 크게 돌았습니다.**
+
+<Image src="/sculta-3d-game-props/04-threejs-pivot.png" alt="three.js 화면 두 장. 위는 --pivot origin으로 내보낸 GLB에서 동전을 2.4라디안 돌리자 상자 오른쪽으로 옮겨 간 모습, 아래는 --pivot center로 내보낸 GLB에서 동전이 원래 위치에 남은 모습" caption="헤드리스 크롬에서 실제로 렌더링한 three.js 화면입니다. 같은 각도(2.4라디안)로 동전만 돌렸습니다." />
+
+원인은 기준점(pivot)입니다. 기본값 `--pivot origin`은 모든 부품의 기준점이 원점 `(0, 0, 0)`이고, 좌표가 꼭짓점에 그대로 들어갑니다. GLB 안을 열어 보니 세 노드의 위치가 모두 0이었습니다. `--pivot center`로 다시 내보내면 동전 노드 위치가 `(-1.6, 0.9, 0)`이 되고 기준점이 동전 가운데로 옵니다. 바닥에 세워 둘 소품이라면 `--pivot base`가 편합니다. 이때 기둥 노드는 `(2, 0, 0)`처럼 바닥 가운데가 기준이 됩니다.
+
+```bash
+sculta eval --scene --pivot center --out props.glb props.sculta
+```
+
+`--scene`도 빠뜨리면 안 됩니다. 이 옵션 없이 내보내면 마지막에 만든 부품(여기서는 동전) 하나만 파일에 들어가고, 출력 맨 위에 그렇다는 안내가 나옵니다.
+
+## 코딩 에이전트와 연결
+
+### MCP 서버 직접 호출
+
+에이전트가 쓰는 쪽은 `sculta-mcp`입니다. 에이전트 없이 stdio로 JSON-RPC 요청을 보내서 실제 응답을 확인했습니다.
+
+<Image src="/sculta-3d-game-props/05-mcp-calls.png" alt="sculta-mcp에 initialize, tools/list, eval, inspect, tx checkpoint, export, 실패하는 eval을 차례로 보낸 결과. 마지막 eval은 결과가 비어 자동으로 되돌려졌다는 오류를 반환" caption="실제 응답에서 긴 줄을 줄여 정리했습니다. 도구 목록과 오류 문구는 응답 그대로입니다." />
+
+- `tools/list`에는 `eval`, `inspect`, `tx`, `export` 4개만 있었습니다. 언어 요약은 `eval` 도구 설명(약 2천 자)에 들어 있어서, 에이전트가 따로 문서를 읽지 않아도 문법을 알 수 있게 되어 있습니다.
+- `eval` 한 번으로 통(`barrel`)과 뚜껑(`lid`)을 만들고, `inspect`에 `lint: true`를 주면 검사 결과가 나옵니다. 뚜껑을 통 위에 붙이도록 다시 `eval`하자 `barrel<->lid=CONTACT`가 보였습니다.
+- `tx`로 체크포인트를 남길 수 있고, `export`는 GLB와 PNG를 한 번에 썼습니다.
+- 상자를 더 큰 상자로 깎아 아무것도 남지 않게 하자 `isError`와 함께 `auto-rolled back` 오류가 돌아왔습니다. 실패한 코드는 장면에 반영되지 않습니다.
+
+### Codex·Claude Code 연결
+
+공식 문서의 설정은 `npx -y -p sculta-3d sculta-mcp`를 MCP 서버로 등록하는 것입니다. Codex는 `codex mcp add`로 등록할 수 있습니다. 이 박스에서 Codex CLI 0.178.0을 연습용 설정 폴더로 실행해 등록과 목록 확인까지 해 봤습니다.
+
+```bash
+codex mcp add sculta -- npx -y -p sculta-3d sculta-mcp
+codex mcp list   # sculta  npx  -y -p sculta-3d sculta-mcp  ...  enabled
+```
+
+기본 설정 파일 `~/.codex/config.toml`에는 이렇게 들어갑니다. 저는 연습용 설정 폴더에서 같은 내용이 써진 것을 확인했습니다.
+
+```toml
+[mcp_servers.sculta]
+command = "npx"
+args = ["-y", "-p", "sculta-3d", "sculta-mcp"]
+```
+
+Claude Code는 Sculta 문서에서 프로젝트의 `.mcp.json`에 아래 JSON을 넣으라고 안내합니다. 이 부분은 공식 문서 기준입니다.
+
+```json
+{
+  "mcpServers": {
+    "sculta": {
+      "command": "npx",
+      "args": ["-y", "-p", "sculta-3d", "sculta-mcp"]
+    }
+  }
+}
+```
+
+이 박스에는 Codex와 Claude Code 로그인이 없어서, 에이전트가 실제로 Sculta 도구를 불러 모델을 만드는 단계까지는 해 보지 않았습니다. 위 MCP 응답은 에이전트가 받게 될 응답을 제가 직접 요청해서 본 것입니다.
+
+MCP를 쓰지 않아도 됩니다. 터미널을 쓰는 에이전트라면 저장소의 `SKILL.md`를 스킬 폴더에 넣고 `sculta spec`과 `sculta eval --strict`를 쓰게 하는 방법도 공식 문서에 있습니다. MCP 자체가 낯설다면 [MCP 알아보기](/blog/mcp-study) 글을 먼저 보셔도 좋습니다.
+
+### 프롬프트 예시
+
+게임 소품을 맡길 때는 크기 단위, 바닥 기준, 기준점, 검사 조건을 같이 적어 주면 위에서 겪은 실수를 미리 막을 수 있습니다.
+
+```text
+sculta MCP로 웹게임용 보물상자를 만들어 줘.
+- 단위는 m, 크기는 가로 0.8 세로 0.5 높이 0.5 정도
+- 몸통과 뚜껑은 따로 이름 붙인 부품으로, 모든 부품 바닥은 z0=0 기준으로 쌓아 줘
+- 만든 뒤 inspect lint로 검사하고, 떠 있는 조각이나 떨어진 부품이 없을 때만
+  public/models/chest.glb로 scene 전체를 내보내 줘 (pivot은 base)
+- 마지막에 iso 미리보기 PNG를 보여 줘
+```
+
+## 장점과 부담
+
+좋았던 점은 이렇습니다.
+
+- **결과를 숫자로 확인할 수 있습니다.** 크기, 바닥 높이, 구멍 수(`g`), 떠 있는 조각이 텍스트로 나와서 에이전트가 스스로 고치기 좋습니다.
+- **가볍고 빠릅니다.** 소품 세 개의 `eval` 시간은 9ms 안팎이었고, GLB와 PNG까지 쓰는 명령 전체도 0.03초가 걸리지 않았습니다. 미리보기는 GPU 없이 그립니다.
+- **실패하면 되돌립니다.** `strict` 검사에 걸리거나 오류가 나면 장면을 이전 상태로 돌립니다.
+
+부담도 있습니다.
+
+- **각진 소품용입니다.** 공식 로드맵에 캐릭터 리깅, 스키닝, 애니메이션은 핵심 범위 밖이라고 적혀 있습니다. 상자, 기둥, 문, 레일, 동전 같은 단순한 소품에 맞고, 캐릭터나 동물은 다른 도구가 필요합니다.
+- **기본값을 알아야 합니다.** 가운데 정렬 도형, `--pivot origin`, `--scene` 없이 마지막 부품만 내보내기는 처음에 한 번씩 걸리기 쉬웠습니다.
+- **라이선스가 GPL-3.0입니다.** 만든 GLB 파일을 게임에 쓰는 것과, Sculta 엔진(WASM)을 내 서비스 코드에 넣어 배포하는 것은 다른 문제라 후자라면 조건을 먼저 확인하는 게 좋겠습니다.
+
+영상 소재를 에이전트에게 맡기는 [ffmpeg-skill](/blog/ffmpeg-skill-lecture-reels)처럼, Sculta는 3D 소품을 에이전트에게 맡기는 쪽에 가깝습니다. 만든 게임을 자동으로 플레이해 보는 검사는 [OpenGame](/blog/opengame-browser-game-test)과 같이 쓰면 흐름이 이어집니다.
+
+<Ads />
+
+## 권한·사용 정보·비용
+
+- **실행 방식**: 로컬에서만 동작하고, 계정이나 API 키가 필요 없습니다. 모델을 만드는 판단은 연결한 에이전트가 하고, Sculta는 코드를 실행해 결과를 돌려줍니다.
+- **파일 쓰기**: `--out`, `--render`, MCP `export`가 지정한 경로에 파일을 씁니다. 도움말에 `--no-fs`, `--fs-root` 옵션이 있는데, `--no-fs`를 붙여도 `--out` 파일은 그대로 써졌고 다른 동작은 이번에 따로 확인하지 않았습니다.
+- **설치 경로**: `npx`는 npm 캐시에 패키지를 받고, 릴리스 바이너리는 압축을 푼 곳에 두 파일만 생깁니다.
+- **비용**: GPL-3.0 오픈소스라 무료입니다. 연결한 코딩 에이전트의 요금만 듭니다.
+
+웹게임에 넣을 소품이 몇 개 필요하다면, 먼저 상자 하나를 `z0=0`, `--critique`, `--pivot base` 세 가지만 지켜서 만들어 보세요. 생각보다 금방 게임 화면에 올라옵니다.
+
+## 참고자료
+
+- [wrong-nebula/sculta 저장소와 README](https://github.com/wrong-nebula/sculta)
+- [Sculta 에이전트 연결 문서](https://github.com/wrong-nebula/sculta/blob/main/docs/how-to/connect-ai-agents.md)
+- [Sculta AGENTS.md](https://github.com/wrong-nebula/sculta/blob/main/AGENTS.md)
+- [Sculta 로드맵](https://github.com/wrong-nebula/sculta/blob/main/ROADMAP.md)
+- [Sculta v0.4.7 릴리스](https://github.com/wrong-nebula/sculta/releases/tag/v0.4.7)
+- [npm sculta-3d](https://www.npmjs.com/package/sculta-3d)
+- [three.js GLTFLoader 문서](https://threejs.org/docs/pages/GLTFLoader)
+- [whatstrending.ai MCP 서버 순위](https://whatstrending.ai/repos/topics/mcp-servers)
