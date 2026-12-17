@@ -1,0 +1,123 @@
+.board {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+.board h3 {
+  justify-self: center;
+  width: min(290px, 80%);
+  padding: 5px;
+  background: #164e48;
+  color: #fff;
+  font-size: 15px;
+  text-align: center;
+  border-radius: 5px;
+}
+.scroll {
+  overflow-x: auto;
+  padding: 5px;
+  margin: -5px;
+}
+.grid {
+  display: grid;
+  gap: 6px;
+}
+.desk {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 60px;
+  gap: 2px;
+  padding: 5px;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  border-radius: 8px;
+  border: 1px solid #b4aecb;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.desk small {
+  font-size: 12px;
+  color: var(--media-muted);
+}
+.desk[data-blocked='true'] {
+  color: var(--media-muted);
+  background: #eeecf5;
+  border-style: dashed;
+}
+.desk[data-fixed='true'] {
+  color: #14564f;
+  background: #e8f7f4;
+  border-color: #578d86;
+}
+.desk[aria-pressed='true'] {
+  color: var(--media-accent);
+  background: #f0edff;
+  box-shadow: inset 0 0 0 2px var(--media-accent);
+}
+.desk:hover {
+  border-color: var(--media-accent);
+}
+.options {
+  border-top: 1px solid var(--media-border);
+}
+.options summary {
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 700;
+  padding-block: 12px;
+  width: fit-content;
+}
+.options[open] {
+  display: grid;
+  gap: 12px;
+}
+.options [class] + ul,
+.options ul + div {
+  margin-top: 10px;
+}
+.names {
+  word-break: break-word;
+  font-size: 15px;
+}
+.names li + li {
+  margin-top: 4px;
+}
+.link {
+  color: var(--media-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media print {
+  :global(body):has(.print) :global(header),
+  :global(body):has(.print) :global(footer),
+  :global(body):has(.print) :global(main) > :not(:has(.print)),
+  .tool > :not(:has(.print)),
+  .result > :not(.print) {
+    display: none !important;
+  }
+  .result {
+    padding: 0;
+    border: none;
+  }
+  .print .scroll {
+    overflow: visible;
+  }
+  .print .grid {
+    grid-template-columns: repeat(var(--seat-columns), minmax(0, 1fr)) !important;
+    gap: 2px;
+  }
+  .print .desk {
+    min-height: 44px;
+    font-size: 11px;
+    padding: 2px;
+    break-inside: avoid;
+  }
+  .print .desk small {
+    font-size: 10px;
+  }
+  .print h3 {
+    color: #11112c;
+  }
+}

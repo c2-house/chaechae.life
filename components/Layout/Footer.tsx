@@ -35,6 +35,9 @@ const Footer = () => (
                 </li>
               ))}
               <li>
+                <Link href="/tools">도구함</Link>
+              </li>
+              <li>
                 <Link href="/#about-us">소개</Link>
               </li>
             </ul>

@@ -115,67 +115,82 @@ export function frameName(file: File, seconds: number) {
   return `${fileStem(file.name)}-${frameTime(seconds).replace(':', 'm').replace('.', 's')}.png`;
 }
 
-export async function extractFrames(
+export async function seekVideo(video: HTMLVideoElement, time: number, signal: AbortSignal) {
+  signal.throwIfAborted();
+  if (!video.seeking && video.currentTime === time) return;
+  const seek = waitForVideo(video, 'seeked', signal);
+  video.currentTime = time;
+  await seek;
+}
+
+export async function withLocalVideo<T>(
   file: File,
-  times: number[],
   signal: AbortSignal,
-  onProgress: (count: number) => void,
+  processVideo: (video: HTMLVideoElement) => Promise<T>,
 ) {
   const video = document.createElement('video');
   const url = URL.createObjectURL(file);
   video.preload = 'auto';
   video.muted = true;
   video.playsInline = true;
-  let canvas: HTMLCanvasElement | undefined;
-
   try {
     const ready = waitForVideo(video, 'loadeddata', signal);
     video.src = url;
     await ready;
-    canvas = frameCanvas(video);
-    const frames: { name: string; blob: Blob }[] = [];
-    const pending: Promise<{ name: string; blob: Blob } | { error: unknown }>[] = [];
-    const frameBytes = canvas.width * canvas.height * 4;
-    const batchSize = Math.max(1, Math.min(4, Math.floor(maxPendingPngBytes / frameBytes)));
-    let bytes = 0;
-
-    for (const [index, time] of times.entries()) {
-      signal.throwIfAborted();
-      if (video.currentTime !== time) {
-        const seek = waitForVideo(video, 'seeked', signal);
-        video.currentTime = time;
-        await seek;
-      }
-
-      const name = `${String(index + 1).padStart(3, '0')}-${frameName(file, time)}`;
-      // toBlob snapshots the canvas before the video moves to the next frame.
-      pending.push(
-        encodeFrame(canvas, video).then(
-          (blob) => ({ name, blob }),
-          (error: unknown) => ({ error }),
-        ),
-      );
-      if (pending.length < batchSize && index < times.length - 1) continue;
-
-      const encoded = await Promise.all(pending);
-      signal.throwIfAborted();
-      for (const result of encoded) {
-        if ('error' in result) throw result.error;
-        bytes += result.blob.size;
-        if (bytes > 128 * MiB) {
-          throw new Error('추출한 이미지가 128 MB를 넘어요. 구간이나 초당 장수를 줄여 주세요.');
-        }
-        frames.push(result);
-      }
-      pending.length = 0;
-      onProgress(frames.length);
-    }
-
-    return frames;
+    signal.throwIfAborted();
+    return await processVideo(video);
   } finally {
-    if (canvas) canvas.width = canvas.height = 0;
     video.removeAttribute('src');
     video.load();
     URL.revokeObjectURL(url);
   }
+}
+
+export async function extractFrames(
+  file: File,
+  times: number[],
+  signal: AbortSignal,
+  onProgress: (count: number) => void,
+) {
+  return withLocalVideo(file, signal, async (video) => {
+    const canvas = frameCanvas(video);
+    try {
+      const frames: { name: string; blob: Blob }[] = [];
+      const pending: Promise<{ name: string; blob: Blob } | { error: unknown }>[] = [];
+      const frameBytes = canvas.width * canvas.height * 4;
+      const batchSize = Math.max(1, Math.min(4, Math.floor(maxPendingPngBytes / frameBytes)));
+      let bytes = 0;
+
+      for (const [index, time] of times.entries()) {
+        await seekVideo(video, time, signal);
+
+        const name = `${String(index + 1).padStart(3, '0')}-${frameName(file, time)}`;
+        // toBlob snapshots the canvas before the video moves to the next frame.
+        pending.push(
+          encodeFrame(canvas, video).then(
+            (blob) => ({ name, blob }),
+            (error: unknown) => ({ error }),
+          ),
+        );
+        if (pending.length < batchSize && index < times.length - 1) continue;
+
+        const encoded = await Promise.all(pending);
+        signal.throwIfAborted();
+        for (const result of encoded) {
+          if ('error' in result) throw result.error;
+          bytes += result.blob.size;
+          if (bytes > 128 * MiB) {
+            throw new Error('추출한 이미지가 128 MB를 넘어요. 구간이나 초당 장수를 줄여 주세요.');
+          }
+          frames.push(result);
+        }
+        pending.length = 0;
+        onProgress(frames.length);
+      }
+
+      return frames;
+    } finally {
+      canvas.width = canvas.height = 0;
+    }
+  });
 }

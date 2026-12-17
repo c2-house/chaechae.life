@@ -1,0 +1,96 @@
+.source {
+  display: grid;
+  min-width: 0;
+  align-items: end;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--media-border);
+  overflow-wrap: anywhere;
+}
+
+.source > p {
+  grid-column: 1 / -1;
+}
+
+.match {
+  display: grid;
+  gap: 6px;
+  color: var(--media-muted);
+  overflow-wrap: anywhere;
+}
+
+.match strong {
+  color: var(--media-accent);
+}
+
+.preview {
+  min-width: 0;
+}
+
+.preview > div {
+  display: grid;
+  height: 260px;
+  place-items: center;
+  padding: 8px;
+  border-radius: 10px;
+  background: #f6f5fa;
+}
+
+.preview canvas {
+  max-width: 100%;
+  max-height: 244px;
+  object-fit: contain;
+}
+
+.preview figcaption {
+  margin-top: 5px;
+}
+
+.source input,
+.tableWrap table {
+  font-variant-numeric: tabular-nums;
+}
+
+select.order {
+  min-width: 0;
+  padding: 4px;
+  background-image: none;
+}
+
+.order option {
+  padding: 6px;
+}
+
+.tableWrap {
+  max-height: 400px;
+  overflow: auto;
+}
+
+.tableWrap table {
+  width: 100%;
+  text-align: left;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+
+.tableWrap :is(th, td) {
+  min-width: 58px;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--media-border);
+}
+
+.tableWrap th {
+  position: sticky;
+  top: 0;
+  background: #f6f5fa;
+}
+
+.tableWrap button {
+  white-space: nowrap;
+}
+
+@media (min-width: 720px) {
+  .source {
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 32%) auto;
+  }
+}

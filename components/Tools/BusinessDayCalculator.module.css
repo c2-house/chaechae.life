@@ -1,0 +1,54 @@
+.month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 3px;
+  text-align: center;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.day {
+  display: flex;
+  min-height: 56px;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 1px;
+  color: var(--media-muted);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+.day[data-counted='true'] {
+  background: #f0edff;
+  color: #11112c;
+}
+.day[data-closed='true'] {
+  background: #fff4f5;
+  color: #a0233d;
+}
+.day[data-marked='true'] {
+  box-shadow: inset 0 0 0 2px var(--media-accent);
+}
+.day span,
+.day strong {
+  font-size: 12px;
+  line-height: 1.4;
+}
+.sources {
+  color: var(--media-muted);
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.sources summary {
+  width: fit-content;
+  min-height: 44px;
+  padding-block: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.sources a {
+  color: var(--media-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sources p + p {
+  margin-top: 8px;
+}

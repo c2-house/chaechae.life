@@ -49,7 +49,7 @@ export async function renderPhoto(source: Blob, masks: Mask[]): Promise<CleanPho
   }
 }
 
-export async function openPhoto(file: File) {
+export async function validatePhotoFile(file: File) {
   if (file.size > 32 * MiB) throw new Error('32MB 이하인 사진을 선택해 주세요.');
   const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
   const webp =
@@ -57,5 +57,9 @@ export async function openPhoto(file: File) {
     String.fromCharCode(...header.slice(8)) === 'WEBP';
   if (!hasSignature(header, pngSignature) && !hasSignature(header, [255, 216, 255]) && !webp)
     throw new Error('JPG, PNG 또는 WebP 파일을 선택해 주세요.');
+}
+
+export async function openPhoto(file: File) {
+  await validatePhotoFile(file);
   return renderPhoto(file, []);
 }

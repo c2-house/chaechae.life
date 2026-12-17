@@ -21,11 +21,21 @@ function rectangle(a: Point, b: Point): Mask {
   };
 }
 
+function maskStyle(mask: Mask, photo: CleanPhoto) {
+  return {
+    left: `${(mask.x / photo.width) * 100}%`,
+    top: `${(mask.y / photo.height) * 100}%`,
+    width: `${(mask.width / photo.width) * 100}%`,
+    height: `${(mask.height / photo.height) * 100}%`,
+  };
+}
+
 export default function PhotoEditor({
   photo,
   name,
   count,
   busy,
+  solidMasks,
   onAdd,
   onUndo,
 }: {
@@ -33,6 +43,7 @@ export default function PhotoEditor({
   name: string;
   count: number;
   busy: boolean;
+  solidMasks?: Mask[];
   onAdd: (mask: Mask) => void;
   onUndo: () => void;
 }) {
@@ -77,8 +88,10 @@ export default function PhotoEditor({
   return (
     <>
       <p className={form.hint}>
-        얼굴이나 차량번호를 드래그하면 선택한 영역에 모자이크가 적용돼요. 키보드로는 아래에서 위치와
-        크기를 입력할 수 있어요.
+        {solidMasks
+          ? '개인정보 위를 드래그하면 선택한 곳을 검은색으로 가려요.'
+          : '얼굴이나 차량번호를 드래그하면 선택한 영역에 모자이크가 적용돼요.'}{' '}
+        키보드로는 아래에서 위치와 크기를 입력할 수 있어요.
       </p>
       <div
         ref={stage}
@@ -118,19 +131,29 @@ export default function PhotoEditor({
           alt={`${name} 저장 미리보기`}
           width={width}
           height={height}
+          style={solidMasks ? { aspectRatio: `${width}/${height}` } : undefined}
           draggable={false}
         />
-        {draft && (
+        {solidMasks?.map((mask, index) => (
+          <span
+            key={index}
+            aria-hidden="true"
+            style={{ ...maskStyle(mask, photo), position: 'absolute', background: '#000' }}
+          />
+        ))}
+        {draft && solidMasks && (
+          <span
+            aria-hidden="true"
+            className={editor.draft}
+            style={{ ...maskStyle(draft, photo), background: '#000' }}
+          />
+        )}
+        {draft && !solidMasks && (
           <canvas
             ref={tile}
             aria-hidden="true"
             className={editor.draft}
-            style={{
-              left: `${(draft.x / width) * 100}%`,
-              top: `${(draft.y / height) * 100}%`,
-              width: `${(draft.width / width) * 100}%`,
-              height: `${(draft.height / height) * 100}%`,
-            }}
+            style={maskStyle(draft, photo)}
           />
         )}
       </div>

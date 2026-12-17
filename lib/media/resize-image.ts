@@ -28,16 +28,24 @@ function dimensionsAtScale({ width, height }: Dimensions, scale: number) {
   };
 }
 
-async function encodeAtTarget(canvas: HTMLCanvasElement, type: string, targetBytes?: number) {
+export async function encodeAtTarget(
+  canvas: HTMLCanvasElement,
+  type: string,
+  targetBytes?: number,
+  signal?: AbortSignal,
+) {
+  signal?.throwIfAborted();
   const high = await canvasBlob(canvas, type, maximumQuality);
   if (targetBytes === undefined || high.size <= targetBytes) return high;
 
+  signal?.throwIfAborted();
   let best = await canvasBlob(canvas, type, minimumQuality);
   if (best.size > targetBytes) return best;
 
   let lowQuality = minimumQuality;
   let highQuality = maximumQuality;
   for (let step = 0; step < 6; step += 1) {
+    signal?.throwIfAborted();
     const quality = (lowQuality + highQuality) / 2;
     const candidate = await canvasBlob(canvas, type, quality);
     if (candidate.size <= targetBytes) {
