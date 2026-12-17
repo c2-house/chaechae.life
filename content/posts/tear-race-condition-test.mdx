@@ -1,0 +1,314 @@
+---
+title: 'Tear 사용법, 코딩 에이전트에게 동시 요청 버그를 테스트로 찾고 재현하게 하기'
+description: 'Tear 0.4.0을 Linux 터미널에 설치해 정원 2명짜리 수강 신청 서비스에 모델 테스트를 걸고, 동시에 들어온 신청에서 중복 신청과 신청 누락을 찾아 replay 토큰으로 재현한 뒤 고쳤습니다. 코딩 에이전트용 스킬 설치 방법과 한계도 정리했습니다.'
+author: mingke
+date: 2026/12/17
+tags: [AI, Tools]
+thumbnail: /tear-race-condition-test/00.png
+---
+
+### 목차
+
+## 동시에 누르면 생기는 버그
+
+코딩 에이전트가 만든 API를 혼자 눌러 보면 멀쩡한데, 여러 사람이 동시에 쓰기 시작하면 이상한 일이 생길 때가 있습니다. 같은 쿠폰이 두 번 쓰이거나, 신청 버튼을 빠르게 두 번 눌렀더니 자리가 두 개 잡히는 식이죠. 이런 버그는 `읽고, 확인하고, 쓰는` 사이에 다른 요청이 끼어들어서 생기는데, 순서가 맞아야만 터지니 다시 보여 주기도 어렵습니다.
+
+**Tear는 이런 상태·동시성 버그를 찾기 위한 테스트 도구**입니다. 사용자가 할 수 있는 행동을 적어 두면, 진짜 코드에 그 행동을 수천 가지 순서로 실행하면서 매 단계마다 지켜야 할 조건을 검사합니다. 실패하면 가장 짧은 재현 과정으로 줄여 주고, `tpbt1_`로 시작하는 replay 토큰을 줘서 어느 컴퓨터에서든 같은 실패를 다시 볼 수 있게 합니다. 코딩 에이전트가 테스트를 직접 쓰도록 에이전트 스킬도 함께 들어 있습니다.
+
+만든 곳은 오픈소스 코딩 에이전트 OpenCode를 만든 anomalyco입니다. 저장소가 12월 11일에 만들어졌는데, 12월 17일 오전 기준으로 GitHub 스타가 1,961개 모였습니다. 최신 버전은 12월 17일 새벽에 나온 0.4.0이고, 라이선스는 MIT입니다.
+
+이번에는 Linux 터미널에서 Tear 0.4.0을 설치하고, 정원이 2명인 강의 수강 신청 서비스를 연습용으로 만들어 모델 테스트를 걸어 봤습니다. 실제로 버그 두 개를 찾았고, replay 토큰으로 재현한 뒤 고친 코드로 다시 돌려 통과까지 확인했습니다.
+
+## Tear 구성
+
+처음 쓸 때 알아 둘 것은 테스트 종류 두 가지와 명령 몇 개입니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| 모델 테스트 (`*.tear.ts`) | 행동(신청, 취소 등)을 순서와 동시 실행을 바꿔 가며 진짜 앱에 보내고, 응답과 상태를 검사 |
+| 속성 테스트 (`@anomaly/tear/pbt`) | 함수 하나에 무작위 입력을 넣어 항상 지켜야 할 규칙을 검사. Vitest, Jest, Bun, `node:test` 안에서 실행 |
+| `tear test` | 모델 테스트 실행, `--replay`로 재현, `--record`로 기록 |
+| `tear view` | 기록한 실행을 브라우저에서 한 단계씩 보기 |
+| `tear skill` | 코딩 에이전트용 `SKILL.md` 출력 |
+| `tear doctor` | 필요한 도구(Bun, Node, Rust 등)가 있는지 점검 |
+
+모델 테스트는 앱을 직접 부르지 않고 **호스트**(host)를 거칩니다. 호스트는 앱을 새로 만들고(`open`), 행동 하나를 실행하고(`act`), 현재 상태를 JSON으로 보여 주는(`observe`) 얇은 연결부입니다. 공식 문서 기준으로 TypeScript 말고도 Rust, Swift, Kotlin 앱, 브라우저 컴포넌트, Cloudflare Workers, 실제 MySQL까지 호스트로 붙일 수 있습니다. 이번 글은 가장 가벼운 TypeScript 로컬 호스트만 다룹니다.
+
+<Ads />
+
+## 설치와 첫 확인
+
+### 설치 방법
+
+TypeScript 프로젝트라면 npm 패키지 하나로 CLI까지 들어옵니다. 운영체제에 맞는 네이티브 `tear` 바이너리가 자동으로 골라집니다.
+
+```bash
+npm i -D @anomaly/tear
+npx tear --version
+npx tear doctor
+```
+
+주의할 점은 **모델 테스트(`*.tear.ts`)가 Bun으로 실행된다**는 것입니다. Node 프로젝트여도 `PATH`에 Bun이 있어야 합니다. 속성 테스트는 원래 쓰던 테스트 러너에서 돌기 때문에 Bun이 없어도 됩니다.
+
+실습 환경은 Debian Linux x86_64, Node 24.22.3, Bun 1.4.4였습니다. `tear doctor`는 TypeScript 속성·모델 테스트와 Rust 호스트는 쓸 수 있고, Swift와 Kotlin은 도구가 없다고 정확히 짚어 줬습니다.
+
+### 예제로 실패 보기
+
+`tear init`은 버그를 일부러 심어 둔 예제 테스트를 만들어 줍니다. 처음에는 이걸로 실패 화면이 어떻게 생겼는지 보는 게 좋더라구요.
+
+```bash
+npx tear init shop && (cd shop && npm install)
+cd shop
+npx tear test shop.tear.ts --plant-bug
+```
+
+<Image src="/tear-race-condition-test/01-doctor-init.png" alt="tear 0.4.0 설치 후 tear doctor가 Linux에서 TypeScript와 Rust 레이어를 찾았다고 표시하고, tear init shop 예제를 --plant-bug로 실행하자 2단계에서 expected 3, observed 4로 실패하며 replay 명령을 출력한 터미널" caption="실제 출력입니다. 합계가 3 이상이 되면 1을 더 더하는 버그를 2단계 만에 찾았습니다." />
+
+`--plant-bug`는 테스트 파일에 선언해 둔 버그 버전으로 실행하는 옵션입니다. 카운터에 1과 2를 더했는데 4가 나왔다는 실패와 함께, 마지막 줄에 `replay:` 명령이 나옵니다. 종료 코드는 통과 0, 실패 1, 결론을 못 낸 경우 2, 사용법·환경 오류 3으로 나뉘어 있어서 스크립트나 CI에 넣기도 편합니다.
+
+## 수강 신청 서비스로 실습
+
+### 연습용 코드
+
+예제만으로는 감이 잘 안 와서, 강의 수강 신청 서비스를 작게 만들었습니다. 정원은 2명이고, 저장소는 DB 대신 메모리를 쓰되 읽기와 쓰기 사이에 `await`가 한 번씩 끼도록 했습니다. 실제 DB를 쓰는 코드도 대부분 이런 모양이죠.
+
+```ts
+// src/enroll.ts (처음 버전)
+async enroll(lectureId: string, student: string): Promise<EnrollResult> {
+  const students = await this.store.get(lectureId);
+  if (students.includes(student)) return { ok: false, student, reason: "already" };
+  if (students.length >= this.capacity) return { ok: false, student, reason: "full" };
+  students.push(student);
+  await this.store.set(lectureId, students);
+  return { ok: true, student, seat: students.length };
+}
+```
+
+한 번에 하나씩 부르면 아무 문제가 없는 코드입니다. 이미 신청했는지, 정원이 찼는지 확인도 하고 있습니다.
+
+### 모델 테스트 작성
+
+테스트에서는 학생 세 명이 신청하거나 두 명이 취소하는 행동을 준비하고, `concurrency: 2`로 한 단계에 두 요청이 동시에 들어갈 수 있게 했습니다. 검사 조건은 세 가지입니다.
+
+- `enrolled-once`: 같은 학생이 신청 성공 응답을 두 번 받으면 안 됨
+- `within-capacity`: 등록 인원이 정원(2명)을 넘으면 안 됨
+- `no-lost-enroll`: 성공 응답을 받은 학생은 실제 명단에 있어야 함
+
+```ts
+// test/enroll.tear.ts (일부)
+const lecture = host<EnrollService, Act, Reply, Snap>({
+  open: () => new EnrollService(new MemoryStore(), CAPACITY),
+  act: (svc, a) =>
+    a.op === "enroll" ? svc.enroll(LECTURE, a.student) : svc.cancel(LECTURE, a.student),
+  observe: async (svc) => ({ students: await svc.list(LECTURE) }),
+});
+
+export default test<Act, State, { lecture: typeof lecture }>({
+  id: "lecture-enroll",
+  maxSteps: 10,
+  concurrency: 2,
+  hosts: { lecture },
+  state: () => ({ holders: [] }),
+  choices(): Choice<Act>[] {
+    return [
+      choice<Act>({ op: "enroll", student: "minji" }, 2),
+      choice<Act>({ op: "enroll", student: "junho" }, 2),
+      choice<Act>({ op: "enroll", student: "seoyeon" }, 2),
+      choice<Act>({ op: "cancel", student: "minji" }),
+      choice<Act>({ op: "cancel", student: "junho" }),
+    ];
+  },
+  act(w, a) {
+    w.hosts.lecture.send(a);
+  },
+  reply(w, sent, reply) {
+    const a = sent.action as Act;
+    if (a.op === "enroll" && (reply as { ok: boolean }).ok) {
+      assert(!w.state.holders.includes(a.student), "enrolled-once", a.student + " got two seats");
+      w.state.holders.push(a.student);
+    }
+    if (a.op === "cancel" && reply === true) {
+      w.state.holders = w.state.holders.filter((s) => s !== a.student);
+    }
+  },
+  check(w) {
+    const students = w.snapshots.lecture.students;
+    assert(students.length <= CAPACITY, "within-capacity", `${students.length}명 등록, 정원 ${CAPACITY}`);
+    expect([...students].sort(), "no-lost-enroll").toEqual([...w.state.holders].sort());
+  },
+});
+```
+
+공식 스킬 문서가 강조하는 규칙이 몇 가지 있는데, 써 보니 이해가 됐습니다. 모든 검사에 이름을 붙여야 실패가 그 이름으로 묶이고, `choices`와 `check`에서는 앱을 바꾸면 안 됩니다. 또 테스트 코드 안에서 현재 시각이나 `Math.random`을 쓰면 재현이 깨집니다. 그리고 로직을 테스트 안에 똑같이 다시 구현하지 말고, 진짜 코드가 보여 주는 사실만 검사하라고 합니다. 위 테스트도 `holders`에는 성공 응답을 받은 학생만 적어 두고 명단과 비교만 합니다.
+
+### 찾은 버그 두 가지
+
+```bash
+npx tear test test/enroll.tear.ts --runs 200
+npx tear test test/enroll.tear.ts --runs 200 --seed 2
+```
+
+<Image src="/tear-race-condition-test/02-enroll-fail.png" alt="tear test가 첫 실행에서 minji의 신청 두 건이 동시에 들어가 둘 다 seat 1로 성공한 enrolled-once 실패를 1단계로 줄여 보여 주고, seed 2 실행에서는 minji와 junho가 동시에 신청해 둘 다 성공했지만 명단에는 junho만 남은 no-lost-enroll 실패를 보여 주는 터미널" caption="실제 출력입니다. 두 실패 모두 한 단계짜리 재현 과정으로 줄었습니다." />
+
+첫 실행에서 바로 실패가 나왔습니다. `minji`의 신청 두 건이 같은 순간에 들어가자 둘 다 `ok: true, seat: 1`을 받았습니다. 버튼을 두 번 누른 상황이죠. 처음에는 9단계짜리 실행에서 실패했는데, 11번 다시 돌려 보면서 1단계로 줄여 줬습니다.
+
+시드를 바꾸니 더 곤란한 버그도 나왔습니다. `minji`와 `junho`가 동시에 신청했더니 둘 다 성공 응답을 받았는데, 실제 명단에는 `junho`만 남아 있었습니다. 두 요청이 모두 빈 명단을 읽고 각자 자기 이름만 넣어서 썼기 때문에, 나중에 쓴 쪽이 먼저 쓴 쪽을 덮어쓴 겁니다. 학생은 신청이 됐다고 알고 있는데 명단에는 없는 상황이라, 실제 서비스였다면 꽤 골치 아팠을 겁니다.
+
+같은 실행에서 다른 종류의 실패가 또 있으면 `also found:` 아래에 따로 보여 줍니다. 정원 초과(`within-capacity`)는 이번 실행에서 따로 잡히지 않았는데, 위 두 버그가 더 짧은 과정으로 먼저 터졌기 때문으로 보입니다.
+
+<Ads />
+
+## 재현과 수정
+
+### replay 토큰
+
+실패 출력 마지막 줄의 명령을 그대로 실행하면 같은 실패가 다시 나옵니다. `--twice`를 붙이면 두 번 실행해 결과를 비교합니다.
+
+```bash
+npx tear test test/enroll.tear.ts --test lecture-enroll \
+  --replay tpbt1_VFBCVAEBsxiADk5zZUMBAAAFAAAAAgECAAAFAFNckgk --twice
+```
+
+결과는 `reproduced the failure (1 steps)`였습니다. 동시성 버그를 이슈에 남길 때 `가끔 두 번 신청됨`이라고 쓰는 대신 이 한 줄을 붙이면 되니 편합니다. 공식 문서에 따르면 `--twice`에서 결과가 갈라지면 앱이 현재 시각이나 난수를 직접 읽고 있다는 뜻이라, 시계나 ID 생성기를 바깥에서 넣어 주라고 합니다.
+
+### tear view로 보기
+
+`--record`로 기록하면 `tear view`가 브라우저용 재생 화면을 띄워 줍니다. 화면이 없는 환경이라 `--no-open`으로 주소만 받고 헤드리스 크롬으로 열었습니다.
+
+```bash
+npx tear test test/enroll.tear.ts --runs 200 --seed 2 --record ./rec
+npx tear view ./rec --no-open
+```
+
+<Image src="/tear-race-condition-test/03-view-model.png" alt="tear view의 Model 탭에서 1단계 round 실행 뒤 테스트 상태 holders가 minji와 junho로 바뀌었고, 아래 Failures에 no-lost-enroll이 expected junho, minji, observed junho로 표시된 화면" caption="실제 화면입니다. 기록한 실행의 1단계를 Model 탭으로 본 모습입니다." />
+
+Model 탭에서는 단계 전후 테스트 상태가 나란히 보이고, 아래에 실패한 검사가 나옵니다. 오른쪽 위 `Copy repro` 버튼으로 재현 명령도 복사할 수 있습니다. 이번처럼 한 단계짜리 실패는 터미널 출력으로도 충분했지만, 단계가 길어지면 이 화면이 더 편할 것 같습니다.
+
+### 고친 뒤 다시 실행
+
+고치는 방법은 단순하게 갔습니다. 같은 강의에 대한 `읽고, 확인하고, 쓰는` 작업을 한 번에 하나씩만 실행하도록 줄을 세웠습니다.
+
+```ts
+// src/enroll.ts (고친 버전, 일부)
+private queue = new Map<string, Promise<unknown>>();
+
+private withLock<T>(lectureId: string, work: () => Promise<T>): Promise<T> {
+  const prev = this.queue.get(lectureId) ?? Promise.resolve();
+  const next = prev.then(work, work);
+  this.queue.set(lectureId, next.catch(() => {}));
+  return next;
+}
+
+enroll(lectureId: string, student: string): Promise<EnrollResult> {
+  return this.withLock(lectureId, () => this.enrollUnsafe(lectureId, student));
+}
+```
+
+실제 DB를 쓴다면 트랜잭션이나 `UNIQUE` 제약, 조건부 업데이트로 막는 게 맞습니다. 여기서는 테스트가 수정을 확인해 주는지 보는 게 목적이라 메모리 잠금으로 처리했습니다.
+
+<Image src="/tear-race-condition-test/04-replay-fix.png" alt="replay --twice로 enrolled-once 실패가 그대로 재현된 뒤, 잠금을 넣은 코드에서 같은 replay 토큰이 minji seat 1, junho seat 2로 통과하고, 200회 실행이 200/200 통과하며 full 라벨이 98.5% 실행에서 나왔고, 2000회 20단계 실행도 2000/2000 통과한 터미널" caption="실제 출력입니다. 고친 뒤에는 같은 토큰에서 두 학생이 1번, 2번 자리를 나눠 받았습니다." />
+
+아까 신청 누락이 났던 토큰을 고친 코드에 다시 넣으니, 이번에는 `minji`가 1번, `junho`가 2번 자리를 받고 통과했습니다. 200회 실행(2,000단계)과 단계를 20으로 늘린 2,000회 실행(40,000단계)도 모두 통과했습니다.
+
+한 가지 더 해 본 게 있습니다. 통과했다고 해도 정원이 꽉 차는 상황까지 가 보지 않았다면 의미가 없잖아요. 그래서 `check`에 `w.collect("full")`을, 테스트 옵션에 `cover: { full: 10 }`을 넣어 정원이 찬 상태를 거친 실행이 10% 이상인지 확인했습니다. 결과는 200회 중 197회(98.5%)였습니다.
+
+## 속성 테스트도 함께
+
+상태가 없는 함수라면 모델 테스트보다 속성 테스트가 가볍습니다. 대기자 명단을 `size`명씩 반으로 나누는 함수에 `node:test`로 붙여 봤습니다.
+
+```ts
+// test/batch.test.ts
+import assert from "node:assert/strict";
+import { gen, property } from "@anomaly/tear/pbt";
+import { propTest } from "@anomaly/tear/pbt/node";
+import { splitIntoBatches } from "../src/batch.ts";
+
+propTest(
+  "반 나누기: 순서와 인원을 지키고 한 반은 size명 이하",
+  property(gen.array(gen.int({ min: 0, max: 9 }), { maxLength: 12 }), gen.int({ min: 1, max: 4 }), (items, size) => {
+    const batches = splitIntoBatches(items, size);
+    assert.deepEqual(batches.flat(), items);
+    for (const b of batches) assert.ok(b.length >= 1 && b.length <= size);
+  }),
+);
+```
+
+`node --test test/batch.test.ts`로 통과를 본 뒤, `slice(i, i + size)`를 `slice(i, i + size - 1)`로 일부러 망가뜨려 다시 돌렸습니다. 최소 반례가 `[0]`, `size = 1`로 줄어서 나왔고, `PBT_REPLAY=tpbt2_...`로 시작하는 재현 명령과 `.tear-failures/` 저장 위치도 함께 출력됐습니다. 숫자 범위를 0~9처럼 작게 잡으라는 공식 안내도 이유가 있더라구요. 경계값과 겹치는 값이 자주 나와야 버그가 잡힙니다.
+
+<Ads />
+
+## Claude Code·Codex와 함께 쓰기
+
+### 스킬 설치
+
+Tear는 에이전트가 테스트를 직접 쓰도록 `skills/tear/SKILL.md`를 함께 배포합니다. 공식 README는 세 가지 설치 방법을 안내합니다.
+
+```bash
+# skills CLI 사용 (여러 에이전트 공통)
+npx skills add anomalyco/tear --skill tear -g
+
+# npm 패키지에서 꺼내 저장 (Codex 등 .agents/skills를 읽는 에이전트)
+mkdir -p .agents/skills/tear
+npx tear skill > .agents/skills/tear/SKILL.md
+
+# Claude Code라면 저장 위치만 바꾸면 됩니다
+mkdir -p .claude/skills/tear
+npx tear skill > .claude/skills/tear/SKILL.md
+```
+
+이번에는 두 번째 방법만 실행했습니다. 저장된 파일은 226줄이었고, `node_modules/@anomaly/tear/skills/tear/SKILL.md`와 내용이 같았습니다. 실습한 환경에는 Claude Code와 Codex가 로그인돼 있지 않아서, 에이전트가 이 스킬을 읽고 테스트를 쓰는 과정은 직접 확인하지 못했습니다. 아래 동작 설명은 스킬 문서 기준입니다.
+
+스킬 내용을 보면 에이전트가 한 번에 큰 테스트를 쓰지 않도록 꽤 꼼꼼하게 막아 둡니다. 첫 단계에서는 대상 하나, 행동 2~4개, 검사 1~2개로 작게 쓰고, 통과를 본 뒤 **버그를 일부러 심어 실패하는지 확인**하고, replay를 한 번 돌린 다음 되돌리고 보고하고 멈추라고 합니다. 처음부터 실패하면 진짜 버그일 수 있으니 고치지 말고 보고하라는 내용도 있습니다. 에이전트가 쓴 테스트를 믿을 수 있게 만드는 장치라서, [fast-anything](/blog/fast-anything-rust-port)이 실제 호출 기록으로 변환 결과를 검증하던 방식과 비슷한 느낌을 받았습니다.
+
+### 프롬프트 예시
+
+아래는 예시이고 이번에 실제 에이전트로 실행하지는 않았습니다.
+
+```text
+tear 스킬을 써서 src/enroll.ts의 수강 신청 기능에 모델 테스트를 하나 추가해 줘.
+같은 학생이 두 번 누르는 경우와 두 학생이 동시에 신청하는 경우가 걱정돼.
+처음엔 작게 써서 통과를 확인하고, 버그를 일부러 심어 실패하는지 본 다음 되돌려 줘.
+실행한 명령과 실제 출력, replay 명령만 보고하고 코드는 아직 고치지 마.
+```
+
+```text
+이 replay 명령으로 실패가 재현되는지 먼저 확인해 줘.
+npx tear test test/enroll.tear.ts --test lecture-enroll --replay tpbt1_...
+재현되면 원인을 설명하고, 고친 뒤 같은 토큰과 --runs 200이 통과하는 것까지 보여 줘.
+```
+
+[Clara](/blog/clara-agent-ticket-board)처럼 여러 에이전트가 같은 작업을 가져가는 구조를 만들 때도, `두 에이전트가 같은 티켓을 동시에 가져가면 안 된다`는 조건을 이런 식으로 테스트에 걸어 둘 수 있겠다는 생각이 들었습니다.
+
+## 장점과 부담
+
+좋았던 점은 이렇습니다.
+
+- **동시 요청을 일부러 만들어 줍니다.** 손으로 테스트할 때는 거의 재현할 수 없는 `두 요청이 같은 순간에 들어온 상황`을 첫 실행에서 바로 만들었습니다.
+- **실패가 짧습니다.** 9단계 실패를 1단계로 줄여 줘서, 출력만 보고 원인을 짐작할 수 있었습니다.
+- **재현이 한 줄입니다.** replay 토큰 하나로 같은 실패를 다시 보고, 고친 뒤 같은 토큰으로 통과를 확인할 수 있습니다.
+- **에이전트에게 맡길 순서가 정리돼 있습니다.** 스킬이 `작게 쓰기, 실패 확인, 보고 후 멈추기`를 정해 둬서 테스트가 끝없이 커지지 않게 합니다.
+
+부담도 있습니다.
+
+- **무엇을 검사할지는 사람이 정해야 합니다.** `한 학생은 한 자리만`, `성공한 신청은 명단에 남아야 함` 같은 조건을 빠뜨리면 Tear도 찾지 못합니다.
+- **모델 테스트에는 Bun이 필요합니다.** Node만 쓰는 팀이라면 도구가 하나 늘어납니다.
+- **나온 지 일주일이 안 된 도구입니다.** GitHub 첫 릴리스 0.3.1 뒤 6일 만에 0.4.0이 나왔고, 공식 문서(the book)도 아직 사이트로 공개되지 않아 GitHub에서 읽어야 합니다. API가 바뀔 수 있다고 보고 쓰는 편이 안전합니다.
+- **이번 실습은 메모리 저장소였습니다.** 실제 MySQL을 호스트로 붙이는 방법과 여러 프로세스를 묶는 시스템 테스트는 공식 문서에 있지만 이번에 돌려 보지는 않았습니다.
+
+보안 쪽 문제까지 보고 싶다면 [Cloudflare security-audit 스킬](/blog/cloudflare-security-audit-skill)이, 에이전트가 테스트 없이 끝내지 못하게 막고 싶다면 [Ratchet](/blog/ratchet-agent-rule-hooks)이 더 맞습니다. Tear는 `동시에 쓰면 깨지는 코드`를 찾는 쪽에 집중한 도구입니다.
+
+## 권한·사용 정보·비용
+
+- **실행 방식**: 로컬에서만 돌았고, 계정이나 API 키가 필요하지 않았습니다. 외부 LLM이나 결제 API 같은 서비스는 테스트가 대신 응답하는 방식(fake service)으로 다룬다고 공식 문서에 나와 있습니다.
+- **생기는 파일**: 속성 테스트 실패는 `.tear-failures/` 폴더에 저장됩니다. 공식 안내대로 `.gitignore`에 넣어 두는 게 좋습니다. `--record`로 지정한 폴더에는 재생용 `index.html`과 `manifest.json`이 생깁니다.
+- **비용**: MIT 라이선스 오픈소스라 무료입니다. 에이전트에게 테스트를 쓰게 하면 그 에이전트의 사용량과 요금은 따로 듭니다.
+
+예전에 [파이썬 비동기 이벤트 루프와 멀티스레딩](/blog/python-async-comparison)을 정리하면서도 `await` 사이에 다른 작업이 끼어든다는 점을 다뤘는데, 그걸 실제 코드에서 찾아 주는 도구를 써 본 셈입니다. 바이브코딩으로 만든 서비스에 결제, 신청, 재고처럼 `동시에 누르면 안 되는` 기능이 있다면, 그 함수 하나에만 먼저 걸어 보세요. 생각보다 빨리 첫 실패를 보게 될 수도 있습니다.
+
+## 참고자료
+
+- [anomalyco/tear 저장소와 README](https://github.com/anomalyco/tear)
+- [Tear 에이전트 스킬 SKILL.md](https://github.com/anomalyco/tear/blob/dev/skills/tear/SKILL.md)
+- [Tear 문서(the book, GitHub)](https://github.com/anomalyco/tear/tree/dev/web/book/src/content/docs)
+- [Tear v0.4.0 릴리스](https://github.com/anomalyco/tear/releases/tag/v0.4.0)
+- [npm @anomaly/tear](https://www.npmjs.com/package/@anomaly/tear)
