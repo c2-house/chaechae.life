@@ -1,0 +1,66 @@
+.table {
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  border: 1px solid var(--media-border);
+  border-radius: 10px;
+}
+.table table {
+  width: 100%;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.table th {
+  background: #f6f5fb;
+}
+.table th,
+.table td {
+  padding: 12px;
+  min-width: 152px;
+  max-width: 300px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.table td {
+  border-top: 1px solid var(--media-border);
+}
+.reference {
+  color: var(--media-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: fit-content;
+}
+.change {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--media-border);
+  border-radius: 10px;
+  scroll-margin-block: 90px;
+  overflow-wrap: anywhere;
+}
+.change[aria-current='true'] {
+  border-color: var(--media-accent);
+}
+.change p {
+  white-space: pre-wrap;
+  line-height: 1.8;
+}
+.change > strong {
+  display: block;
+  margin-bottom: 8px;
+}
+.before mark {
+  background: #ffe1e4;
+  color: #802237;
+  text-decoration: line-through;
+}
+.after mark {
+  background: #d7f9ed;
+  color: #004837;
+}
+.important button {
+  overflow-wrap: anywhere;
+  text-align: left;
+  max-width: 100%;
+  display: block;
+}

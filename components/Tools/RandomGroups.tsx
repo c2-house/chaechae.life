@@ -1,13 +1,16 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { Users } from 'lucide-react';
 import { assignLateNames, makeGroups, parseNames, type GroupMode } from '@/lib/tools/random';
+import { prepareSeats } from '@/lib/tools/seat-transfer';
 import CopyResultButton from './CopyResultButton';
 import form from './ToolForms.module.css';
 import styles from './UtilityTools.module.css';
 
 export default function RandomGroups() {
+  const router = useRouter();
   const [roster, setRoster] = useState('');
   const [mode, setMode] = useState<GroupMode>('count');
   const [result, setResult] = useState<{ groups: string[][]; capacity: number }>();
@@ -132,7 +135,19 @@ export default function RandomGroups() {
             <h2 id="group-results">
               편성 결과 <span>{result.groups.length}개 조</span>
             </h2>
-            <CopyResultButton text={copyText ?? ''} />
+            <div className={styles.row}>
+              <CopyResultButton text={copyText ?? ''} />
+              <button
+                className={form.button}
+                type="button"
+                onClick={() => {
+                  prepareSeats(result.groups);
+                  router.push('/tools/random-seats');
+                }}
+              >
+                이 조로 자리 배치
+              </button>
+            </div>
           </div>
           <ul className={styles.groups}>
             {result.groups.map((group, index) => (

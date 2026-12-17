@@ -366,14 +366,17 @@
   display: grid;
   gap: 12px;
 }
+.guideParagraph a,
 .relatedTools a {
-  display: inline-flex;
-  min-height: 32px;
-  align-items: center;
   color: #523bd1;
   font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+.relatedTools a {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
 }
 .relatedTools a:focus-visible {
   outline: 2px solid #4430c5;

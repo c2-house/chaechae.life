@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Temporal } from '@js-temporal/polyfill';
 import { addDays, dateInterval } from '@/lib/tools/calendar';
 import form from './ToolForms.module.css';
@@ -83,6 +84,9 @@ export default function DateCalculator() {
         <p className={form.hint}>
           목표일까지 월~금만 평일로 세며, 공휴일은 별도로 빼지 않아요. 디데이는 두 날짜의 차이예요.
         </p>
+        <Link className={form.button} href="/tools/business-day-calculator">
+          공휴일을 빼고 계산하기
+        </Link>
         <div role="status">
           {interval ? (
             <>

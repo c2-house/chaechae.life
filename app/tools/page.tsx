@@ -1,6 +1,15 @@
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  Armchair,
+  CalendarCheck,
+  FileSpreadsheet,
+  FileDiff,
+  FilePlus2,
+  Scissors,
+  GalleryHorizontalEnd,
+  Crop,
+  Clapperboard,
   CalendarDays,
   Dices,
   Film,
@@ -21,11 +30,11 @@ import { siteUrl, toolboxBreadcrumbs, ToolJsonLd } from './tool-guide';
 import { toolboxMetadata } from './tool-page';
 
 const description =
-  '랜덤 추첨, 조 편성, 스톱워치, 날짜·시간 계산, 단가 비교, 사진 압축과 개인정보 지우기, 영상 프레임 저장을 브라우저에서 무료로 할 수 있어요.';
+  '교실 자리 배치부터 영업일 계산, CSV 엑셀 변환, PDF 합치기와 분할, 사진·동영상 편집까지 브라우저에서 바로 쓸 수 있는 무료 도구를 모았어요.';
 
 export const metadata = toolboxMetadata(
   '/tools',
-  '무료 온라인 도구함 · 추첨, 날짜·시간 계산, 이미지·영상',
+  '무료 온라인 도구함 · 추첨, 날짜 계산, PDF·CSV, 이미지·영상',
   description,
 );
 
@@ -40,6 +49,15 @@ const icons = {
   'date-calculator': CalendarDays,
   'unit-price': Tags,
   'photo-privacy': ShieldCheck,
+  'random-seats': Armchair,
+  'business-day-calculator': CalendarCheck,
+  'csv-to-excel': FileSpreadsheet,
+  'text-diff': FileDiff,
+  'pdf-merge': FilePlus2,
+  'pdf-split': Scissors,
+  'image-merge': GalleryHorizontalEnd,
+  'photo-size': Crop,
+  'video-to-gif': Clapperboard,
 };
 
 const Page = () => (
@@ -102,21 +120,31 @@ const Page = () => (
           어떤 도구를 쓰면 될까요?
         </h2>
         <p className={styles.guideParagraph}>
-          명단을 여러 팀으로 나누려면 조 편성기를, 당첨자를 뽑거나 참가자 순서를 정하려면 랜덤
-          추첨기를 사용하세요.
+          랜덤 조 편성기에서 팀을 나눈 뒤 자리 배치기로 조별 좌석표를 만들 수 있어요. 당첨자나 진행
+          순서를 정할 때는 랜덤 추첨기를 쓰세요.
         </p>
         <p className={styles.guideParagraph}>
-          경과 시간은 스톱워치로 측정하고, 여러 시간 기록은 시간 합산기로 더해요. 날짜 차이와 평일
-          수는 디데이·날짜 계산기에서, 다른 도시의 현지 시각은 세계 시간대 변환기에서 확인하세요.
+          운동이나 발표 시간을 구간별로 재려면{' '}
+          <Link href="/tools/stopwatch">전체화면 스톱워치</Link>를, 여러 기록을 더하려면 시간
+          합산기를 쓰세요. 다른 도시의 현지 시각은 세계 시간대 변환기에서 확인해요.
+        </p>
+        <p className={styles.guideParagraph}>
+          두 날짜 사이의 평일 수는 날짜 계산기에서, 공휴일과 직접 정한 휴무일을 뺀 마감일은 영업일
+          계산기에서 확인하세요.
+        </p>
+        <p className={styles.guideParagraph}>
+          주문번호가 긴 CSV는 엑셀로 변환하고, 공지문에서 달라진 숫자와 링크는 텍스트 비교기로
+          찾아요. PDF는 여러 파일에서 원하는 쪽을 골라 합치거나 일정한 쪽수로 나눌 수 있어요.
         </p>
         <p className={styles.guideParagraph}>
           용량이 다른 묶음 상품 중 어느 쪽이 저렴한지 보려면 가격·용량 비교기에서 100g, 100mL, 개당
           가격을 비교하세요.
         </p>
         <p className={styles.guideParagraph}>
-          사진 파일이 크면 이미지 크기·용량 줄이기를, 촬영 위치를 지우거나 얼굴을 가리려면 사진
-          개인정보 지우기를 사용하세요. 영상 속 장면을 사진으로 남길 때는 영상 프레임 추출기를
-          선택하세요.
+          공유할 사진의 위치 정보와 얼굴은{' '}
+          <Link href="/tools/photo-privacy">사진 개인정보 지우기</Link>로 처리하세요. 사진을 한
+          장으로 합치거나 파일 용량을 줄일 수 있고 제출용 사진은 규격에 맞춰 자를 수 있어요.
+          동영상은 원하는 장면을 PNG로 추출하거나 짧은 구간을 GIF로 만들 수 있어요.
         </p>
       </section>
       <ToolAd />

@@ -68,14 +68,87 @@ export const stopwatchTool = {
   path: '/tools/stopwatch',
 } as const;
 
+export const randomSeatsTool = {
+  name: 'random-seats',
+  title: '랜덤 자리 배치기',
+  description: '비워 둘 책상과 고정 자리를 반영해 교실 좌석표를 만들어요.',
+  path: '/tools/random-seats',
+} as const;
+
+export const businessDayCalculatorTool = {
+  name: 'business-day-calculator',
+  title: '영업일 계산기',
+  description: '주말과 한국 공휴일, 지정한 휴무일을 빼고 마감일을 계산해요.',
+  path: '/tools/business-day-calculator',
+} as const;
+
+export const csvToExcelTool = {
+  name: 'csv-to-excel',
+  title: 'CSV 엑셀 변환기',
+  description: '앞자리 0과 긴 번호를 보존해 CSV를 XLSX로 저장하고 다시 검증해요.',
+  path: '/tools/csv-to-excel',
+} as const;
+
+export const textDiffTool = {
+  name: 'text-diff',
+  title: '텍스트 비교기',
+  description: '두 글에서 바뀐 문장과 날짜, 금액, 링크를 찾아요.',
+  path: '/tools/text-diff',
+} as const;
+
+export const pdfMergeTool = {
+  name: 'pdf-merge',
+  title: 'PDF 합치기',
+  description: '여러 PDF에서 필요한 쪽만 골라 원하는 순서로 합쳐요.',
+  path: '/tools/pdf-merge',
+} as const;
+
+export const pdfSplitTool = {
+  name: 'pdf-split',
+  title: 'PDF 분할',
+  description: '필요한 쪽을 추출하거나 여러 PDF로 나눠 ZIP으로 저장해요.',
+  path: '/tools/pdf-split',
+} as const;
+
+export const imageMergeTool = {
+  name: 'image-merge',
+  title: '이미지 합치기',
+  description: '사진마다 가릴 곳을 정하고 가로나 세로로 이어 붙여요.',
+  path: '/tools/image-merge',
+} as const;
+
+export const photoSizeTool = {
+  name: 'photo-size',
+  title: '사진 규격 맞추기',
+  description: '제출 규격에 맞춰 사진을 자르고 픽셀과 파일 용량을 확인해요.',
+  path: '/tools/photo-size',
+} as const;
+
+export const videoToGifTool = {
+  name: 'video-to-gif',
+  title: '동영상 GIF 변환기',
+  description: '영상의 짧은 구간을 반복 GIF로 만들고 첫 장면을 PNG로 저장해요.',
+  path: '/tools/video-to-gif',
+} as const;
+
 export const toolGroups = [
   {
     title: '추첨·편성',
-    tools: [randomGroupsTool, randomDrawTool],
+    tools: [randomGroupsTool, randomDrawTool, randomSeatsTool],
   },
   {
     title: '시간·날짜',
-    tools: [timeSumTool, timeZoneConverterTool, dateCalculatorTool, stopwatchTool],
+    tools: [
+      timeSumTool,
+      timeZoneConverterTool,
+      dateCalculatorTool,
+      businessDayCalculatorTool,
+      stopwatchTool,
+    ],
+  },
+  {
+    title: '문서·데이터',
+    tools: [csvToExcelTool, textDiffTool, pdfMergeTool, pdfSplitTool],
   },
   {
     title: '생활 계산',
@@ -83,7 +156,14 @@ export const toolGroups = [
   },
   {
     title: '이미지·영상',
-    tools: [imageResizerTool, photoPrivacyTool, videoFrameExtractorTool],
+    tools: [
+      imageResizerTool,
+      photoPrivacyTool,
+      imageMergeTool,
+      photoSizeTool,
+      videoFrameExtractorTool,
+      videoToGifTool,
+    ],
   },
 ] as const;
 
