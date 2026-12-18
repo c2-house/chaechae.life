@@ -1,0 +1,185 @@
+---
+title: 'context-mode 사용법, 코딩 에이전트 컨텍스트에서 긴 로그와 출력 빼내기'
+description: 'context-mode 2.2.21을 Linux 터미널에 설치하고 MCP 서버에 직접 연결해 334KB 서버 로그, 345KB 주문 JSON, 15KB 한국어 운영 문서를 처리해 봤습니다. 680.4KB 출력이 29.6KB로 줄어든 과정과 한국어 검색 주의점, 보안 경계를 정리했습니다.'
+author: mingke
+date: 2026/12/18
+tags: [AI, MCP, Tools]
+thumbnail: /context-mode-agent-sandbox/00.png
+---
+
+### 목차
+
+## 긴 로그가 대화창을 채우는 문제
+
+코딩 에이전트와 디버깅을 하다 보면 서버 로그 몇천 줄이나 테스트 실패 출력, 긴 API 응답 JSON이 그대로 대화창에 쏟아질 때가 많습니다. 필요한 건 에러 원인 몇 줄인데 원본 수백 KB가 컨텍스트 창을 차지해 버리면, 토큰 한도가 빠르게 줄어들고 앞선 대화 맥락도 일찍 압축됩니다.
+
+**context-mode**는 이런 도구 출력을 코딩 에이전트의 컨텍스트 밖으로 빼 두는 무료 로컬 플러그인입니다. 명령이나 스크립트를 로컬 샌드박스에서 실행하고, 긴 결과와 문서는 프로젝트별 SQLite FTS5 데이터베이스에 색인해 둔 뒤, 에이전트 대화창에는 요약 결과나 검색된 조각만 돌려보냅니다.
+
+2026년 12월 18일 오전 기준으로 GitHub `mksglu/context-mode` 저장소는 스타 42,124개, 포크 2,777개입니다. `whatstrending.ai` 코딩 에이전트 순위(12월 17일 갱신)에서는 7일 동안 스타가 6,251개 늘어 2위에 올라 있습니다. 최신 버전은 12월 16일에 나온 `2.2.21`이고, 라이선스는 Elastic License 2.0(ELv2)입니다.
+
+이번에는 Debian Linux(Node `v24.24.0`) 터미널에서 `context-mode` 2.2.21을 설치하고, MCP stdio 서버에 직접 연결해 334KB 서버 로그, 345KB 주문 JSON, 15KB 한국어 운영 문서를 처리해 봤습니다. 실제로 바이트가 얼마나 줄어드는지, 한국어 검색에서 어떤 점을 조심해야 하는지 확인한 결과를 정리합니다.
+
+## context-mode 구성
+
+플러그인을 이해할 때 먼저 구분해 두면 좋은 구성 요소는 MCP 도구 9개와 로컬 저장소, 그리고 별도 유료 서비스인 Gateway입니다.
+
+| 구성 | 하는 일 |
+| --- | --- |
+| `ctx_execute` | 코드나 셸 명령을 샌드박스에서 실행하고, `stdout`으로 출력한 내용만 반환 |
+| `ctx_batch` | 명령 여러 개를 한 번에 실행해 출력을 색인하고, 지정한 검색어에 맞는 조각만 반환 |
+| `ctx_index` | 로컬 파일, 텍스트, URL을 프로젝트 `context.db`에 청크 단위로 색인 |
+| `ctx_search` | 색인된 내용을 SQLite FTS5로 검색해 일치하는 조각만 반환 |
+| `ctx_resume` | 세션 압축이나 재시작 뒤 이어갈 수 있게 2,048B 이하 상태 블록 반환 |
+| `ctx_stats` | 원본 출력 대비 컨텍스트로 전달된 바이트와 절감률 리포트 출력 |
+| `ctx_doctor` | Node 버전, 훅, MCP 설정, `context.db` 등 11개 항목 점검 |
+| `ctx_upgrade` | 최신 npm 버전 설치 및 에이전트 설정 복구 |
+| `ctx_purge` | 세션, 소스, 프로젝트 단위로 색인 데이터 영구 삭제 |
+
+색인 데이터는 `~/.context-mode/projects/<해시>/context.db`에 프로젝트마다 하나씩 저장됩니다. Node 24.15.0 이상에 내장된 `node:sqlite`를 쓰기 때문에 별도 DB 서버를 띄울 필요가 없습니다. 공식 문서에 함께 소개되는 **Context Mode Gateway**는 요청 전체를 서버로 경유시켜 장기 기억과 팀 비용 분석을 제공하는 별도 유료 호스팅 서비스이고, 이 글에서 다룬 `context-mode` 플러그인은 계정 없이 내 컴퓨터에서만 돌아가는 무료 로컬 도구입니다.
+
+<Ads />
+
+## 설치와 doctor 확인
+
+### 요구 사항과 설치
+
+`context-mode` v2는 Node `24.15.0` 이상이 필요합니다. 이 글에서 확인한 환경은 Debian Linux x86_64, Node `v24.24.0`입니다. 터미널에서 버전을 먼저 확인한 뒤 npm으로 설치합니다.
+
+```bash
+node --version
+# v24.24.0
+
+npm install context-mode@2.2.21
+./node_modules/.bin/context-mode --version
+# 2.2.21
+```
+
+전역으로 깔아 두고 여러 프로젝트에서 쓰려면 `npm i -g context-mode`를 실행하면 됩니다. 지원하는 에이전트 목록과 감지 상태는 `context-mode setup --list`로 볼 수 있습니다.
+
+```bash
+./node_modules/.bin/context-mode setup --list
+```
+
+출력해 보니 `claude-code`, `codex`, `gemini`, `qwen`, `copilot-cli`, `vscode`, `kiro`, `zcode`, `pi`, `opencode`, `omp`까지 총 11개 에이전트가 나옵니다. 이 테스트 박스에는 로그인된 에이전트 앱이 없어서 `FOUND` 열이 모두 `-`로 표시됐습니다.
+
+### MCP 서버 실행과 ctx_doctor 진단
+
+`context-mode server --agent claude-code`로 MCP stdio 서버를 띄운 뒤 JSON-RPC로 `tools/list`와 `ctx_doctor`를 호출해 봤습니다. `--agent` 옵션을 빼고 실행하면 `Project source --agent is missing` 안내가 뜨기 때문에 에이전트 ID를 붙여 주는 편이 깔끔합니다.
+
+<Image
+  src="/context-mode-agent-sandbox/01-install-doctor.png"
+  alt="context-mode 2.2.21 설치 후 MCP ctx_doctor 진단 결과 화면"
+  caption="Debian Linux(Node v24.24.0)에서 context-mode 2.2.21을 설치하고 MCP ctx_doctor를 호출한 결과"
+/>
+
+`ctx_doctor`는 `D1 version`부터 `D11 shell`까지 항목별로 `PASS` 또는 `FAIL`과 수정 명령을 표로 보여 줍니다. 이 박스에서는 Claude Code 앱이 깔려 있지 않아 `D3 host config`만 `FAIL`이 떴고, Node 버전(`D2`), `context.db`(`D8`), `enforcement mode: deny-reason`(`D10`), 셸(`/usr/bin/sh`, `D11`)은 모두 `PASS`였습니다.
+
+## 로그·JSON·문서 실습과 절감 실측
+
+실제 개발 작업과 비슷한 상황을 만들기 위해 연습용 프로젝트 폴더에 파일 세 개를 준비했습니다.
+
+- `server.log`: 2,400줄, `334,288 B` (HTTP 200·401·404·500 혼합, `ConnectionTimeoutError`와 `DeadlockDetected` 포함)
+- `orders.json`: 1,500건, `345,038 B` (강의별 결제·환불·대기 상태 주문 기록)
+- `docs/deploy-guide.md`: `15,264 B` (한국어와 영문이 섞인 배포·장애 대응 운영 문서)
+
+### ctx_execute와 ctx_batch 비교
+
+먼저 `ctx_execute`로 JavaScript 코드를 샌드박스에서 돌려 `server.log`와 `orders.json`을 집계해 봤습니다. 334KB 로그를 직접 읽는 대신 코드가 에러 건수만 요약해 `console.log`로 찍으니 MCP 응답으로 돌아온 건 `367 B`뿐이었습니다. 345KB `orders.json`에서 환불 주문 78건(총 6,992,000원)을 강의별로 합산한 결과도 `267 B`로 끝났습니다.
+
+다음으로 `ctx_batch`에 `commands: ["cat server.log", "cat orders.json"]`, `queries: ["ConnectionTimeoutError", "DeadlockDetected"]`를 넘겨 봤습니다. 이번에는 셸 명령이 `679,360 B`(약 663.4KB)를 그대로 `stdout`으로 쏟아냈는데, `context-mode`가 이 출력을 로컬 SQLite에 색인하고 검색어와 맞는 주변 맥락 `10,826 B`(약 10.6KB)만 돌려줬습니다.
+
+<Image
+  src="/context-mode-agent-sandbox/02-execute-batch.png"
+  alt="ctx_execute로 서버 로그와 주문 JSON을 집계하고 ctx_batch로 663.4KB 출력을 10.6KB로 줄인 결과"
+  caption="ctx_execute 요약 출력과 ctx_batch의 663.4KB → 10.6KB 절감 실행 화면"
+/>
+
+한 가지 흥미로운 점이 있었습니다. `ctx_execute` 안에서 JS 코드가 파일을 직접 읽고 짧은 요약만 `console.log`로 찍으면, `ctx_stats`는 `stdout` 크기(`352 B`)만 원본으로 계산합니다. 반대로 `ctx_batch`처럼 긴 `stdout`이 발생하면 그 전체(`663.4 KB`)를 색인한 뒤 줄인 비율(`98.4%`)이 통계에 잡힙니다. 즉 `Code Mode`로 스크립트 안에서 아예 출력을 줄이는 방식과, 긴 명령 출력을 색인해 검색하는 방식이 서로 보완 관계입니다.
+
+<Ads />
+
+### ctx_index와 한국어 검색 주의점
+
+이어서 `docs/deploy-guide.md`(15,264 B)를 `ctx_index`로 색인하니 44개 청크로 나뉘어 저장됐고 응답은 `93 B`였습니다. 그다음 `ctx_search`를 세 가지 검색어로 테스트해 봤습니다.
+
+| 검색어 | 유형 | 반환 바이트 | 결과 |
+| --- | --- | --- | --- |
+| `ConnectionTimeoutError`, `DeadlockDetected` | 영문 에러명 | `915 B` | 해당 섹션 2개만 정확히 반환 |
+| `결제 웹훅`, `수강 신청 동시성` | 한국어 띄어쓰기 | `913 B` | 해당 섹션 2개만 정확히 반환 |
+| `결제웹훅` | 한국어 붙여쓰기 | `15,322 B` | 일치 토큰 없음 → 문서 전체 폴백 반환 |
+
+<Image
+  src="/context-mode-agent-sandbox/03-index-search.png"
+  alt="deploy-guide.md 색인 후 한국어 띄어쓰기 검색과 붙여쓰기 폴백 결과 비교"
+  caption="한국어 띄어쓰기 검색은 913B만 반환했지만, 붙여쓰기(결제웹훅)는 토큰이 맞지 않아 문서 전체 15,322B로 폴백됨"
+/>
+
+직접 돌려 보기 전에는 몰랐던 부분인데, SQLite FTS5는 공백 기준으로 토큰을 나누기 때문에 문서에 `결제 웹훅`으로 적혀 있을 때 `결제웹훅`으로 붙여 검색하면 매칭이 안 됩니다. 이때 `context-mode`가 빈 결과 대신 소스 문서 전체(`bytes 0-15263`)를 폴백으로 돌려주면서 컨텍스트 절감 효과가 사라졌습니다. 한국어 문서를 검색할 때는 띄어쓰기 단어나 문서에 들어 있는 영문 식별자·함수명을 함께 넣는 편이 훨씬 정확합니다.
+
+### ctx_stats, ctx_resume, ctx_purge 확인
+
+위 9번의 호출을 마친 뒤 `ctx_stats`를 부르니 세션 전체에서 `680.4 KB`(696,763 B)가 `29.6 KB`(30,339 B)로 줄어 **95.6% 절감**(`650.8 KB` 제외)으로 집계됐습니다. 아까 일부러 테스트한 한국어 붙여쓰기 폴백(`15.3 KB`)을 빼면 실제 절감률은 더 높습니다.
+
+<Image
+  src="/context-mode-agent-sandbox/04-stats-resume.png"
+  alt="ctx_stats 절감 리포트 95.6%, ctx_resume 상태 블록, ctx_purge 삭제 결과"
+  caption="9회 호출 세션의 ctx_stats 리포트(680.4KB → 29.6KB, 95.6% 절감)와 ctx_resume, ctx_purge 출력"
+/>
+
+`ctx_resume`을 부르면 지금 세션에서 색인한 소스 목록이 `310 B`짜리 `<context_mode_state>` 블록으로 돌아옵니다. 작업이 끝나고 특정 문서의 색인을 지우고 싶을 때는 `ctx_purge({ source: "deploy-guide.md" })`를 호출하면 `deleted 45 rows` 메시지와 함께 바로 삭제됩니다.
+
+## 기존 코딩 에이전트와 연결하기
+
+이 박스에는 Claude Code나 Codex 앱이 로그인되어 있지 않아 에이전트 내부 슬래시 명령은 직접 실행하지 않았습니다. 아래 연결 명령은 2026년 12월 18일 확인한 `mksglu/context-mode` 공식 설치 문서 기준입니다.
+
+### 주요 에이전트 설치 명령
+
+| 에이전트 | 공식 설치 명령 | 통계 확인 |
+| --- | --- | --- |
+| Claude Code | `claude plugin marketplace add mksglu/context-mode` 후 `claude plugin install context-mode@context-mode` | `/ctx-stats` |
+| Codex | `codex plugin marketplace add mksglu/context-mode` 후 `codex plugin add context-mode@context-mode` | `$ctx-stats` |
+| Gemini CLI | `gemini extensions install https://github.com/mksglu/context-mode` | `ctx_stats` 호출 요청 |
+| OpenCode | `opencode plugin add context-mode` | `ctx_stats` 호출 요청 |
+| VS Code·Copilot CLI·Kiro | `npm i -g context-mode` 후 `context-mode setup --agents <id>` | `/ctx-stats` 또는 도구 호출 |
+
+설치나 업데이트 뒤에는 에이전트를 한 번 재시작하고 `/ctx-doctor` 또는 `context-mode doctor`로 훅과 MCP가 정상 연결됐는지 확인하는 순서가 공식 안내입니다. `context-mode setup`은 수정하는 설정 파일을 `~/.context-mode/backups`에 자동 백업하고 `CLAUDE.md`나 `AGENTS.md`는 건드리지 않는다고 문서에 명시되어 있습니다.
+
+### 바로 써 볼 프롬프트 예시
+
+에이전트에 연결한 뒤에는 아래처럼 긴 출력을 직접 읽지 말고 샌드박스에서 집계하거나 색인해 달라고 요청하면 효과가 바로 보입니다.
+
+```text
+server.log를 ctx_execute로 분석해서 HTTP 상태 코드별 건수와 가장 자주 발생한 500 에러 3가지만 정리해 줘.
+```
+
+```text
+docs/deploy-guide.md를 ctx_index로 색인한 뒤 ConnectionTimeoutError와 결제 웹훅 재시도 정책만 찾아서 요약해 줘. 끝나면 ctx_stats 결과도 보여 줘.
+```
+
+<Ads />
+
+## 장점과 주의할 점
+
+직접 써 보고 공식 문서를 대조해 보니 분명한 장점과 함께 미리 알고 써야 할 경계가 보였습니다.
+
+- **긴 로그·테스트·JSON 작업에서 체감이 큼**: `npm test` 실패 로그, 대용량 JSON 응답, 수백 줄짜리 `git diff`나 웹 문서처럼 결과는 크고 필요한 사실은 몇 줄뿐인 작업에서 컨텍스트 소모를 크게 줄여 줍니다.
+- **세션 복원과 로컬 검색의 조합**: 기존에 다뤘던 [Engram으로 지난 세션 기억 남기기](/blog/engram-agent-memory)가 세션 간 결정과 버그 원인을 기억하는 데 초점이 있다면, `context-mode`는 현재 세션의 거대한 도구 출력을 컨텍스트 밖으로 치우는 데 집중합니다. 코드베이스 전체 색인이 목적이라면 [XERJ 색인 검색](/blog/xerj-agent-code-search)과 역할이 다릅니다.
+- **sandbox는 OS 격리가 아니라 출력 격리**: 공식 README 보안 절에도 분명히 적혀 있듯, `ctx_execute`가 실행하는 코드는 Docker나 VM이 아니라 **현재 사용자 권한의 호스트 환경**에서 돌아갑니다. 파일 접근과 네트워크 권한을 그대로 가지므로 에이전트 자체의 실행 승인 프롬프트나 [Ratchet 규칙 훅](/blog/ratchet-agent-rule-hooks) 같은 안전장치는 켜 두어야 합니다.
+- **Node 24.15+ 요구와 한국어 토큰화**: 구버전 Node 환경에서는 바로 돌아가지 않고, 한국어 문서는 붙여쓰기 검색 시 폴백으로 전문이 돌아올 수 있어 검색어를 띄어쓰기 단어나 영문 키워드와 섞어 쓰는 습관이 필요합니다.
+
+## 권한·사용 정보·비용
+
+- **라이선스와 비용**: 로컬 플러그인은 Elastic License 2.0(ELv2)으로 공개되어 있고 개인·업무 환경 모두 무료입니다. 다만 이 도구를 제3자에게 호스팅·관리형 서비스로 되파는 용도는 금지됩니다. 별도 유료 서비스인 Context Mode Gateway는 가입과 구독이 필요하며, Gateway를 켜면 요청이 해당 서버를 거칩니다.
+- **텔레메트리와 네트워크**: 로컬 플러그인은 텔레메트리가 없으며, 공식 문서 기준으로 네트워크를 쓰는 지점은 `ctx_index`로 URL을 가져올 때, `doctor`가 npm 최신 버전을 확인할 때, `upgrade`나 사용자가 직접 이슈 리포트를 보낼 때 등 4곳으로 제한됩니다.
+- **로컬 저장소 관리**: 프로젝트별 색인은 `~/.context-mode/projects/` 아래 `context.db`에 쌓입니다. 이번 실습처럼 680KB 데이터를 색인하면 DB 파일이 약 3.0MB 정도 생겼고, 민감한 로그를 다룬 뒤에는 `ctx_purge`로 세션이나 소스 단위로 바로 지울 수 있습니다.
+
+MCP 서버를 연결해 쓰는 방식 자체가 아직 낯설다면 [mcpfs로 MCP 서버를 폴더처럼 마운트해 보기](/blog/mcpfs-mcp-filesystem) 글도 함께 참고해 보세요. 코딩 에이전트가 로그를 읽다가 금방 한도에 걸리거나 앞선 대화를 잊어버리는 일이 잦았다면, 먼저 무료 로컬 플러그인으로 `ctx_stats` 숫자부터 확인해 보시길 권합니다.
+
+## 참고자료
+
+- [mksglu/context-mode 공식 저장소와 README](https://github.com/mksglu/context-mode)
+- [context-mode 설치 가이드 (docs/install/README.md)](https://github.com/mksglu/context-mode/blob/main/docs/install/README.md)
+- [context-mode v2.2.21 릴리스](https://github.com/mksglu/context-mode/releases/tag/v2.2.21)
+- [npm context-mode 패키지](https://www.npmjs.com/package/context-mode)
+- [whatstrending.ai mksglu/context-mode](https://whatstrending.ai/repos/mksglu/context-mode)
+- [Show HN: Context Mode (2026-02-25)](https://news.ycombinator.com/item?id=47148025)
