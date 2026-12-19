@@ -10,7 +10,7 @@ const cards: Pick<ProjectShowcaseCardProps, 'title' | 'alt' | 'src' | 'phoneBg'>
       </>
     ),
     alt: '어디서든 현 위치 중심으로 가까운 충전소를 찾아드려요.',
-    src: '01.jpg',
+    src: '01.webp',
   },
   {
     title: (
@@ -21,7 +21,7 @@ const cards: Pick<ProjectShowcaseCardProps, 'title' | 'alt' | 'src' | 'phoneBg'>
       </>
     ),
     alt: '잔여 충전기, 급속충전기가 있는지 실시간 정보를 보여드려요.',
-    src: '02.jpg',
+    src: '02.webp',
   },
   {
     title: (
@@ -32,7 +32,7 @@ const cards: Pick<ProjectShowcaseCardProps, 'title' | 'alt' | 'src' | 'phoneBg'>
       </>
     ),
     alt: '충전소 리뷰를 남겨 최신 정보를 공유할 수 있어요.',
-    src: '03.jpg',
+    src: '03.webp',
     phoneBg: 'bg-[#848484]',
   },
   {
@@ -44,7 +44,7 @@ const cards: Pick<ProjectShowcaseCardProps, 'title' | 'alt' | 'src' | 'phoneBg'>
       </>
     ),
     alt: '전기차 관련 유용한 정보를 블로그에서 전달해드려요.',
-    src: '04.jpg',
+    src: '04.webp',
   },
   {
     title: (
@@ -55,7 +55,7 @@ const cards: Pick<ProjectShowcaseCardProps, 'title' | 'alt' | 'src' | 'phoneBg'>
       </>
     ),
     alt: '전기차 중고 시세를 월별로 확인해보세요.',
-    src: '05.jpg',
+    src: '05.webp',
   },
 ];
 

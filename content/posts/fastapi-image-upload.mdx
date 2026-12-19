@@ -2,7 +2,7 @@
 title: FastAPI 이미지 업로드 (feat. 이미지 최적화)
 description: 오늘은 FastAPI에서 이미지를 업로드하는 하는 방법을 주제로 포스팅을 해볼까합니다. 최근 있었던 작업중에 클라이언트에서 업로드한 이미지를 받아서 클라우드 스토리지에 저장하는 것이 있었는데요. FastAPI로 작업했던 것은 아니었습니다. 그래서 FastAPI로도 하는 방법을 정리해보겠습니다.
 tags: [FastAPI]
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 author: mingke
 date: 2024/05/07
 ---
@@ -164,12 +164,12 @@ def save_image_to_filesystem(image: Image, file_path: str):
 
 - **4MB에 3024X4032** 입니다.
 
-<Image src="/fastapi-image-upload/01.jpg" alt="테스트 이미지 정보" caption="테스트 이미지 정보" />
+<Image src="/fastapi-image-upload/01.webp" alt="테스트 이미지 정보" caption="테스트 이미지 정보" />
 
 - 서버를 실행해서 Swagger에서 실행해봅니다.
 
 <Image
-  src="/fastapi-image-upload/02.jpg"
+  src="/fastapi-image-upload/02.webp"
   alt="이미지 업로드 스웨거"
   caption="이미지 업로드 Swagger"
 />
@@ -177,7 +177,7 @@ def save_image_to_filesystem(image: Image, file_path: str):
 - VSCODE를 확인해보니 아래와 같은 이름으로 이미지가 생성되었습니다.
 
 <Image
-  src="/fastapi-image-upload/03.png"
+  src="/fastapi-image-upload/03.webp"
   alt="업로드된 이미지 파일"
   caption="업로드된 이미지 파일"
 />
@@ -185,7 +185,7 @@ def save_image_to_filesystem(image: Image, file_path: str):
 - 저장된 이미지 정보를 확인해보니 **27KB 768X1024**가 되었습니다.
 
 <Image
-  src="/fastapi-image-upload/01.jpg"
+  src="/fastapi-image-upload/01.webp"
   alt="업로드 완료된 이미지 정보"
   caption="업로드 완료된 이미지 정보"
 />

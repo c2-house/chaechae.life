@@ -4,7 +4,7 @@ description: "로컬에서는 되는데 npm ci가 package.json과 package-lock.j
 author: mingke
 date: 2026/10/11
 tags: [Nodejs, Tools, Github Actions]
-thumbnail: /npm-ci-lock-out-of-sync/00.png
+thumbnail: /npm-ci-lock-out-of-sync/00.webp
 ---
 
 ### 목차
@@ -105,7 +105,7 @@ lockfile 삭제 후 전체 재생성은 기본 해법으로 권하지 않습니�
 실패 전후의 lockfile 해시는 같았습니다. 또한 lockfile만 갱신한 직후에는 `node_modules`의 `is-number`가 여전히 `7.0.0`이었습니다.
 
 <Image
-  src="/npm-ci-lock-out-of-sync/00.png"
+  src="/npm-ci-lock-out-of-sync/00.webp"
   alt="npm install의 lockfile 갱신과 npm ci의 실제 패키지 설치를 두 단계로 나눈 개념도"
   caption="lockfile 갱신과 실제 패키지 재설치의 순서."
 />

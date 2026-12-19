@@ -4,7 +4,7 @@ description: Supabase의 anon·service_role 키 전환 일정과 publishable key
 author: mingke
 date: 2026/09/21
 tags: [Supabase, Nextjs, Tools]
-thumbnail: /supabase-publishable-key-migration/00.png
+thumbnail: /supabase-publishable-key-migration/00.webp
 ---
 
 ### 목차
@@ -38,7 +38,7 @@ thumbnail: /supabase-publishable-key-migration/00.png
 
 **API 키 전환과 JWT 서명 키 회전은 별도 작업**입니다. publishable key로 바꾸기 위해 JWT secret부터 재생성하거나 폐기할 필요는 없습니다. 서명 키를 잘못 폐기하면 기존 사용자 토큰과 다른 호출까지 영향을 받을 수 있습니다.
 
-<Image src="/supabase-publishable-key-migration/00.png" alt="anon 키는 publishable 키로, service_role 키는 서버 전용 secret 키로 전환하며 DB 역할은 유지되는 구조" caption="공식 문서를 바탕으로 제작한 키 대응도입니다. 새 키 적용과 검증이 끝난 뒤 기존 키를 비활성화합니다." />
+<Image src="/supabase-publishable-key-migration/00.webp" alt="anon 키는 publishable 키로, service_role 키는 서버 전용 secret 키로 전환하며 DB 역할은 유지되는 구조" caption="공식 문서를 바탕으로 제작한 키 대응도입니다. 새 키 적용과 검증이 끝난 뒤 기존 키를 비활성화합니다." />
 
 이름 때문에 혼동하기 쉬운 부분도 있습니다. **`anon` API 키를 교체해도 PostgreSQL의 `anon` 역할이 사라지는 것은 아닙니다.** publishable key를 쓰는 클라이언트는 로그인 전에는 `anon`, Supabase Auth로 로그인한 뒤에는 사용자 JWT에 따라 `authenticated` 역할로 데이터에 접근합니다.
 

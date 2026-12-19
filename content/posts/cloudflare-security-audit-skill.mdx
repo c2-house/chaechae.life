@@ -4,7 +4,7 @@ description: 'Cloudflare가 12월에 새로 공개한 security-audit 스킬을 L
 author: mingke
 date: 2026/12/12
 tags: [AI, Tools, Github Actions]
-thumbnail: /cloudflare-security-audit-skill/00.png
+thumbnail: /cloudflare-security-audit-skill/00.webp
 ---
 
 ### 목차
@@ -90,7 +90,7 @@ node "$SKILL_DIR/advise.cjs" --repo .
 node "$SKILL_DIR/unit-review/plan-units.cjs" --repo . --out ../audit
 ```
 
-<Image src="/cloudflare-security-audit-skill/01-advise-plan.png" alt="스킬 폴더를 ~/.claude/skills로 복사한 뒤 advise.cjs가 1 unit, 4 files, 위협 모델 THREAT-MODEL.md를 찾고, unit review와 second check 2 agents, cross-unit pass, variant search, chain step 순서와 약 7개 에이전트 프로세스를 0.3시간 동안 실행해도 되는지 묻는 질문을 출력하고, plan-units.cjs가 1 unit 4 files 1 packet을 만든 터미널" caption="실제 출력은 경로만 줄였습니다." />
+<Image src="/cloudflare-security-audit-skill/01-advise-plan.webp" alt="스킬 폴더를 ~/.claude/skills로 복사한 뒤 advise.cjs가 1 unit, 4 files, 위협 모델 THREAT-MODEL.md를 찾고, unit review와 second check 2 agents, cross-unit pass, variant search, chain step 순서와 약 7개 에이전트 프로세스를 0.3시간 동안 실행해도 되는지 묻는 질문을 출력하고, plan-units.cjs가 1 unit 4 files 1 packet을 만든 터미널" caption="실제 출력은 경로만 줄였습니다." />
 
 파일 4개짜리 저장소라 묶음은 1개였고, advise는 이런 계획을 냈습니다.
 
@@ -109,7 +109,7 @@ node "$SKILL_DIR/diff-review/build-packet.cjs" --repo . --base main \
   --out ../review/packet.md --meta ../review/meta.json
 ```
 
-<Image src="/cloudflare-security-audit-skill/02-packet.png" alt="build-packet.cjs가 1 changed file과 위협 모델 THREAT-MODEL.md를 담은 packet.md를 만들고, 패킷의 CHANGE DATA 부분에 Surfaces touched S1 HTTP routes, 바뀐 파일 src/server.js +7 -1, 줄 번호가 붙은 diff가 들어간 터미널" caption="패킷에서 변경 데이터 부분만 잘라서 본 모습입니다." />
+<Image src="/cloudflare-security-audit-skill/02-packet.webp" alt="build-packet.cjs가 1 changed file과 위협 모델 THREAT-MODEL.md를 담은 packet.md를 만들고, 패킷의 CHANGE DATA 부분에 Surfaces touched S1 HTTP routes, 바뀐 파일 src/server.js +7 -1, 줄 번호가 붙은 diff가 들어간 터미널" caption="패킷에서 변경 데이터 부분만 잘라서 본 모습입니다." />
 
 볼 부분은 세 가지입니다.
 
@@ -136,7 +136,7 @@ node "$SKILL_DIR/diff-review/gate.cjs" --input out-idor.json --meta meta.json --
   --markdown out-idor.md --sarif out-idor.sarif
 ```
 
-<Image src="/cloudflare-security-audit-skill/03-gate.png" alt="gate.cjs가 JSON이 없는 출력은 review did not complete로 exit 2, findings가 빈 출력은 0 blocking으로 exit 0, IDOR 보고는 1 blocking으로 exit 1을 내고, PR 댓글용 마크다운에 HIGH GET /notes/:id returns another user's note, src/server.js:12, confidence high, CWE-639, 공격 경로와 수정 방법이 정리된 터미널" caption="exit 코드가 그대로 CI의 통과·실패가 됩니다." />
+<Image src="/cloudflare-security-audit-skill/03-gate.webp" alt="gate.cjs가 JSON이 없는 출력은 review did not complete로 exit 2, findings가 빈 출력은 0 blocking으로 exit 0, IDOR 보고는 1 blocking으로 exit 1을 내고, PR 댓글용 마크다운에 HIGH GET /notes/:id returns another user's note, src/server.js:12, confidence high, CWE-639, 공격 경로와 수정 방법이 정리된 터미널" caption="exit 코드가 그대로 CI의 통과·실패가 됩니다." />
 
 | 리뷰어 출력 | gate 결과 | exit 코드 |
 | --- | --- | --- |

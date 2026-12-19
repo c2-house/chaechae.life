@@ -15,7 +15,7 @@ const ProjectListItem = ({ project }: { project: Project }) => {
           </header>
           {project.mockupType === 'mobile' && (
             <Image
-              src={`/images/projects/${project.name}/mockup.png`}
+              src={`/images/projects/${project.name}/mockup.webp`}
               alt={project.title}
               width={200}
               height={405}
@@ -24,7 +24,7 @@ const ProjectListItem = ({ project }: { project: Project }) => {
           )}
           {project.mockupType === 'desktop' && (
             <Image
-              src={`/images/projects/${project.name}/mockup.png`}
+              src={`/images/projects/${project.name}/mockup.webp`}
               alt={project.title}
               width={400}
               height={228}

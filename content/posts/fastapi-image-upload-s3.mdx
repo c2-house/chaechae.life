@@ -2,7 +2,7 @@
 title: FastAPI 이미지 S3 업로드 (클라우드 스토리지)
 description: 지난번 포스팅에서 FastAPI 이미지 업로드 기능에 대해서 다뤘습니다. 단순히 업로드 받아서 서버의 파일시스템에 저장하는 방식으로 했었는데요. 이번 포스팅에서는 대표적인 클라우드 스토리지인 S3에 저장하는 방법을 다뤄보도록 하겠습니다.
 tags: [AWS, FastAPI]
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 author: mingke
 date: 2024/05/09
 ---
@@ -48,7 +48,7 @@ def upload_to_s3(file: io.BytesIO, bucket_name: str, file_name: str) -> None:
 
 boto3에서 AWS를 사용하기 위해 AWS IAM에서 사용자를 추가하여 키 발급을 먼저 진행해줘야합니다. 테스트를 위해 아래와 같이 사용자 생성을 하였습니다.
 
-<Image src="/fastapi-image-upload-s3/01.jpg" alt="AWS IAM 사용자" fullWidth={false} />
+<Image src="/fastapi-image-upload-s3/01.webp" alt="AWS IAM 사용자" fullWidth={false} />
 
 ## 이미지 업로드 코드 수정
 
@@ -101,17 +101,17 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
 
 S3버킷 생성은 어렵지 않습니다. AWS 콘솔 접속하고 S3에 들어가서 버킷 생성 클릭하고 `모든 퍼블릭 액세스 차단` 이것만 해제해주고 기본 설정값 그대로 생성합니다.
 
-<Image src="/fastapi-image-upload-s3/02.jpg" alt="AWS S3 퍼블릿 설정" fullWidth={false} />
+<Image src="/fastapi-image-upload-s3/02.webp" alt="AWS S3 퍼블릿 설정" fullWidth={false} />
 
 ## 이미지 S3 업로드 테스트
 
 그리고 돌아와서 Swagger에서 실행해봅니다.
 
-<Image src="/fastapi-image-upload/02.jpg" alt="Swagger 실행 화면" />
+<Image src="/fastapi-image-upload/02.webp" alt="Swagger 실행 화면" />
 
 S3에서 확인해보면 업로드가 정상적으로 된 것을 확인할 수 있습니다.
 
-<Image src="/fastapi-image-upload-s3/04.jpg" alt="AWS S3 객체 저장 화면" fullWidth={false} />
+<Image src="/fastapi-image-upload-s3/04.webp" alt="AWS S3 객체 저장 화면" fullWidth={false} />
 
 업로드된 이미지를 클릭하고 들어가면 `객체URL` 이라는 이름으로 URL이 생성되는데 들어가면 Access Denied 됩니다. 위 이미지에서 보이는 권한을 클릭하고 스크롤 다운하여 `버킷 정책` 에 정책을 추가해주어야 합니다.
 
@@ -133,7 +133,7 @@ S3에서 확인해보면 업로드가 정상적으로 된 것을 확인할 수 �
 
 `버킷 정책` 수정하고 나면 다음과 아래와 같이 이미지를 확인할 수 있습니다.
 
-<Image src="/fastapi-image-upload-s3/05.jpg" alt="AWS S3 업로드 결과" />
+<Image src="/fastapi-image-upload-s3/05.webp" alt="AWS S3 업로드 결과" />
 
 ## 마무리
 

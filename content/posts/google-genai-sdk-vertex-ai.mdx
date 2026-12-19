@@ -3,7 +3,7 @@ author: mingke
 date: 2026/04/07
 description: 랜덤 라이프라는 웹 사이트를 Google AI Studio에서 발급받은 API를 가지고 운영하고 있었습니다. 3개월 동안 300달러까지 무료로 사용할 수 있었기 때문에 안심하고 사용하고 있었습니다. 그런데 갑자기 API사용료가 결제되어서 깜짝 놀랐는데요, 알고 보니 이제 Google AI Studio에서 발급받은 API는 무료로 사용할 수 없도록 정책이 바뀌었는데 그걸 모르고 계속 쓰고 있던 것이었습니다.
 tags: [AI]
-thumbnail: /thumbnails/antigravity-logo.png
+thumbnail: /thumbnails/antigravity-logo.webp
 title: Google GenAI SDK로 Vertex AI 사용하기
 ---
 
@@ -17,7 +17,7 @@ title: Google GenAI SDK로 Vertex AI 사용하기
 
 <Link url="https://ai.google.dev/gemini-api/docs/billing?hl=ko#cloud-billing" />
 
-<Image alt="Google AI Studio API 정책 변경" caption="Google AI Studio API 정책 변경" src="/google-genai-sdk-vertex-ai/01.png" />
+<Image alt="Google AI Studio API 정책 변경" caption="Google AI Studio API 정책 변경" src="/google-genai-sdk-vertex-ai/01.webp" />
 
 구글이 명확한 안내를 해주지 않아 저처럼 갑자기 결제 당한 사람들이 레딧에도 꽤 있는 것을 발견했습니다.
 
@@ -79,7 +79,7 @@ try {
 
 - project는 GCP에서 생성한 Project의 ID를 넣어주면 됩니다. **GCP 콘솔에서 프로젝트 만들었을 때 이름이 아니고 빨간 박스를 클릭하면 나오는 Project ID를 넣어주면 됩니다.**
 
-<Image alt="project 이름이 아니라 ID를 넣어야 합니다." caption="project 이름이 아니라 ID를 넣어야 합니다." src="/google-genai-sdk-vertex-ai/02.png" />
+<Image alt="project 이름이 아니라 ID를 넣어야 합니다." caption="project 이름이 아니라 ID를 넣어야 합니다." src="/google-genai-sdk-vertex-ai/02.webp" />
 
 - location은 구글 문서를 찾아보니 ‘global’이라고 되어 있어서 그걸 넣어줬습니다. 서울 리전을 로케이션으로 넣어주니까 에러가 나더라구요.
 - apiVersion은 Vertex AI를 genai sdk에서 쓰려면 v1으로 하라고 genai 문서에 나와있었습니다.
@@ -93,7 +93,7 @@ try {
 
 우선 **Vertex AI API 활성화** 합니다.
 
-<Image alt="vertex ai api 활성화" caption="vertex ai api 활성화" src="/google-genai-sdk-vertex-ai/03.png" />
+<Image alt="vertex ai api 활성화" caption="vertex ai api 활성화" src="/google-genai-sdk-vertex-ai/03.webp" />
 
 그 다음으로 **IAM 및 관리자 > 서비스 계정으로 이동해서 서비스 계정을 만들어야 합니다. 계정을 만들면서 Vertex AI 권한을 같이 넣어줍니다.** 
 

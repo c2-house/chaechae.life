@@ -3,7 +3,7 @@ author: mingke
 date: 2026/05/31
 description: 그런데 스킬을 비롯한 MCP등 관련 컨텍스트들을 매번 프로젝트마다 수동으로 셋팅해주려면 너무 귀찮습니다. 마이크로소프트에서 이런 문제를 해결할 수 있는 APM이라는 오픈소스를 공개해서 이번 포스팅에서 알아보려고 합니다.
 tags: [AI]
-thumbnail: /agent-package-manager/00.png
+thumbnail: /agent-package-manager/00.webp
 title: 에이전트 스킬도 패키지 관리하는 Microsoft APM 알아보기
 ---
 
@@ -43,7 +43,7 @@ scoop install apm
 
 APM은 **에이전트가 사용할 컨텍스트를 npm처럼 패키지로 관리할 수 있게 해주는 툴**입니다. yml파일로 패키지처럼 관리합니다. CLI로 프로젝트를 시작하는 것도 가능합니다.
 
-<Image alt="apm init 화면" caption="apm init 화면" src="/agent-package-manager/01.png" />
+<Image alt="apm init 화면" caption="apm init 화면" src="/agent-package-manager/01.webp" />
 
 - `apm init` 명령어로 프로젝트를 시작할 수 있습니다. 원하는 agent번호 입력하고 세팅하면 됩니다.
 - `apm.yml`이 `apm.lock.yaml`과 함께 생기는데 파일 이름이 뭔가 익숙하지 않으신가요?
@@ -67,21 +67,21 @@ scripts: {}
 
 - `apm install`로 스킬을 설치할 수 있습니다. `anthropics/skills`를 위 명령어 한 줄로 쉽게 설치할 수 있습니다.
 
-<Image alt="apm install 화면" caption="apm install 화면" src="/agent-package-manager/02.png" />
+<Image alt="apm install 화면" caption="apm install 화면" src="/agent-package-manager/02.webp" />
 
 이런게 한 번 만들어두면 이 `apm.yml`파일 하나만 가지고 다른 프로젝트에서 똑같은 세팅이 가능합니다.
 
 <Image
   alt="apm.yml로 다른 프로젝트에서 동일하게 설치"
   caption="apm.yml로 다른 프로젝트에서 동일하게 설치"
-  src="/agent-package-manager/03.png"
+  src="/agent-package-manager/03.webp"
 />
 
 수동으로 하던 작업을 이제 `apm install`명령으로 뚝딱 해버릴 수 있습니다. 기존에 사용하던 `npm`과 같이 아주 **직관적**이어서 사용하기 어렵지도 않죠. 직접 스킬을 복사하러 돌아다닐 필요가 없어서 아주 편리합니다.
 
 마지막으로 한 가지 더 언급하고 싶은 것은 `apm audit`명령어인데요. 내가 만든 스킬이 아니고 외부에서 만든 것이라면 프롬프트 인젝션같은 취약점이 있을 수도 있습니다. 그런 **취약점을 간편하게 검사**할 수 있는 명령이 바로 `apm audit`입니다.
 
-<Image alt="apm audit 화면" caption="apm audit 화면" src="/agent-package-manager/04.png" />
+<Image alt="apm audit 화면" caption="apm audit 화면" src="/agent-package-manager/04.webp" />
 
 `verbose` 옵션을 사용하면 무엇을 검사했는지 자세하게 볼 수도 있습니다.
 

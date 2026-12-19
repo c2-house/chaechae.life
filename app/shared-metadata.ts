@@ -9,7 +9,7 @@ export const openGraph = {
   type: 'website',
   images: [
     {
-      url: '/og-image.jpg',
+      url: '/og-image.webp',
       alt: title,
       width: 1200,
       height: 630,

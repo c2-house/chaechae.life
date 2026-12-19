@@ -4,7 +4,7 @@ description: 'OpenAI가 공개한 mcpfs를 Linux 터미널에서 빌드해 OpenA
 author: mingke
 date: 2026/12/10
 tags: [AI, MCP, Tools]
-thumbnail: /mcpfs-mcp-filesystem/00.png
+thumbnail: /mcpfs-mcp-filesystem/00.webp
 ---
 
 ### 목차
@@ -69,7 +69,7 @@ macOS에서는 이 FUSE 마운트를 바로 쓸 수 없습니다. README가 다�
 ./examples/fuse-single/run.sh
 ```
 
-<Image src="/mcpfs-mcp-filesystem/01-demo.png" alt="fuse-single 예제가 resources, search, skills, tools 폴더와 도구 목록을 보여 주고, 리소스 foo://a/b/c와 SKILL.md 내용, do_stuff 도구 결과 foo 7을 출력한 터미널" caption="예제 서버 하나로 폴더 구조, 리소스, 스킬, 도구 실행을 한 번에 확인할 수 있습니다." />
+<Image src="/mcpfs-mcp-filesystem/01-demo.webp" alt="fuse-single 예제가 resources, search, skills, tools 폴더와 도구 목록을 보여 주고, 리소스 foo://a/b/c와 SKILL.md 내용, do_stuff 도구 결과 foo 7을 출력한 터미널" caption="예제 서버 하나로 폴더 구조, 리소스, 스킬, 도구 실행을 한 번에 확인할 수 있습니다." />
 
 `ls`로 폴더를 보고, `search`로 도구를 찾고, 리소스를 `dd`로 읽고, `SKILL.md`를 `cat`으로 보고, 마지막으로 `tools/do_stuff --foo 7`이 `{"foo":7}`을 돌려줬습니다. MCP 클라이언트 없이 셸 명령만으로 MCP 서버의 기능을 전부 건드려 본 셈입니다.
 
@@ -86,7 +86,7 @@ mnt-docs/tools/search_openai_docs --help
 mnt-docs/tools/search_openai_docs --query 'Responses API streaming' --limit=1
 ```
 
-<Image src="/mcpfs-mcp-filesystem/02-openai-docs.png" alt="OpenAI Docs MCP를 마운트한 뒤 도구 5개 목록, search_openai_docs의 help 화면, 검색 결과 57건 중 첫 결과 URL, 필수 인자를 빠뜨렸을 때의 오류 JSON과 종료 코드 1을 보여 주는 터미널" caption="검색 결과는 원래 한 줄짜리 JSON이고, 읽기 쉽게 url과 제목만 추렸습니다. 나머지는 실제 출력 그대로입니다." />
+<Image src="/mcpfs-mcp-filesystem/02-openai-docs.webp" alt="OpenAI Docs MCP를 마운트한 뒤 도구 5개 목록, search_openai_docs의 help 화면, 검색 결과 57건 중 첫 결과 URL, 필수 인자를 빠뜨렸을 때의 오류 JSON과 종료 코드 1을 보여 주는 터미널" caption="검색 결과는 원래 한 줄짜리 JSON이고, 읽기 쉽게 url과 제목만 추렸습니다. 나머지는 실제 출력 그대로입니다." />
 
 `tools/` 아래에 도구 5개가 실행 파일로 생겼습니다. 좋았던 점은 **`--help`가 MCP 도구 설명을 사람이 읽는 매뉴얼 형태로 바꿔 준다**는 것입니다. 설명, 사용법, 입력 스키마가 `--query (required) string`처럼 옵션 이름으로 정리돼 나옵니다. 에이전트 입장에서는 처음 보는 도구라도 `--help` 한 번이면 부르는 법을 알 수 있습니다.
 
@@ -107,7 +107,7 @@ target/release/mcpfs-fusefs mount ./mnt \
   --server context7 https://mcp.context7.com/mcp &
 ```
 
-<Image src="/mcpfs-mcp-filesystem/03-multi.png" alt="두 서버를 마운트한 뒤 context7, openai 폴더와 합쳐진 tools 폴더의 도구 7개, skills 폴더의 context7-mcp, search docs 결과, Next.js 라이브러리 ID 검색과 generateMetadata 문서를 grep으로 거른 결과를 보여 주는 터미널" caption="서버별 폴더(openai, context7)와 합쳐진 폴더(tools, skills)가 같이 생깁니다." />
+<Image src="/mcpfs-mcp-filesystem/03-multi.webp" alt="두 서버를 마운트한 뒤 context7, openai 폴더와 합쳐진 tools 폴더의 도구 7개, skills 폴더의 context7-mcp, search docs 결과, Next.js 라이브러리 ID 검색과 generateMetadata 문서를 grep으로 거른 결과를 보여 주는 터미널" caption="서버별 폴더(openai, context7)와 합쳐진 폴더(tools, skills)가 같이 생깁니다." />
 
 마운트 폴더에는 서버별 폴더(`openai/`, `context7/`)와 함께, 두 서버의 도구를 합친 `tools/`가 생겼습니다. 도구 이름이 겹치면 `tools/openai:search`처럼 서버 이름이 앞에 붙는다고 README에 나와 있는데, 이번 조합은 겹치는 이름이 없어서 7개가 그대로 들어왔습니다. Context7 서버가 제공하는 `context7-mcp` 스킬도 `skills/context7-mcp/SKILL.md`로 보였습니다.
 
@@ -130,7 +130,7 @@ mnt/tools/query-docs --libraryId /vercel/next.js \
 
 이름에 들어간 읽기 전용은 **파일시스템이 읽기 전용**이라는 뜻입니다. 마운트 폴더에 파일을 만들거나 도구 파일을 지우려 하면 막힙니다.
 
-<Image src="/mcpfs-mcp-filesystem/04-readonly.png" alt="마운트 폴더에서 touch와 rm이 Read-only file system 오류로 막히고, getfattr로 도구의 이름과 설명, 입력 스키마 메타데이터를 읽고, 도구 7개의 help 바이트 수와 합계 10,361바이트를 출력한 뒤 마운트를 해제한 터미널" caption="도구 원래 이름과 스키마는 파일의 확장 속성(xattr)으로도 읽을 수 있습니다." />
+<Image src="/mcpfs-mcp-filesystem/04-readonly.webp" alt="마운트 폴더에서 touch와 rm이 Read-only file system 오류로 막히고, getfattr로 도구의 이름과 설명, 입력 스키마 메타데이터를 읽고, 도구 7개의 help 바이트 수와 합계 10,361바이트를 출력한 뒤 마운트를 해제한 터미널" caption="도구 원래 이름과 스키마는 파일의 확장 속성(xattr)으로도 읽을 수 있습니다." />
 
 그런데 도구를 실행하는 것까지 안전하다는 뜻은 아닙니다. README에도 도구 호출은 원격 상태를 바꿀 수 있고, 5초 안에 응답이 없어 취소하더라도 이미 바뀌었을 수 있다고 적혀 있습니다. 예를 들어 이슈를 만드는 도구가 있는 서버를 마운트하면, `tools/create_issue`를 실행하는 순간 실제로 이슈가 만들어집니다. 폴더가 읽기 전용인 것과 도구가 읽기만 하는지는 별개입니다. 이 차이는 [MCP readOnlyHint 글](/blog/mcp-readonlyhint-security)에서 본 것과 같은 이야기입니다.
 

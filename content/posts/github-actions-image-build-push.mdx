@@ -3,7 +3,7 @@ title: Github Actions - Docker 이미지 빌드 및 푸시하기
 description: 이미지를 빌드하고 레지스트리로 푸시하는 작업은 귀찮은 작업입니다. Github Actions를 이용해 이 작업을 자동화할 수 있는 방법을 알아보겠습니다. Github Actions MarketPlace에는 다양한 Action들이 있는데요. 제가 자주 사용하는 방법을 공유해 보도록 하겠습니다.
 tags: [Github Actions]
 author: mingke
-thumbnail: /thumbnails/github-actions-logo.png
+thumbnail: /thumbnails/github-actions-logo.webp
 date: 2024/03/07
 ---
 
@@ -48,11 +48,11 @@ jobs:
 
 - 우선 도커 허브의 아이디와 비밀번호를 Repository Secret으로 등록합니다. Github Repository에서 Secret으로 등록하시거나
 
-<Image src="/github-actions-image-build-push/01.png" alt="Github Actions Repository Secrets" />
+<Image src="/github-actions-image-build-push/01.webp" alt="Github Actions Repository Secrets" />
 
 - VSCode를 사용한다면 Github Actions Extension을 사용해서 추가할 수도 있습니다.
 
-<Image src="/github-actions-image-build-push/02.png" alt="Github Actions VSCode Extension" />
+<Image src="/github-actions-image-build-push/02.webp" alt="Github Actions VSCode Extension" />
 
 - image는 **docker hub username / image name** 형식으로 넣어줍니다.
 - tags는 원하는 태그를 넣으면 되고 ,(콤마)를 이용해서 복수의 태그를 달 수 있습니다.
@@ -99,7 +99,7 @@ jobs:
   - Private Registry와 관련하여 IAM ROLE에 ECR관련 권한이 필요하니 추가해야합니다.
   - 아래 이미지는 ecr관련 정책을 생성한 예시입니다.
 
-<Image src="/github-actions-image-build-push/03.png" alt="ECR Role" />
+<Image src="/github-actions-image-build-push/03.webp" alt="ECR Role" />
 
 ## 마무리
 

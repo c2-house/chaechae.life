@@ -3,7 +3,7 @@ title: Django 5 신기능 GeneratedField 소개 및 활용 방법
 description: GeneratedField는 모델의 다른 필드들을 기반으로 값을 자동 계산하여 관리하는 기능을 제공합니다. 이 필드는 데이터베이스에 의해 값이 설정되고 업데이트 되며, Stored 컬럼과 Virtual 컬럼의 두 유형으로 구분됩니다.
 tags: [Django]
 author: mingke
-thumbnail: /thumbnails/django-logo.png
+thumbnail: /thumbnails/django-logo.webp
 date: 2024/04/23
 ---
 
@@ -114,14 +114,14 @@ new_employee.save()
 `full_name`과 `annual_salary`가 입력하지 않아도 생성되었습니다.
 
 <Image
-  src="/django-generatedfield/01.png"
+  src="/django-generatedfield/01.webp"
   alt="django generatedfield 데이터 생성 Stored"
   caption="db_persist=True 일 때"
 />
 
 데이터를 수정하면?? `last_name`을 수정해봤습니다. `full_name`도 자동으로 수정됩니다.
 
-<Image src="/django-generatedfield/02.png" alt="django generatedfield 데이터 수정" />
+<Image src="/django-generatedfield/02.webp" alt="django generatedfield 데이터 수정" />
 
 ### model에서 db_persist가 False
 
@@ -147,7 +147,7 @@ CREATE TABLE `apps_employee` (
 VIRTUAL이지만 값이 보이는 화면은 STORED와 같습니다. 글의 서두에서 언급한 것처럼 데이터베이스에서 값이 설정되기 때문에 조회가 발생하면 계산이 시작되고 조회가 끝날 때 `GeneratedField`값(full_name, annual_salary)이 보여지게 되는 것입니다.
 
 <Image
-  src="/django-generatedfield/01.png"
+  src="/django-generatedfield/01.webp"
   alt="django generatedfield 데이터 생성 Virtual"
   caption="db_persist=False 일 때"
 />

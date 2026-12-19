@@ -3,7 +3,7 @@ title: GitHub Actions로 ECS CI/CD 구축하기
 description: ECS는 AWS에서 제공하는 컨테이너 오케스트레이션 서비스입니다. Docker 컨테이너를 쉽게 배포하고 관리할 수 있게 해줍니다. GitHub Actions를 이용해서 ECS에 이미지를 빌드하고 배포하는 CI/CD를 구축하는 방법을 알아봅니다.
 tags: [AWS, GitHub Actions]
 author: mingke
-thumbnail: /thumbnails/aws-logo.png
+thumbnail: /thumbnails/aws-logo.webp
 date: 2025/08/12
 ---
 ### 목차
@@ -198,15 +198,15 @@ ECS에 작업 정의를 생성하고, 서비스를 업데이트하고, 서비스
 
 그리고 이제 역할을 생성해서 생성한 정책을 부여해줍니다. 역할로 이동해서 역할 생성을 선택하고 다음과 같이 실행합니다.
 
-<Image src="/aws-ecs-githubactions-cicd/01.png" alt="AWS 역할 생성 화면" />
+<Image src="/aws-ecs-githubactions-cicd/01.webp" alt="AWS 역할 생성 화면" />
 
 아래와 같이 OIDC 공급자를 생성해줍니다. 생성하면 ID 제공업체에 추가됩니다. 이 과정은 GitHub Actions가 AWS에 접근할 수 있는 통행증을 만들어주는 과정이라고 생각하면 됩니다.
 
-<Image src="/aws-ecs-githubactions-cicd/02.png" alt="AWS OIDC 공급자 생성 화면" />
+<Image src="/aws-ecs-githubactions-cicd/02.webp" alt="AWS OIDC 공급자 생성 화면" />
 
 권한 추가에서 생성한 정책을 추가합니다.
 
-<Image src="/aws-ecs-githubactions-cicd/03.png" alt="AWS 권한 추가 화면" />
+<Image src="/aws-ecs-githubactions-cicd/03.webp" alt="AWS 권한 추가 화면" />
 
 ### 신뢰 관계(Trust Policy) 설정
 

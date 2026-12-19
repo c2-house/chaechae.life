@@ -30,7 +30,7 @@ const Author = ({ author, date }: AuthorProps) => {
           href={`/blog/author/${slugify(author)}`}
           className="not-prose flex items-center hover:underline"
         >
-          <ProfileImage src={`/images/avatar/${slugify(author)}-1.png`} />
+          <ProfileImage src={`/images/avatar/${slugify(author)}-1.webp`} />
           <span>{author}</span>
         </Link>
       ) : (

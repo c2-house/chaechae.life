@@ -4,7 +4,7 @@ description: 'Engram을 Linux 터미널에 설치해 연습용 프로젝트에 �
 author: mingke
 date: 2026/12/13
 tags: [AI, Tools, MCP]
-thumbnail: /engram-agent-memory/00.png
+thumbnail: /engram-agent-memory/00.webp
 ---
 
 ### 목차
@@ -72,7 +72,7 @@ tar xzf engram_${V}_linux_amd64.tar.gz
 
 FastAPI 메모 API를 만든다고 가정한 연습 저장소(`memo-api`)를 만들고, 수업에서 자주 나오는 두 가지를 저장했습니다. 재시도 때문에 메모가 두 번 저장되던 버그와, 로컬 DB를 SQLite로 정한 결정입니다. 본문은 한국어로 적었습니다.
 
-<Image src="/engram-agent-memory/01-save-search.png" alt="engram init으로 memo-api 프로젝트를 만들고 save 두 번으로 1번 bugfix, 2번 decision 기억을 저장한 뒤 타임아웃으로 검색해 1번 기억을 찾고, 여러 한국어 검색어 결과를 비교한 터미널" caption="save 명령의 긴 본문 문자열만 줄였고, 출력은 실제 결과 그대로입니다." />
+<Image src="/engram-agent-memory/01-save-search.webp" alt="engram init으로 memo-api 프로젝트를 만들고 save 두 번으로 1번 bugfix, 2번 decision 기억을 저장한 뒤 타임아웃으로 검색해 1번 기억을 찾고, 여러 한국어 검색어 결과를 비교한 터미널" caption="save 명령의 긴 본문 문자열만 줄였고, 출력은 실제 결과 그대로입니다." />
 
 `engram search 타임아웃`으로 찾으니 버그 기억이 What, Why, Where, Learned 그대로 나왔습니다. 결과 아래에는 저장 시각과 프로젝트, 범위(`scope`)가 붙습니다.
 
@@ -112,7 +112,7 @@ FastAPI 메모 API를 만든다고 가정한 연습 저장소(`memo-api`)를 만
 
 세션을 닫은 뒤 새 터미널에서 `engram context`를 실행했습니다. 다음 날 아침 새 세션을 연 상황이라고 보면 됩니다.
 
-<Image src="/engram-agent-memory/02-context.png" alt="MCP로 세션 시작, 기억 저장, 세션 요약, 세션 종료를 호출한 결과와, 새 터미널에서 engram context가 최근 세션 2개와 세션 요약, 페이지네이션, SQLite 결정, 중복 버그 기억을 보여 주는 화면" caption="MCP 호출 결과는 응답 JSON에서 result 문장만 옮겼습니다. engram context 출력은 그대로입니다." />
+<Image src="/engram-agent-memory/02-context.webp" alt="MCP로 세션 시작, 기억 저장, 세션 요약, 세션 종료를 호출한 결과와, 새 터미널에서 engram context가 최근 세션 2개와 세션 요약, 페이지네이션, SQLite 결정, 중복 버그 기억을 보여 주는 화면" caption="MCP 호출 결과는 응답 JSON에서 result 문장만 옮겼습니다. engram context 출력은 그대로입니다." />
 
 세션 요약이 맨 위에 오고, 그 아래로 최근 기억이 이어졌습니다. 특히 `Next Steps`의 `메모 검색 API에 한글 검색 테스트 추가`가 그대로 남아 있어서, 다음 세션에서 무엇부터 할지 바로 알 수 있었습니다. MCP의 `mem_context`도 같은 내용을 돌려주고, `compact: true`를 주면 본문 미리보기를 빼고 제목만 보내 토큰을 아낍니다.
 
@@ -126,7 +126,7 @@ FastAPI 메모 API를 만든다고 가정한 연습 저장소(`memo-api`)를 만
 
 `engram tui`를 실행하면 기억과 세션을 키보드로 둘러볼 수 있습니다. `s`로 검색하고 `Enter`로 상세 화면에 들어갑니다.
 
-<Image src="/engram-agent-memory/03-tui.png" alt="engram tui에서 중복으로 검색해 세션 요약과 bugfix 기억 2개가 나온 목록과, 세션 요약 4번 기억의 종류, 세션 lecture-day1, 생성 시각, 본문을 보여 주는 상세 화면" caption="tmux로 실제 TUI 화면을 캡처해 이미지로 옮겼습니다. 색은 터미널 테마에 따라 다를 수 있습니다." />
+<Image src="/engram-agent-memory/03-tui.webp" alt="engram tui에서 중복으로 검색해 세션 요약과 bugfix 기억 2개가 나온 목록과, 세션 요약 4번 기억의 종류, 세션 lecture-day1, 생성 시각, 본문을 보여 주는 상세 화면" caption="tmux로 실제 TUI 화면을 캡처해 이미지로 옮겼습니다. 색은 터미널 테마에 따라 다를 수 있습니다." />
 
 에이전트가 무엇을 저장했는지 사람이 가끔 들여다보는 용도로 좋았습니다. 엉뚱한 내용이 쌓였다면 `engram delete <번호>`로 지울 수 있습니다.
 
@@ -138,7 +138,7 @@ FastAPI 메모 API를 만든다고 가정한 연습 저장소(`memo-api`)를 만
 
 Codex는 `engram setup codex` 한 줄로 연결합니다. 실제 설정 파일을 건드리지 않으려고 연습용 HOME에서 실행했습니다.
 
-<Image src="/engram-agent-memory/04-setup-codex.png" alt="engram setup codex 실행 결과. codex CLI가 없어 플러그인 설치는 실패했다는 안내와 함께 config.toml, engram-instructions.md, engram-compact-prompt.md가 생성되고, config.toml에 mcp_servers.engram 항목이 들어간 화면" caption="실행 파일 경로만 일반적인 위치로 바꿔 표시했습니다." />
+<Image src="/engram-agent-memory/04-setup-codex.webp" alt="engram setup codex 실행 결과. codex CLI가 없어 플러그인 설치는 실패했다는 안내와 함께 config.toml, engram-instructions.md, engram-compact-prompt.md가 생성되고, config.toml에 mcp_servers.engram 항목이 들어간 화면" caption="실행 파일 경로만 일반적인 위치로 바꿔 표시했습니다." />
 
 `config.toml`에는 `[mcp_servers.engram]` 항목이 `--tools=agent`(23개 도구)로 들어갔습니다. 이 박스에는 codex CLI가 없어서 플러그인 설치 단계는 실패했고, 안내대로라면 아래 두 명령을 따로 실행하면 됩니다.
 

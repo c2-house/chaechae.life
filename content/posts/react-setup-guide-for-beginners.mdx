@@ -3,7 +3,7 @@ title: 초보자를 위한 React 프로젝트 세팅 가이드
 description: React 프로젝트를 처음 시작하시는 분들을 위해 Vite로 프로젝트를 생성하는 것부터 ESLint와 Prettier 설정, GitHub 연동하는 방법까지 체계적으로 다뤄보겠습니다.
 tags: [React]
 author: EKO
-thumbnail: /thumbnails/react-logo.png
+thumbnail: /thumbnails/react-logo.webp
 date: 2024/11/04
 ---
 
@@ -18,14 +18,14 @@ date: 2024/11/04
 여러분은 주로 어디에 프로젝트를 생성하시나요? 아마 많은 분들이 바탕화면에 새 폴더를 만들고, VS Code에서 그 폴더를 열고, VS Code 터미널에서 `create vite` 명령어를 사용하여 프로젝트를 생성하실 겁니다.
 
 <Image
-  src="/react-setup-guide-for-beginners/01.jpg"
+  src="/react-setup-guide-for-beginners/01.webp"
   alt="어지러운 바탕화면"
   caption="이게 다 뭐였더라..."
 />
 
 하지만 이런 방식으로 프로젝트를 만들다 보면 바탕화면이 금방 지저분해집니다. 폴더가 많아져서 어떤 폴더가 어떤 프로젝트인지 구분하기 어려워지죠. 무엇보다도 가장 큰 문제점은, 내가 만든 새 폴더 안에 Vite로 생성한 프로젝트 폴더가 nesting되어 실수를 유발한다는 점입니다. VS Code를 보면 이렇게 폴더 안에 폴더가 또 들어있을 것입니다.
 
-<Image src="/react-setup-guide-for-beginners/02.png" alt="잘못된 프로젝트 구조" fullWidth={false} />
+<Image src="/react-setup-guide-for-beginners/02.webp" alt="잘못된 프로젝트 구조" fullWidth={false} />
 
 이 상태에서 프로젝트 디렉토리인 my-react-app이 아니라 상위 폴더인 react에서 명령어를 실행하여 오류가 발생하거나, 상위 폴더를 GitHub에 올리는 실수를 많이 하게 됩니다.
 
@@ -64,7 +64,7 @@ code .            # VS Code 열기
 
 VS Code를 열어보면 다음과 같이 여러 가지 파일과 폴더가 생성되었을 것입니다.
 
-<Image src="/react-setup-guide-for-beginners/03.png" alt="프로젝트 구조" fullWidth={false} />
+<Image src="/react-setup-guide-for-beginners/03.webp" alt="프로젝트 구조" fullWidth={false} />
 
 - `public`: favicon, 이미지, 폰트 등 정적으로 제공되어야 하는 파일을 저장합니다.
 - `src`: 실제 React 코드를 작성하는 폴더입니다.
@@ -92,7 +92,7 @@ VS Code를 열어보면 다음과 같이 여러 가지 파일과 폴더가 생�
 
 ESLint는 코드의 문제점을 미리 찾아주는 정적 분석 도구입니다. 쉽게 말해 문법 검사기라고 생각하시면 됩니다. Vite로 생성한 프로젝트는 `eslint.config.js` 파일에 이미 ESLint 기본 세팅이 되어 있습니다. ESLint 익스텐션을 설치하면 문법 오류를 실시간으로 확인할 수 있습니다. 예를 들어, import한 값을 사용하지 않거나, map 메서드를 사용할 때 key prop을 설정하지 않으면 ESLint가 빨간 줄로 경고를 표시합니다. 빨간 줄에 마우스를 올리면 경고 메시지를 확인할 수 있습니다.
 
-<Image src="/react-setup-guide-for-beginners/04.png" alt="ESLint 예시" />
+<Image src="/react-setup-guide-for-beginners/04.webp" alt="ESLint 예시" />
 
 하지만 좀 거슬리는 부분이 있습니다. 위 이미지를 보면 컴포넌트의 props에 전부 빨간 줄이 그어져 있습니다. 이는 ESLint의 `react/prop-types` 규칙 때문인데, 요즘엔 TypeScript를 많이 사용하기 때문에 PropTypes를 사용하지 않는 경우가 많습니다. 이 규칙을 끄려면 `eslint.config.js` 파일에 다음과 같이 규칙을 추가해주세요.
 
@@ -111,7 +111,7 @@ Prettier는 코드 스타일을 일관되게 유지해주는 formatter입니다.
 - `Format On Save` 옵션 활성화(체크)
 
 <Image
-  src="/react-setup-guide-for-beginners/05.gif"
+  src="/react-setup-guide-for-beginners/05.webp"
   alt="Prettier 예시"
   caption="개떡같이 써도 찰떡같이 정렬!"
 />
@@ -124,7 +124,7 @@ Prettier는 코드 스타일을 일관되게 유지해주는 formatter입니다.
 2. GitHub에서 새 Repository 생성
 3. 빈 Repository 하단에 있는 명령어를 복사하여 터미널에서 실행
 
-<Image src="/react-setup-guide-for-beginners/06.png" alt="GitHub Repository 예시" />
+<Image src="/react-setup-guide-for-beginners/06.webp" alt="GitHub Repository 예시" />
 
 <Callout>
   혹시 이 명령어를 실행했을 때 오류가 발생한다면, git add, commit이 되지 않은 상태에서 push를

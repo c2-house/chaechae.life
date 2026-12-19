@@ -4,7 +4,7 @@ description: "Herdr의 공간·탭·분할 터미널을 Windows에서 직접 사
 author: mingke
 date: 2026/10/31
 tags: [AI, Tools]
-thumbnail: /herdr-agent-workspace/cover-ui.png
+thumbnail: /herdr-agent-workspace/cover-ui.webp
 ---
 
 ### 목차
@@ -61,7 +61,7 @@ hc --version
 
 첫 안내 화면을 닫으면 왼쪽에 Spaces, 위쪽에 탭과 `+`가 보입니다. 탭 막대의 `+` 메뉴에는 일반 **Terminal**, 설치된 에이전트, **New space** 등이 있습니다. 처음에는 AI 로그인을 추가하지 않고 Terminal로 시작해도 됩니다.
 
-<Image src="/herdr-agent-workspace/01-new-menu.png" alt="Herdr의 Terminal, 에이전트 목록, New space와 worktree 항목이 표시된 새 작업 메뉴" caption="일반 터미널부터 시작할 수 있습니다. 이 시험 환경에서는 Claude Code와 Codex가 not installed로 표시됐습니다." />
+<Image src="/herdr-agent-workspace/01-new-menu.webp" alt="Herdr의 Terminal, 에이전트 목록, New space와 worktree 항목이 표시된 새 작업 메뉴" caption="일반 터미널부터 시작할 수 있습니다. 이 시험 환경에서는 Claude Code와 Codex가 not installed로 표시됐습니다." />
 
 1. `+` 메뉴에서 **New space**를 선택해 실습용 공간을 만듭니다. Windows의 기본 셸이 PowerShell인지 확인합니다.
 2. 새 터미널에서 아래 폴더 준비 명령을 실행합니다. 기존 프로젝트 대신 새 실습 폴더를 사용합니다.
@@ -94,7 +94,7 @@ python -m http.server 8765 --bind 127.0.0.1
 
 서버가 있는 칸에서 **Ctrl+Shift+O**를 누르면 오른쪽으로 터미널을 나눌 수 있습니다. 단축키가 헷갈리면 **Ctrl+Shift+P**로 명령 팔레트를 열어 **Split right**를 찾습니다. 아래쪽으로 나누는 항목은 **Split down**입니다.
 
-<Image src="/herdr-agent-workspace/02-palette.png" alt="Herdr 명령 팔레트의 New tab, Rename tab, Split right와 Split down 항목" caption="명령 팔레트에서 화면 분할과 탭 이름 변경을 찾을 수 있습니다. 단축키도 항목 오른쪽에 표시됩니다." />
+<Image src="/herdr-agent-workspace/02-palette.webp" alt="Herdr 명령 팔레트의 New tab, Rename tab, Split right와 Split down 항목" caption="명령 팔레트에서 화면 분할과 탭 이름 변경을 찾을 수 있습니다. 단축키도 항목 오른쪽에 표시됩니다." />
 
 새로 생긴 **오른쪽** PowerShell에서 실행합니다. 작업 폴더를 명시해 두면 다른 위치에서 열린 경우에도 혼동을 줄일 수 있습니다.
 
@@ -106,7 +106,7 @@ Get-Content .\index.html
 
 응답 코드 **200**과 작성한 HTML이 나오는지 확인합니다. 브라우저 주소창에 `http://127.0.0.1:8765/`를 입력하면 **My first Herdr workspace**라는 제목도 볼 수 있습니다. 왼쪽 서버 로그에는 페이지 요청이 남습니다.
 
-<Image src="/herdr-agent-workspace/00.png" alt="Herdr의 두 분할 터미널에서 왼쪽 HTTP 서버와 오른쪽 200 응답 및 HTML 내용을 확인한 화면" caption="왼쪽에서 서버를 실행하고 오른쪽에서 HTTP 200 응답을 확인했습니다." />
+<Image src="/herdr-agent-workspace/00.webp" alt="Herdr의 두 분할 터미널에서 왼쪽 HTTP 서버와 오른쪽 200 응답 및 HTML 내용을 확인한 화면" caption="왼쪽에서 서버를 실행하고 오른쪽에서 HTTP 200 응답을 확인했습니다." />
 
 연결 오류가 나면 왼쪽 서버가 여전히 실행 중인지, 양쪽 포트가 모두 `8765`인지 확인하세요. 주소가 이미 사용 중이라는 오류가 나오면 기존 프로세스를 무작정 종료하지 말고, 서버 명령과 요청 주소의 포트를 함께 다른 값으로 바꿉니다. 페이지 대신 파일 목록이 보이면 서버를 시작한 폴더에 `index.html`이 있는지 확인합니다.
 
@@ -163,7 +163,7 @@ Herdr 자체의 화면을 바꾸고 싶다면 공식 가이드가 안내하는 �
 
 [공식 보안 문서](https://github.com/herdrdev/herdr-app/blob/main/docs/security.md)에 따르면 배포판의 사용 정보 수집은 기본으로 켜져 있습니다. **Settings → Privacy → Share anonymous usage data**에서 상태를 확인하고 끌 수 있으며, **What we send → Show**에서 보고 내용을 확인할 수 있습니다.
 
-<Image src="/herdr-agent-workspace/03-privacy.png" alt="Herdr Settings의 Privacy에서 Share anonymous usage data와 What we send 항목을 확인한 화면" caption="실습 환경에서는 DO_NOT_TRACK으로 사용 정보 수집을 껐습니다." />
+<Image src="/herdr-agent-workspace/03-privacy.webp" alt="Herdr Settings의 Privacy에서 Share anonymous usage data와 What we send 항목을 확인한 화면" caption="실습 환경에서는 DO_NOT_TRACK으로 사용 정보 수집을 껐습니다." />
 
 공식 설명상 보고 대상은 버전·OS·알려진 에이전트 이름과 사용 횟수 등이며, 터미널 내용·프롬프트·파일 내용·폴더 경로는 포함하지 않습니다. 다만 이 설정을 꺼도 업데이트 확인이나 mod의 네트워크 요청, 에이전트 자체의 모델 서버 전송까지 차단되지는 않습니다.
 

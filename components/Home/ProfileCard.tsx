@@ -19,7 +19,7 @@ const ProfileCard = ({ name, role, descriptions, cardBg, iconBg, iconColor }: Pr
     <div className={clsx('mx-auto rounded-xl px-5 py-6 lg:p-8', cardBg || 'bg-gray-100')}>
       <div className="mb-5 flex flex-col items-center border-b border-gray-200 pb-5">
         <Image
-          src={`/images/avatar/${slugify(name)}-1.png`}
+          src={`/images/avatar/${slugify(name)}-1.webp`}
           alt={`${name}의 프로필`}
           width={100}
           height={100}

@@ -4,7 +4,7 @@ description: "Docker Compose의 env_file과 --env-file은 역할이 다릅니다
 author: mingke
 date: 2026/10/04
 tags: [Docker, Tools]
-thumbnail: /docker-compose-env-file/00.png
+thumbnail: /docker-compose-env-file/00.webp
 ---
 
 ### 목차
@@ -35,7 +35,7 @@ The "DEMO_COLOR" variable is not set. Defaulting to a blank string.
 
 일반적인 프로젝트 루트에 `compose.yaml`과 `.env`를 함께 두고 실행하면 `.env`도 치환 값의 기본 입력으로 사용할 수 있습니다. 다만 `.env`에 값을 적는 것만으로 그 값이 컨테이너의 환경변수가 되는 것은 아닙니다. 컨테이너에 전달할 `environment`나 `env_file` 등의 설정이 별도로 필요합니다.
 
-<Image src="/docker-compose-env-file/00.png" alt="Docker Compose의 변수 치환 입력과 컨테이너 환경변수 입력을 나누어 보여주는 도식" caption="공식 문서와 설정 테스트를 바탕으로 직접 만든 도식입니다. 실제 Docker 화면은 아닙니다." />
+<Image src="/docker-compose-env-file/00.webp" alt="Docker Compose의 변수 치환 입력과 컨테이너 환경변수 입력을 나누어 보여주는 도식" caption="공식 문서와 설정 테스트를 바탕으로 직접 만든 도식입니다. 실제 Docker 화면은 아닙니다." />
 
 ## 빈 값으로 덮어쓰는 최소 예제
 

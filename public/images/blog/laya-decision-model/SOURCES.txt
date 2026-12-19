@@ -1,9 +1,9 @@
 Laya documentation screenshots — captured 2026-10-07 (Asia/Seoul).
 
-00.png: Crop of a real browser screenshot of https://nandhakishorm.github.io/laya/
-01-questions.png: Real browser screenshot of https://nandhakishorm.github.io/laya/questions-and-answers/
-02-model-card.png: Real browser screenshot of https://huggingface.co/convaiinnovations/laya
-03-benchmarks.png: Real browser screenshot of https://nandhakishorm.github.io/laya/benchmarks/
+00.webp: Crop of a real browser screenshot of https://nandhakishorm.github.io/laya/
+01-questions.webp: Real browser screenshot of https://nandhakishorm.github.io/laya/questions-and-answers/
+02-model-card.webp: Real browser screenshot of https://huggingface.co/convaiinnovations/laya
+03-benchmarks.webp: Real browser screenshot of https://nandhakishorm.github.io/laya/benchmarks/
 
 Documentation and example code: Laya contributors / Convai Innovations.
 Upstream repository: https://github.com/NandhaKishorM/laya

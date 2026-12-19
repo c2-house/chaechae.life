@@ -30,7 +30,7 @@ const PostListItem = ({ post }: { post: BlogPost }) => {
         className="h-[80px] w-[80px] flex-shrink-0 overflow-hidden rounded-lg sm:h-[100px] sm:w-[100px] md:h-[160px] md:w-[160px]"
       >
         <Image
-          src={post.image || '/og-image.jpg'}
+          src={post.image || '/og-image.webp'}
           alt={post.title}
           width={200}
           height={200}

@@ -1,7 +1,7 @@
 ---
 title: FastAPI Swagger 접근 제한하기
 description: 최근에 Swagger 관련 이야기를 하다가 Swagger에 접근하는 방법에 대한 이야기가 나왔습니다. 프로젝트를 하면서 API를 만들었는데 Swagger에 같은 팀원만 접근할 수 있도록 만들 필요가 있었습니다.
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 tags: [FastAPI, Swagger]
 author: mingke
 date: 2024/08/14
@@ -84,7 +84,7 @@ async def get_open_api_endpoint(
   ```
 - `include_in_schema` 속성도 중요합니다. app에 endpoint를 추가했기 때문에 `include_in_schema` 를 `False` 로 주지 않으면 Swagger에 위 3개가 API로 등장합니다. 그래서 `False` 로 설정합니다.
 - `http://127.0.0.1:8000/docs` 로 접근하면 아래와 같이 나옵니다.
-  <Image src="/fastapi-private-swagger/01.png" alt="FastAPI private Swagger 접속 화면" />
+  <Image src="/fastapi-private-swagger/01.webp" alt="FastAPI private Swagger 접속 화면" />
 
 ## 마무리
 

@@ -27,6 +27,17 @@ const nextConfig = {
       },
     ];
   },
+  // Keep previously shared image URLs working after the original files are removed.
+  async rewrites() {
+    return [
+      {
+        source: '/images/:section(blog|projects)/:folder/:name.:ext(png|jpg|jpeg|gif|svg)',
+        destination: '/images/:section/:folder/:name.webp',
+      },
+      { source: '/images/avatar/:name.png', destination: '/images/avatar/:name.webp' },
+      { source: '/og-image.jpg', destination: '/og-image.webp' },
+    ];
+  },
   images: {
     unoptimized: true,
   },

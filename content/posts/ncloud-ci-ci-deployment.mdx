@@ -3,7 +3,7 @@ author: mingke
 date: 2025/11/12
 description: 최근 교육하고 있는 곳에서 네이버클라우드를 사용하고 있어서 네이버클라우드에 FastAPI 서버를 배포하는 연습을 진행했습니다. 사용한 서비스는 네이버클라우드의 VPC, Server(VPC), Container Registry, Object Storage 입니다.
 tags: [NaverCloud, GithubActions]
-thumbnail: /thumbnails/navercloud-logo.png
+thumbnail: /thumbnails/navercloud-logo.webp
 title: 네이버클라우드와 Github Actions을 이용한 간단한 서버 CI/CD 배포하기
 ---
 
@@ -95,14 +95,14 @@ jobs:
   <Image
     alt="Container Registry의 Public Endpoint"
     caption="Container Registry의 Public Endpoint"
-    src="/ncloud-ci-ci-deployment/01.png"
+    src="/ncloud-ci-ci-deployment/01.webp"
   />
 - `secrets.NCP_ACCESS_KEY` : Access Key를 발급받으면 나오는 **Access Key Id** 입니다.
 - `secrets.NCP_SECRET_KEY` : Access Key를 발급받으면 나오는 **Secret Key** 입니다.
   <Image
     alt="네이버클라우드 Access Key"
     caption="네이버클라우드 Access Key"
-    src="/ncloud-ci-ci-deployment/02.png"
+    src="/ncloud-ci-ci-deployment/02.webp"
   />
 - `secrets.NCP_SERVER_HOST` : `Server(VPC)`의 공인 IP입니다.
 - `secrets.NCP_SERVER_USER` : 일반적으로 root 입니다.
@@ -110,7 +110,7 @@ jobs:
   <Image
     alt="관리자 비밀번호 확인 방법"
     caption="관리자 비밀번호 확인 방법"
-    src="/ncloud-ci-ci-deployment/03.png"
+    src="/ncloud-ci-ci-deployment/03.webp"
   />
 
 이제 step별로 자세하게 알아보겠습니다.

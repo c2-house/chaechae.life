@@ -4,7 +4,7 @@ description: 'OpenGame Studio를 로컬에서 실행하고, 코딩 에이전트�
 author: mingke
 date: 2026/12/04
 tags: [AI, Tools, MCP]
-thumbnail: /opengame-browser-game-test/00.png
+thumbnail: /opengame-browser-game-test/00.webp
 ---
 
 ### 목차
@@ -69,7 +69,7 @@ npm start
 curl -s http://localhost:4173/motion-api/tracking
 ```
 
-<Image src="/opengame-browser-game-test/01-studio.png" alt="OpenGame Game Studio 첫 화면에 장르 버튼, 게임 설명 입력창, Configure Local Agent 버튼과 템플릿 목록이 보이는 모습" caption="Studio의 템플릿 목록은 로그인 없이 볼 수 있습니다. 에이전트 실행은 Configure Local Agent에서 따로 연결합니다." />
+<Image src="/opengame-browser-game-test/01-studio.webp" alt="OpenGame Game Studio 첫 화면에 장르 버튼, 게임 설명 입력창, Configure Local Agent 버튼과 템플릿 목록이 보이는 모습" caption="Studio의 템플릿 목록은 로그인 없이 볼 수 있습니다. 에이전트 실행은 Configure Local Agent에서 따로 연결합니다." />
 
 처음 열면 제작사 유료 구독(OpenDesign Go) 할인 팝업이 먼저 뜹니다. 닫으면 위와 같은 화면이 나오고, 이번 실행에서는 템플릿 탭에 `All 317`이 표시됐습니다. README가 소개하는 25개는 대표작이고, 나머지 템플릿은 처음 플레이하거나 리믹스할 때 에셋을 내려받습니다. 둘러보고 플레이하는 데에는 에이전트 연결이 필요 없습니다.
 
@@ -127,7 +127,7 @@ targetScore: 60,             // win threshold; idle must never reach it
 
 `openmotion_game_playtest`는 OpenGame이 띄운 헤드리스 Chrome에서 게임을 열고, 지정한 키 입력을 넣은 뒤 스크린샷을 남깁니다. 이번에는 1초 기다린 뒤 왼쪽 화살표를 1초가 안 되게 누르는 입력을 넣었습니다.
 
-<Image src="/opengame-browser-game-test/02-playtest.png" alt="playtest 스크린샷 두 장. 왼쪽은 Score 0/45와 58s, 오른쪽은 Score 0/40과 28s가 표시된 세로형 게임 화면" caption="왼쪽은 시작 코드, 오른쪽은 30초·40점으로 바꾼 뒤의 playtest 화면입니다. 상단 표시가 바뀐 값을 따라갑니다." />
+<Image src="/opengame-browser-game-test/02-playtest.webp" alt="playtest 스크린샷 두 장. 왼쪽은 Score 0/45와 58s, 오른쪽은 Score 0/40과 28s가 표시된 세로형 게임 화면" caption="왼쪽은 시작 코드, 오른쪽은 30초·40점으로 바꾼 뒤의 playtest 화면입니다. 상단 표시가 바뀐 값을 따라갑니다." />
 
 두 번 모두 7개 검사 항목을 통과했습니다. 플레이어 수, 게임 진행 상태, 입력 후 실제 이동, 390×844 모바일 화면에서 가로 넘침 없음, 에셋 로드 실패 없음, 빈 화면 아님, 입력에 따른 화면 변화입니다. 콘솔 오류는 0건, 프레임은 초당 61 정도였습니다. 마지막으로 `openmotion_game_capture_cover`를 실행하니 게임 화면만 잘라 `assets/cover.png`에 표지를 저장했습니다.
 

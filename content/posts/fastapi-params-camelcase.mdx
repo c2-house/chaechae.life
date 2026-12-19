@@ -2,7 +2,7 @@
 title: FastAPI - API 파라미터 camelCase로 변경하기 (feat. Pydantic Field)
 description: API 명세에서 CamelCase를 사용하고 백엔드 코드베이스에서는 snake_case를 유지하는 방법을 알아보도록 하겠습니다.
 tags: [FastAPI, Pydantic]
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 author: mingke
 date: 2024/05/27
 ---
@@ -47,7 +47,7 @@ Body에 `name`, `reason` 같은 경우는 문제가 없지만 `phone_number`같�
 이럴 때 `Field` 에 `alias="phoneNumber"` 를 사용해주면 프론트엔드에서 `phoneNumber`로 요청을 보낼 수 있게 됩니다. 하지만 여전히 코드베이스에서는 `print(data.phone_number)` 이렇게 사용됩니다.
 
 <Image
-  src="/fastapi-params-camelcase/01.png"
+  src="/fastapi-params-camelcase/01.webp"
   alt="FastAPI API Body camelCase Swagger"
   fullWidth={false}
 />

@@ -4,7 +4,7 @@ description: 'ffmpeg-skill을 Linux 터미널에 설치하고, 100초짜리 가�
 author: mingke
 date: 2026/12/05
 tags: [AI, Tools, MCP]
-thumbnail: /ffmpeg-skill-lecture-reels/00.png
+thumbnail: /ffmpeg-skill-lecture-reels/00.webp
 ---
 
 ### 목차
@@ -46,7 +46,7 @@ ffmpeg-skill은 크게 네 부분으로 나뉩니다.
 npx -y ffmpeg-skill@4.40.6 setup --no-ffmpeg
 ```
 
-<Image src="/ffmpeg-skill-lecture-reels/01-setup.png" alt="npx ffmpeg-skill setup 실행 결과. Claude Code 스킬 폴더에 설치되고 94개 기능 사용 가능, 필수 누락 0개, 선택 누락 2개가 표시된 터미널" caption="setup 출력 일부입니다. 필수 기능은 모두 있고, 빠진 두 개는 음성 인식 엔진입니다." />
+<Image src="/ffmpeg-skill-lecture-reels/01-setup.webp" alt="npx ffmpeg-skill setup 실행 결과. Claude Code 스킬 폴더에 설치되고 94개 기능 사용 가능, 필수 누락 0개, 선택 누락 2개가 표시된 터미널" caption="setup 출력 일부입니다. 필수 기능은 모두 있고, 빠진 두 개는 음성 인식 엔진입니다." />
 
 5초 정도 걸렸습니다. 에이전트 폴더를 하나도 못 찾으면 Claude Code 위치(`~/.claude/skills/ffmpeg-skill`)에 설치한다고 README에 나와 있는데, 실제로도 그렇게 설치됐습니다. Codex에 넣으려면 `npx ffmpeg-skill --codex`(`~/.agents/skills/ffmpeg-skill`), 세 에이전트 모두면 `--all`을 쓰면 됩니다.
 
@@ -127,7 +127,7 @@ python3 $S/render.py --template reels lecture_tight.mp4 --cues cues.txt --fit bl
 
 `--dry-run`은 계획만 보여줍니다. 여기서 이미 `세로 맞추기 → 자막 → 소리 크기 → 내보내기` 순서와 함께 원본 소리 크기가 -34.0 LUFS라는 측정값이 나왔습니다. 실제 실행은 1분 12초 정도 걸렸고, 끝에 `check: OK for reels`가 찍혔습니다.
 
-<Image src="/ffmpeg-skill-lecture-reels/02-compare.png" alt="같은 2초 지점의 원본 가로 영상과 결과 세로 영상을 나란히 놓은 비교 이미지. 오른쪽에는 슬라이드 아래에 노란색과 흰색 한국어 자막이 보인다" caption="look.py --compare로 뽑은 2초 지점 비교입니다. 왼쪽이 원본, 오른쪽이 릴스용 결과입니다." />
+<Image src="/ffmpeg-skill-lecture-reels/02-compare.webp" alt="같은 2초 지점의 원본 가로 영상과 결과 세로 영상을 나란히 놓은 비교 이미지. 오른쪽에는 슬라이드 아래에 노란색과 흰색 한국어 자막이 보인다" caption="look.py --compare로 뽑은 2초 지점 비교입니다. 왼쪽이 원본, 오른쪽이 릴스용 결과입니다." />
 
 위 이미지는 결과를 눈으로 확인하라고 들어 있는 `look.py`로 만든 것입니다. 한국어 글꼴(Noto Sans CJK)은 자동으로 골라졌고, 자막은 단어가 하나씩 노랗게 바뀌는 방식(`--animate pop --karaoke`)이 템플릿 기본값이었습니다. 자막이 화면 가운데보다 살짝 왼쪽에 놓였는데, 릴스 템플릿의 안전 영역 설정(오른쪽 17%)을 피한 위치로 보입니다. 오른쪽에는 좋아요·댓글 버튼이 올라오니까요.
 
@@ -144,7 +144,7 @@ python3 $S/render.py --template reels lecture_tight.mp4 --cues cues.txt --fit bl
 python3 $S/check.py lecture_tight_reels.mp4 --platform reels
 ```
 
-<Image src="/ffmpeg-skill-lecture-reels/03-check.png" alt="check.py 결과 표. 길이, 비율, 해상도, 코덱, 소리 크기 등 12개 항목이 PASS, subtitles 항목 하나가 WARN으로 표시된 터미널" caption="13개 항목 중 실패는 0개, 경고는 자막 트랙 1개였습니다." />
+<Image src="/ffmpeg-skill-lecture-reels/03-check.webp" alt="check.py 결과 표. 길이, 비율, 해상도, 코덱, 소리 크기 등 12개 항목이 PASS, subtitles 항목 하나가 WARN으로 표시된 터미널" caption="13개 항목 중 실패는 0개, 경고는 자막 트랙 1개였습니다." />
 
 81.17초, 9:16, 1080×1920, H.264, -14.0 LUFS로 릴스 기준을 모두 통과했습니다. -34 LUFS였던 소리가 -14 LUFS로 맞춰졌습니다. 경고 하나는 `영상 안에 켜고 끌 수 있는 자막 트랙이 없다`는 내용입니다. 이번 자막은 화면에 새겨 넣은 것이라 생긴 경고이고, `render`가 같은 내용을 `lecture_tight_reels.srt` 파일로도 따로 남겨 줘서 업로드할 때 자막 파일로 쓸 수 있습니다.
 

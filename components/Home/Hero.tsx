@@ -36,7 +36,7 @@ const Hero = () => {
         <span className={`${styles.confetti} ${styles.pinkConfetti}`} aria-hidden="true" />
         <span className={`${styles.confetti} ${styles.tealConfetti}`} aria-hidden="true" />
         <Image
-          src="/images/avatar/eko-1.png"
+          src="/images/avatar/eko-1.webp"
           alt=""
           width={512}
           height={512}
@@ -45,7 +45,7 @@ const Hero = () => {
           priority
         />
         <Image
-          src="/images/avatar/mingke-1.png"
+          src="/images/avatar/mingke-1.webp"
           alt=""
           width={512}
           height={512}

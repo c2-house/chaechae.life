@@ -4,7 +4,7 @@ description: OpenAI Structured Outputs가 보장하는 스키마 준수와 데�
 author: mingke
 date: 2026/09/17
 tags: [AI, Programming, Tools]
-thumbnail: /structured-outputs-validation/00.png
+thumbnail: /structured-outputs-validation/00.webp
 ---
 
 ### 목차
@@ -26,7 +26,7 @@ JSON mode에서는 파싱 가능한 JSON을 얻더라도 애플리케이션이 �
 Structured Outputs는 개발자가 지정한 JSON Schema를 기준으로 필요한 필드, 타입, `enum`에 넣은 허용 값 등을 제한합니다. 여기서 스키마는 “응답은 이런 모양이어야 한다”는 계약이라고 생각하면 됩니다. 지원되는 스키마와 모델을 사용하고 정상적으로 응답이 완료된 경우의 계약이며, 거절이나 미완료 응답은 별도로 처리해야 합니다.
 
 <Image
-  src="/structured-outputs-validation/00.png"
+  src="/structured-outputs-validation/00.webp"
   alt="JSON 문법, 스키마, 원본과 업무 규칙을 서로 다른 검증 단계로 구분한 구조도"
   caption="공식 문서와 이번 로컬 실험을 바탕으로 직접 그린 개념도입니다. 거절·미완료 응답은 정상 데이터 처리 전에 별도로 분기합니다."
 />
