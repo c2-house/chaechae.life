@@ -1,0 +1,174 @@
+---
+title: 'TabRetake 사용법, 웹 앱 UI가 바뀔 때마다 데모 GIF와 세로 영상을 JSON으로 다시 찍기'
+description: 'Playwright와 FFmpeg 기반으로 웹 앱 데모 GIF와 9:16 세로 영상을 JSON 스토리로 자동 재촬영하는 TabRetake 0.7.1을 Linux 환경에서 설치하고 UI 변경 리테이크까지 검증했습니다.'
+author: mingke
+date: 2026/12/19
+tags: [AI, Tools]
+thumbnail: /tabretake-demo-video/00.png
+---
+
+### 목차
+
+## UI를 고칠 때마다 데모 영상을 다시 찍는 번거로움
+
+웹 앱이나 사이드 프로젝트를 만들다 보면 README용 GIF나 소개용 9:16 세로 영상을 찍어 두고도, 버튼 위치나 테마를 한 번 바꾸면 영상이 금방 낡아 버립니다. 화면 녹화 도구를 다시 켜고 창 크기를 맞춘 뒤 커서를 천천히 움직여 자르기까지 반복하다 보면 결국 데모 갱신을 미루게 되더라구요.
+
+`TabRetake`(`gnawbit/tabretake`)는 이런 반복 녹화를 JSON 스토리 파일 하나로 풀어내는 MIT 라이선스 오픈소스 CLI입니다. Playwright로 브라우저 조작 단계를 재생해 녹화하고, FFmpeg로 자동 줌과 캡션이 들어간 16:9·9:16 MP4와 README용 최적화 GIF를 함께 뽑아 줍니다. Claude Code·Codex·Cursor용 공식 에이전트 스킬(`SKILL.md`)도 함께 제공해 코딩 에이전트에게 데모 재촬영을 맡기는 흐름까지 지원합니다.
+
+이 글에서는 2026년 12월 19일 기준 `@gnawbit/tabretake@0.7.1`을 Linux 터미널(Node.js `v24.24.0`, Google Chrome `157.0.8103.78`, FFmpeg `7.1.6`)에 직접 설치해 기본 데모, UI 변경 전후 리테이크(`v1` → `v2`), 브라우저 재실행 없는 테마 재렌더링까지 확인한 결과를 정리했습니다.
+
+## TabRetake 명령어 구성
+
+TabRetake는 녹화·재생·재렌더링을 네 가지 핵심 명령으로 나눕니다.
+
+| 명령어 | 역할 | 실제 확인 여부 |
+| --- | --- | --- |
+| `tabretake demo` | 내장 샘플 웹 앱을 띄워 16:9·9:16 영상과 GIF 생성 | Linux에서 직접 실행 |
+| `tabretake capture` | 실제 브라우저를 띄워 클릭·입력을 기록해 `demo.json` 저장 | 공식 문서 기준 안내 |
+| `tabretake run` | 저장된 JSON 스토리를 Playwright로 재생해 영상·GIF·리뷰 시트 생성 | `v1`·`v2` 리테이크 직접 실행 |
+| `tabretake render` | 이미 찍힌 `record.json`과 `recording.webm`으로 테마·줌만 다시 렌더링 | `midnight` 프리셋 직접 실행 |
+
+`capture`로 처음 한 번 단계를 따거나 JSON을 직접 작성해 두면, 이후 UI가 바뀌었을 때는 `run`만 다시 돌리면 됩니다. 배경 테마나 줌 배율만 바꾸고 싶다면 브라우저를 다시 띄울 필요 없이 `render`로 몇 초 만에 다시 뽑을 수 있습니다.
+
+## 설치와 내장 데모 확인
+
+공식 문서 기준 요구 환경은 Node.js 22 또는 24와 Chrome(또는 Edge)입니다. 이번 검증에서는 작업 폴더에 로컬 설치로 버전 `0.7.1`을 받아 확인했고, 전역으로 쓰려면 공식 안내대로 `--global`을 붙이면 됩니다.
+
+```bash
+# 공식 전역 설치 명령
+npm install --global --include=optional @gnawbit/tabretake@0.7.1
+
+# 이번 실습에서 실행한 기본 데모 명령 (로컬 설치 경로 기준)
+tabretake demo --preset daylight --browser chrome
+```
+
+설치 과정에서 눈에 띈 점이 하나 있었습니다. npm 11 환경에서는 `@ffmpeg-installer/linux-x64`와 `@ffprobe-installer/linux-x64`의 `postinstall` 스크립트(`chmod u+x`)에 대해 `allowScripts` 경고가 출력됐습니다. 이번 Linux 환경에는 시스템 FFmpeg `7.1.6`이 이미 설치돼 있어 `tabretake demo` 실행 자체는 문제없이 통과했지만, 시스템 FFmpeg가 없는 환경이라면 스크립트 허용이나 별도 FFmpeg 설치가 필요할 수 있습니다.
+
+`tabretake demo --preset daylight --browser chrome` 실행은 총 `27.2초` 걸렸고, `demo/` 폴더에 다음 결과물이 한 번에 생겼습니다.
+
+- `demo-16x9.mp4` (`762KB`), `demo.gif` (`2.2MB`), `poster.png` (`429KB`)
+- `demo-9x16.mp4` (`549KB`), `demo-9x16.gif` (`1.2MB`), `poster-9x16.png` (`294KB`)
+- `recording.webm` (`1.1MB`), `record.json` (`2.3KB`)
+
+<Ads />
+
+## UI 변경 후 같은 JSON으로 리테이크 실습
+
+TabRetake의 핵심 가치는 화면 레이아웃이 바뀌어도 같은 스토리 JSON으로 데모를 다시 찍을 수 있다는 점입니다. 이를 확인하기 위해 로컬 HTTP 서버(`http://127.0.0.1:4190`)에 간단한 작업 보드 앱을 두 버전으로 띄워 비교했습니다.
+
+- **UI v1**: 밝은 배경의 2열 보드, 상단 왼쪽에 `Add task` 버튼, 인라인 입력 폼
+- **UI v2**: 어두운 배경의 사이드바 + 3열 보드, 상단 오른쪽 끝으로 이동한 `Add task` 버튼, 우측 하단 모달 입력 폼
+
+두 버전에 공통으로 사용한 `story.json`은 좌표가 아니라 버튼 텍스트(`text`)와 입력 필드 선택자(`selector`)만 적었습니다.
+
+```json
+{
+  "url": "http://127.0.0.1:4190",
+  "displayUrl": "taskflow.local",
+  "viewport": { "width": 1440, "height": 810 },
+  "brand": { "preset": "daylight" },
+  "steps": [
+    { "action": "wait", "ms": 400 },
+    { "action": "click", "text": "Add task", "pause": 500, "zoom": false, "caption": "Open the new task form" },
+    { "action": "wait", "ms": 500 },
+    { "action": "type", "selector": "input[name=task-title]", "value": "Record v2 demo GIF", "pause": 350, "caption": "Type a task title" },
+    { "action": "wait", "ms": 500 },
+    { "action": "click", "text": "Save task", "pause": 500, "caption": "Save to the To Do column" },
+    { "action": "wait", "ms": 600 },
+    { "action": "click", "text": "Move to Doing", "pause": 700, "zoom": false, "caption": "Move the card to Doing" },
+    { "action": "wait", "ms": 900 }
+  ]
+}
+```
+
+먼저 `v1` 서버를 띄워 `--readme --vertical` 옵션으로 실행한 뒤, 서버만 `v2`로 바꿔 **완전히 같은 `story.json`**으로 두 번째 실행을 돌렸습니다.
+
+```bash
+# v1 UI 촬영
+tabretake run --config story.json --readme --vertical --preset daylight --browser chrome --out take-1
+
+# v2 UI로 교체한 뒤 같은 JSON으로 리테이크
+tabretake run --config story.json --readme --vertical --preset daylight --browser chrome --out take-2
+```
+
+두 실행 모두 오류 없이 끝났고, `record.json`에 기록된 클릭·입력 좌표를 비교해 보니 버튼과 폼이 화면 반대편으로 옮겨졌는데도 Playwright가 새 위치를 정확히 찾아 카메라 줌까지 맞춰 줬습니다.
+
+| 단계 | v1 기록 좌표 (x, y) | v2 기록 좌표 (x, y) | 변화 |
+| --- | --- | --- | --- |
+| `Add task` 클릭 | `(403, 54)` | `(1353, 47)` | 오른쪽으로 `950px` 이동 |
+| `input[name=task-title]` 입력 | `(255, 134)` | `(1182, 671)` | 상단 인라인 → 우측 하단 모달 |
+| `Save task` 클릭 | `(501, 134)` | `(1182, 722)` | 모달 하단 버튼 자동 추적 |
+| `Move to Doing` 클릭 | `(434, 178)` | `(536, 222)` | 사이드바 추가에 맞춰 보정 |
+
+<Image
+  src="/tabretake-demo-video/01-retake-v1-review.png"
+  alt="TabRetake --readme 옵션으로 생성한 UI v1 6컷 리뷰 시트"
+  caption="v1 실행에서 자동 생성된 review.png 6컷 리뷰 시트 (22.3초, README GIF 698KB)"
+/>
+
+<Image
+  src="/tabretake-demo-video/02-retake-v2-review.png"
+  alt="같은 story.json으로 어두운 3열 레이아웃 UI v2를 다시 촬영한 6컷 리뷰 시트"
+  caption="같은 story.json으로 v2를 리테이크한 review.png (22.5초, README GIF 754KB)"
+/>
+
+<Ads />
+
+### readme 최적화와 세로 영상 출력
+
+`--readme` 옵션을 붙이면 기본 `demo` 실행(2.2MB)과 달리 GitHub README에 바로 올릴 수 있도록 `2MB` 이하를 목표로 해상도(`960px`), 프레임(`15fps`), 색상 수(`128 colors`)를 자동 조정합니다. 실제로 `take-1`은 `713,758 B`(`698KB`), `take-2`는 `771,250 B`(`754KB`)로 출력됐고, `report.json`과 `embed.md`, 그리고 6컷 리뷰 시트(`review.png`, `review-9x16.png`)가 함께 만들어졌습니다.
+
+`--vertical`을 함께 켜면 16:9 결과물과 별도로 9:16 세로 MP4(`264KB`)와 GIF(`590KB`)도 한 번에 나옵니다. 영상을 일일이 편집하는 흐름은 기존에 정리한 [ffmpeg-skill 사용법, 강의 영상을 릴스용 세로 영상으로 바꾸기](/blog/ffmpeg-skill-lecture-reels)와 비슷하지만, TabRetake는 웹 앱 녹화부터 자동 줌·세로 프레이밍까지 한 명령으로 묶어 둔 점이 다릅니다.
+
+<Image
+  src="/tabretake-demo-video/03-vertical-9x16-review.png"
+  alt="TabRetake --vertical 옵션으로 생성한 9:16 세로 데모 6컷 리뷰 시트"
+  caption="--vertical 실행으로 함께 만들어진 review-9x16.png (상단 제품 라벨과 입력 모달 자동 줌 포함)"
+/>
+
+실습 중 `report.json`에서 `MISSING_RESULT_FOCUS` 경고가 뜬 점도 흥미로웠습니다. 마지막 단계가 끝난 뒤 결과 화면을 확대해 보여 주는 `focus` 단계가 없으면 TabRetake가 리뷰 시트와 함께 경고를 띄워 게시 전에 확인하도록 알려 줍니다.
+
+### 브라우저 없이 테마만 다시 렌더링하기
+
+녹화 영상(`recording.webm`)과 이벤트 기록(`record.json`)이 이미 남아 있으므로, 배경 프리셋만 `daylight`에서 `midnight`으로 바꾸고 싶을 때는 `render`만 돌리면 됩니다.
+
+```bash
+tabretake render --config take-2/record.json --preset midnight --readme --out take-2-midnight
+```
+
+실제 소요 시간은 `10.5초`로 브라우저를 다시 띄운 `run`(`22.5초`)의 절반 이하로 줄었고, `take-2-midnight/demo.gif`(`778KB`)와 새 `review.png`가 바로 갱신됐습니다.
+
+## 코딩 에이전트 스킬 연결과 활용
+
+TabRetake는 CLI 단독으로도 쓸 수 있지만, 공식 저장소에 `SKILL.md`가 들어 있어 Claude Code·Codex·Cursor 같은 코딩 에이전트에 스킬로 붙일 수 있습니다. 이번 Linux 환경에는 Claude Code와 Codex 로그인이 되어 있지 않아 아래 설치와 프롬프트 단계는 공식 README와 `SKILL.md` 기준으로 정리합니다.
+
+```bash
+# 프로젝트 루트에서 공식 에이전트 스킬 설치 (공식 문서 기준)
+npx skills@1.9.0 add "https://github.com/gnawbit/tabretake.git#v0.7.1" --skill tabretake
+```
+
+스킬을 붙여 두면 에이전트에게 다음처럼 요청해 `story.json` 작성부터 README GIF·세로 영상 생성까지 맡길 수 있습니다. 브라우저를 명령줄로 제어하는 [OpenCLI 사용법, 코딩 에이전트가 웹사이트를 명령어로 읽고 조작하게 하기](/blog/opencli-agent-browser)나 여러 에이전트 작업을 한 화면에서 다루는 [Herdr 사용법, AI 코딩 작업을 한 화면에서 관리하기](/blog/herdr-agent-workspace)와 함께 쓰면 배포 직전 데모 갱신을 작업 흐름에 넣기 좋습니다.
+
+```text
+TabRetake로 http://localhost:3000 에서 새 작업을 만들고 Doing으로 옮기는 과정을 녹화해 줘.
+README용 GIF와 9:16 세로 영상을 뽑고, 다음 UI 개편 때 다시 돌릴 수 있게 story.json으로 저장해 줘.
+```
+
+<Ads />
+
+## 장점과 주의할 점
+
+직접 돌려 보고 느낀 장점과 한계를 정리하면 다음과 같습니다.
+
+- **장점**: 버튼 위치나 레이아웃이 크게 바뀌어도 텍스트·선택자 기반 JSON만 유지되면 `22초` 안팎으로 16:9·9:16 영상과 2MB 이하 README GIF를 다시 뽑을 수 있습니다. `--readme` 리뷰 시트와 `render` 재렌더링 덕분에 수정 사이클이 짧습니다.
+- **주의할 점**: 버튼 문구나 `input[name=...]` 선택자 자체가 바뀌면 `story.json`도 함께 고쳐야 합니다. 또한 `capture`나 `run` 실행 시 로그인된 실제 계정의 화면을 찍으면 이메일·토큰 같은 개인정보가 GIF에 그대로 남을 수 있으므로, 공식 안내대로 임시 데모 데이터와 빈 작업 디렉터리에서 실행하는 편이 안전합니다.
+- **비용과 권한**: MIT 오픈소스 무료 도구이며 로컬 Chrome·Playwright·FFmpeg만 사용하므로 별도 계정이나 유료 API 비용이 들지 않습니다.
+
+웹 앱 UI를 자주 고치면서 README GIF나 짧은 제품 시연 영상을 최신 상태로 유지하고 싶다면, `tabretake demo`로 결과물 품질을 먼저 확인한 뒤 핵심 기능 한두 개만 `story.json`으로 저장해 두는 것만으로도 반복 녹화 시간을 크게 줄일 수 있습니다.
+
+## 참고자료
+
+- [TabRetake 공식 저장소 (GitHub)](https://github.com/gnawbit/tabretake)
+- [TabRetake 공식 가이드 (docs/guide.md)](https://github.com/gnawbit/tabretake/blob/main/docs/guide.md)
+- [TabRetake Show HN (2026-12-14)](https://news.ycombinator.com/item?id=50890206)
+- [npm @gnawbit/tabretake](https://www.npmjs.com/package/@gnawbit/tabretake)
