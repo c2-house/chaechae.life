@@ -4,7 +4,7 @@ description: '1편에서 만든 Next.js MDX 블로그를 GitHub에 올리고 Clo
 author: mingke
 date: 2026/12/20
 tags: [AI, VibeCoding]
-thumbnail: /ai-agent-blog-automation-2-github-cloudflare/00.png
+thumbnail: /ai-agent-blog-automation-2-github-cloudflare/00.webp
 ---
 
 ### 목차
@@ -48,9 +48,15 @@ GitHub는 만든 블로그를 인터넷에 보관하는 곳입니다. 이미 계
 
 [github.com/signup](https://github.com/signup)에서 가입합니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/01-github-home.png" alt="GitHub 홈 화면 오른쪽 위의 Sign up 버튼" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/01-github-home.webp"
+  alt="GitHub 홈 화면 오른쪽 위의 Sign up 버튼"
+/>
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/02-github-signup.png" alt="GitHub 가입 화면. Continue with Google 버튼과 이메일, 비밀번호, 사용자 이름 입력칸이 보임" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/02-github-signup.webp"
+  alt="GitHub 가입 화면. Continue with Google 버튼과 이메일, 비밀번호, 사용자 이름 입력칸이 보임"
+/>
 
 Google 계정으로 가입하면 가장 편합니다. 나머지는 화면의 안내대로 진행하면 됩니다.
 
@@ -62,9 +68,15 @@ Cloudflare는 블로그를 인터넷에 공개해 주는 곳입니다. 이미 �
 
 [dash.cloudflare.com/sign-up](https://dash.cloudflare.com/sign-up)에서 가입합니다. 홈 화면에서는 `Start building for free` 버튼으로 들어갑니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/03-cloudflare-home.png" alt="Cloudflare 홈 화면 가운데의 Start building for free 버튼" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/03-cloudflare-home.webp"
+  alt="Cloudflare 홈 화면 가운데의 Start building for free 버튼"
+/>
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/04-cloudflare-signup.png" alt="Cloudflare 가입 화면. 이메일과 비밀번호 입력칸, Sign up 버튼이 보임" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/04-cloudflare-signup.webp"
+  alt="Cloudflare 가입 화면. 이메일과 비밀번호 입력칸, Sign up 버튼이 보임"
+/>
 
 이메일과 비밀번호를 입력하고 화면의 안내대로 진행하면 됩니다.
 
@@ -82,7 +94,10 @@ Cloudflare는 블로그를 인터넷에 공개해 주는 곳입니다. 이미 �
 
 중간에 브라우저로 GitHub 로그인을 요청하면 1단계에서 만든 계정으로 로그인합니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/05-github-push-prompt.png" alt="GitHub에 private 저장소를 만들어 push 해 달라고 요청하자 Codex가 Git 상태와 GitHub 계정을 확인하겠다고 답한 화면" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/05-github-push-prompt.webp"
+  alt="GitHub에 private 저장소를 만들어 push 해 달라고 요청하자 Codex가 Git 상태와 GitHub 계정을 확인하겠다고 답한 화면"
+/>
 
 <Ads />
 
@@ -96,7 +111,10 @@ Cloudflare는 블로그를 인터넷에 공개해 주는 곳입니다. 이미 �
 
 이번에도 브라우저로 Cloudflare 로그인을 요청하면 2단계에서 만든 계정으로 로그인합니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/06-cloudflare-deploy-prompt.png" alt="wrangler로 Cloudflare에 배포하고 GitHub에 push할 때마다 자동 배포되도록 요청하자 Codex가 배포 구성을 확인하겠다고 답한 화면" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/06-cloudflare-deploy-prompt.webp"
+  alt="wrangler로 Cloudflare에 배포하고 GitHub에 push할 때마다 자동 배포되도록 요청하자 Codex가 배포 구성을 확인하겠다고 답한 화면"
+/>
 
 바로 배포하지 않고 추가 행동을 요구하면 시키는 대로 하고 배포 요청을 다시 시도하면 됩니다. 아마 Cloudflare에서 GitHub에 접근할 수 있도록 허용해달라는 요구가 있을 것입니다.
 
@@ -108,13 +126,19 @@ Cloudflare는 블로그를 인터넷에 공개해 주는 곳입니다. 이미 �
 
 배포가 끝나니 아래와 같이 답변이 왔습니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/07-deploy-result.png" alt="Wrangler 배포와 GitHub main 자동 배포를 모두 확인했고 블로그가 별도 Worker에서 운영 중이라는 Codex의 답변" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/07-deploy-result.webp"
+  alt="Wrangler 배포와 GitHub main 자동 배포를 모두 확인했고 블로그가 별도 Worker에서 운영 중이라는 Codex의 답변"
+/>
 
 Codex가 알려 준 주소를 브라우저에서 열어 봅니다.
 
 1편에서 내 컴퓨터로 확인했던 블로그와 테스트 글이 인터넷 주소에서도 똑같이 열리면 성공입니다.
 
-<img src="/images/blog/ai-agent-blog-automation-2-github-cloudflare/08-deployed-blog.png" alt="workers.dev 주소로 열린 블로그 홈 화면. 작업 로그 제목과 최근 글 목록의 MDX 미리보기 테스트가 보임" loading="lazy" style={{maxWidth:"100%",height:"auto",margin:"0 auto"}} />
+<Image
+  src="/ai-agent-blog-automation-2-github-cloudflare/08-deployed-blog.webp"
+  alt="workers.dev 주소로 열린 블로그 홈 화면. 작업 로그 제목과 최근 글 목록의 MDX 미리보기 테스트가 보임"
+/>
 
 <Ads />
 

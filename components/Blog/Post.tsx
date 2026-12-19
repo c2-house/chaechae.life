@@ -10,7 +10,7 @@ const Post = async ({ post }: { post: Post }) => {
   const Body = await loadPostBody(post.source);
 
   return (
-    <article className="prose prose-slate mx-auto py-6 lg:prose-lg prose-figcaption:text-sm md:py-10">
+    <article className="prose prose-slate mx-auto py-6 [overflow-wrap:anywhere] lg:prose-lg prose-figcaption:text-sm md:py-10">
       <header>
         <h1>{post.title}</h1>
         <time

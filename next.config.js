@@ -28,13 +28,7 @@ const nextConfig = {
     ];
   },
   images: {
-    minimumCacheTTL: 2678400, // 31 days
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'fvssostzwuuesmetxwtw.supabase.co',
-      },
-    ],
+    unoptimized: true,
   },
   webpack(config) {
     config.module.rules.push({

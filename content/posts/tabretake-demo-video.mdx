@@ -4,7 +4,7 @@ description: 'Playwright와 FFmpeg 기반으로 웹 앱 데모 GIF와 9:16 세�
 author: mingke
 date: 2026/12/19
 tags: [AI, Tools]
-thumbnail: /tabretake-demo-video/00.png
+thumbnail: /tabretake-demo-video/00.webp
 ---
 
 ### 목차
@@ -101,13 +101,13 @@ tabretake run --config story.json --readme --vertical --preset daylight --browse
 | `Move to Doing` 클릭 | `(434, 178)` | `(536, 222)` | 사이드바 추가에 맞춰 보정 |
 
 <Image
-  src="/tabretake-demo-video/01-retake-v1-review.png"
+  src="/tabretake-demo-video/01-retake-v1-review.webp"
   alt="TabRetake --readme 옵션으로 생성한 UI v1 6컷 리뷰 시트"
   caption="v1 실행에서 자동 생성된 review.png 6컷 리뷰 시트 (22.3초, README GIF 698KB)"
 />
 
 <Image
-  src="/tabretake-demo-video/02-retake-v2-review.png"
+  src="/tabretake-demo-video/02-retake-v2-review.webp"
   alt="같은 story.json으로 어두운 3열 레이아웃 UI v2를 다시 촬영한 6컷 리뷰 시트"
   caption="같은 story.json으로 v2를 리테이크한 review.png (22.5초, README GIF 754KB)"
 />
@@ -121,7 +121,7 @@ tabretake run --config story.json --readme --vertical --preset daylight --browse
 `--vertical`을 함께 켜면 16:9 결과물과 별도로 9:16 세로 MP4(`264KB`)와 GIF(`590KB`)도 한 번에 나옵니다. 영상을 일일이 편집하는 흐름은 기존에 정리한 [ffmpeg-skill 사용법, 강의 영상을 릴스용 세로 영상으로 바꾸기](/blog/ffmpeg-skill-lecture-reels)와 비슷하지만, TabRetake는 웹 앱 녹화부터 자동 줌·세로 프레이밍까지 한 명령으로 묶어 둔 점이 다릅니다.
 
 <Image
-  src="/tabretake-demo-video/03-vertical-9x16-review.png"
+  src="/tabretake-demo-video/03-vertical-9x16-review.webp"
   alt="TabRetake --vertical 옵션으로 생성한 9:16 세로 데모 6컷 리뷰 시트"
   caption="--vertical 실행으로 함께 만들어진 review-9x16.png (상단 제품 라벨과 입력 모달 자동 줌 포함)"
 />
