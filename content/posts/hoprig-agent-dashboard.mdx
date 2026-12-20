@@ -4,7 +4,7 @@ description: '노트북과 리눅스 서버에 흩어진 Claude Code와 OpenCode
 author: mingke
 date: 2026/12/20
 tags: [AI, Tools, Nodejs]
-thumbnail: /hoprig-agent-dashboard/00.png
+thumbnail: /hoprig-agent-dashboard/00.webp
 ---
 
 ### 목차
@@ -22,7 +22,7 @@ thumbnail: /hoprig-agent-dashboard/00.png
 터미널 분할에 초점을 맞춘 [Herdr 로컬 멀티 에이전트 워크스페이스](/blog/herdr-agent-workspace)와 달리, Hoprig는 여러 컴퓨터와 여러 AI 계정을 브라우저 대시보드 하나에 올리는 쪽에 무게를 둡니다. 공식 문서 기준으로 핵심 기능은 크게 네 가지로 나뉩니다.
 
 <Image
-  src="/hoprig-agent-dashboard/03-architecture-flow.png"
+  src="/hoprig-agent-dashboard/03-architecture-flow.webp"
   alt="Hoprig의 멀티 머신, 멀티 프로바이더, 웹 대시보드 연결 구조 다이어그램"
   caption="Hoprig v0.4.38 공식 문서 기준 멀티 머신 및 프로바이더 전환 아키텍처"
 />
@@ -81,7 +81,7 @@ node bin/hoprig.mjs serve --host 127.0.0.1 --port 14321 --password-file ./dashbo
 서버가 뜬 상태에서 루트 URL(`http://127.0.0.1:14321/`)에 `curl`로 요청을 보내면 인증 전에는 `HTTP 302`로 로그인 화면으로 리다이렉트됩니다. 비밀번호를 직접 입력하는 대신 `hoprig link --url http://127.0.0.1:14321`을 실행하면 15분 유효한 일회용 로그인 링크와 터미널 QR 코드를 발급해 줍니다. 이 링크로 브라우저에 접속해 실제 대시보드 화면을 확인했습니다.
 
 <Image
-  src="/hoprig-agent-dashboard/01-dashboard-home.png"
+  src="/hoprig-agent-dashboard/01-dashboard-home.webp"
   alt="Linux 로컬에서 실행한 Hoprig v0.4.38 웹 대시보드 Home 화면"
   caption="Debian Linux(Node.js v24.24.0)에서 hoprig serve를 띄우고 일회용 링크로 로그인한 Home 화면"
 />
@@ -91,7 +91,7 @@ node bin/hoprig.mjs serve --host 127.0.0.1 --port 14321 --password-file ./dashbo
 `Settings` 화면도 함께 열어 봤습니다.
 
 <Image
-  src="/hoprig-agent-dashboard/02-settings-sessions.png"
+  src="/hoprig-agent-dashboard/02-settings-sessions.webp"
   alt="Hoprig v0.4.38 웹 대시보드의 Settings 및 New sessions 설정 화면"
   caption="Settings에서 새 세션 권한 모드, Lead model, Public link, Hands-off, Automations를 제어하는 화면"
 />
