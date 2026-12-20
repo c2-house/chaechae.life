@@ -4,7 +4,7 @@ description: "패딩과 마진, 그리드와 카드, 모달과 토스트의 차�
 author: mingke
 date: 2026/09/22
 tags: [AI, Prompt Engineering, Tools]
-thumbnail: /vibe-coding-ui-design-terms/00.png
+thumbnail: /vibe-coding-ui-design-terms/00.webp
 ---
 
 ### 목차
@@ -21,7 +21,7 @@ AI에게 화면을 만들어달라고 할 때 “깔끔하게”, “요즘 서�
 
 먼저 화면에 무엇이 어디에 있는지부터 정합니다. 색이나 그림자보다 이 단계가 먼저입니다. 목록을 빠르게 훑어야 하는 서비스와 제품을 소개하는 랜딩 페이지는 필요한 구성이 다르기 때문입니다.
 
-<Image src="/vibe-coding-ui-design-terms/00.png" alt="북마크 서비스 예시 화면에 내비게이션, 사이드바, 시각적 위계, 핵심 CTA, 3열 그리드와 카드 위치를 표시한 그림" />
+<Image src="/vibe-coding-ui-design-terms/00.webp" alt="북마크 서비스 예시 화면에 내비게이션, 사이드바, 시각적 위계, 핵심 CTA, 3열 그리드와 카드 위치를 표시한 그림" />
 
 각 용어가 가리키는 위치를 보여주려고 직접 만든 북마크 서비스 예시입니다.
 
@@ -42,7 +42,7 @@ AI에게 화면을 만들어달라고 할 때 “깔끔하게”, “요즘 서�
 
 **패딩**(Padding)은 요소의 테두리 안쪽 여백이고, **마진**(Margin)은 테두리 바깥 여백입니다. **갭**(Gap)은 그리드나 플렉스 배치에서 항목 사이에 두는 간격입니다. [MDN의 박스 모델 설명](https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Styling_basics/Box_model)을 보면 내용, 패딩, 테두리, 마진이 서로 다른 영역임을 확인할 수 있습니다.
 
-<Image src="/vibe-coding-ui-design-terms/01-spacing.png" alt="카드 테두리 안쪽의 padding, 바깥쪽의 margin, 그리드 카드 사이의 gap을 구분한 도식" />
+<Image src="/vibe-coding-ui-design-terms/01-spacing.webp" alt="카드 테두리 안쪽의 padding, 바깥쪽의 margin, 그리드 카드 사이의 gap을 구분한 도식" />
 
 글이 카드 테두리에 붙어 있으면 패딩을, 카드끼리 붙어 있으면 갭을 먼저 확인합니다. 이미지의 색 영역은 위치 설명용이며, 실제 픽셀 값의 비율을 나타낸 것은 아닙니다.
 
@@ -77,7 +77,7 @@ AI에게 화면을 만들어달라고 할 때 “깔끔하게”, “요즘 서�
 - **글래스모피즘**(Glassmorphism): 반투명한 면과 배경 흐림 등을 이용해 유리 너머로 뒤쪽 레이어가 보이는 듯한 깊이를 표현합니다. [NN/g의 가이드](https://www.nngroup.com/articles/glassmorphism/)에서도 배경 변화에 따른 글자 대비를 주의점으로 다룹니다.
 - **뉴모피즘**(Neumorphism): 배경과 비슷한 색의 면에 밝고 어두운 그림자를 더해 표면이 솟거나 눌린 듯 표현하는 스타일입니다. [IxDF의 설명](https://ixdf.org/literature/topics/neumorphism)처럼 낮은 대비 때문에 요소를 구분하기 어려울 수 있습니다.
 
-<Image src="/vibe-coding-ui-design-terms/02-styles.png" alt="동일한 북마크 카드에 플랫, 반투명 유리 효과, 부드러운 양쪽 그림자를 적용한 스타일 비교" />
+<Image src="/vibe-coding-ui-design-terms/02-styles.webp" alt="동일한 북마크 카드에 플랫, 반투명 유리 효과, 부드러운 양쪽 그림자를 적용한 스타일 비교" />
 
 같은 제목·설명·버튼을 유지하고 HTML/CSS로 표면 표현만 바꾼 예시입니다.
 
@@ -97,7 +97,7 @@ AI에게 화면을 만들어달라고 할 때 “깔끔하게”, “요즘 서�
 
 **모달**(Modal)은 현재 작업 위에 열려 사용자가 그 안의 작업에 집중하도록 하고, 뒤쪽 화면과의 상호작용을 제한하는 방식입니다. 삭제 확인이나 짧은 입력에 쓸 수 있습니다. 작은 창처럼 보인다고 모두 모달인 것은 아닙니다. 뒤쪽 화면을 계속 조작할 수 있는 창은 비모달일 수 있습니다.
 
-<Image src="/vibe-coding-ui-design-terms/03-carbon-modal.png" alt="Carbon 공식 모달 구조도. 1 헤더, 2 본문, 3 버튼 영역, 4 닫기 버튼, 5 배경 오버레이가 표시돼 있다" />
+<Image src="/vibe-coding-ui-design-terms/03-carbon-modal.webp" alt="Carbon 공식 모달 구조도. 1 헤더, 2 본문, 3 버튼 영역, 4 닫기 버튼, 5 배경 오버레이가 표시돼 있다" />
 
 출처: [Carbon Design System의 Modal anatomy](https://carbondesignsystem.com/components/modal/usage/). 공식 저장소의 이미지를 수정 없이 사용했습니다. [Apache 2.0 라이선스 및 출처 정보](/images/blog/vibe-coding-ui-design-terms/CARBON-LICENSE.txt), 2026년 9월 22일 확인.
 

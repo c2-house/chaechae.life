@@ -3,7 +3,7 @@ title: Django Model 기초 공부하기 - 오름캠프
 description: 오름캠프에서 Django 수업이 시작되었습니다. 오늘 있었던 수업 내용 중에 Django Model과 관련하여 내용을 정리하는 포스트를 작성해보려고 합니다.
 tags: [Django, 오름캠프]
 author: mingke
-thumbnail: /thumbnails/django-logo.png
+thumbnail: /thumbnails/django-logo.webp
 date: 2024/08/07
 ---
 
@@ -87,7 +87,7 @@ class Post(models.Model):
   - `Post`에 category가 `ForeignKey` 로 연결이 되어있는데 `Category` 에서 `Post` 를 참조하는 것이 역참조입니다.
   - `related_name`이 없으면 다음과 같이 역참조 합니다. 더미 데이터는 미리 만들었다고 가정합니다.
     <Image
-      src="/django-orm-dev-tips/04.png"
+      src="/django-orm-dev-tips/04.webp"
       alt="model 역참조"
       caption="model 역참조"
       fullWidth={false}

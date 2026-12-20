@@ -4,7 +4,7 @@ description: "uv pip install로 설치한 패키지가 uv sync 뒤에 사라진�
 author: mingke
 date: 2026/10/10
 tags: [Python, Tools]
-thumbnail: /uv-sync-removes-packages/00.png
+thumbnail: /uv-sync-removes-packages/00.webp
 ---
 
 ### 목차
@@ -28,7 +28,7 @@ uv 프로젝트에서는 다음 세 가지를 구분하면 이해하기 편합�
 `uv pip install`은 지정한 환경에 패키지를 설치하지만, 프로젝트의 `pyproject.toml`과 `uv.lock`에 의존성을 등록하지 않습니다.
 
 <Image
-  src="/uv-sync-removes-packages/00.png"
+  src="/uv-sync-removes-packages/00.webp"
   alt="pyproject.toml과 uv.lock의 선언을 기준으로 uv sync가 .venv를 맞추고, uv pip install은 환경에만 패키지를 추가하는 관계"
   caption="uv sync는 프로젝트 선언에 맞춰 .venv를 정리하고, uv pip install은 환경에만 설치합니다."
 />

@@ -33,7 +33,7 @@ const Pagination = ({ currentPage, totalPages }: Props) => {
       >
         <ChevronLeftIcon className="h-6 w-6 fill-current" />
         <Image
-          src="/images/avatar/eko-1.png"
+          src="/images/avatar/eko-1.webp"
           alt="left"
           width={30}
           height={30}
@@ -53,7 +53,7 @@ const Pagination = ({ currentPage, totalPages }: Props) => {
         )}
       >
         <Image
-          src="/images/avatar/mingke-1.png"
+          src="/images/avatar/mingke-1.webp"
           alt="right"
           width={30}
           height={30}

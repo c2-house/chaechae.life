@@ -4,7 +4,7 @@ description: Claude API의 5분·1시간 프롬프트 캐시는 읽기 단가보
 author: mingke
 date: 2026/09/19
 tags: [AI, Tools, Prompt Engineering]
-thumbnail: /claude-prompt-caching-ttl/00.png
+thumbnail: /claude-prompt-caching-ttl/00.webp
 ---
 
 ### 목차
@@ -24,7 +24,7 @@ thumbnail: /claude-prompt-caching-ttl/00.png
 예를 들어 같은 제품 설명서로 여러 질문에 답하는 서비스를 생각해보겠습니다. 도구 정의와 시스템 지침, 제품 설명서는 유지하고 사용자의 질문만 바꿉니다. 이때 캐시 경계인 **breakpoint**를 고정된 설명서의 끝에 두면, 반복되는 자료와 매번 바뀌는 질문을 나눌 수 있습니다.[1]
 
 <Image
-  src="/claude-prompt-caching-ttl/00.png"
+  src="/claude-prompt-caching-ttl/00.webp"
   alt="고정된 도구 정의·시스템 지침·참고 문서 끝에 캐시 경계를 두고, 매번 바뀌는 질문을 뒤로 분리한 구조"
   caption="공식 문서를 바탕으로 직접 만든 개념도입니다. 이 글의 계산도 고정 prefix 하나와 그 뒤의 비캐시 입력을 가정합니다."
 />

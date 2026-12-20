@@ -3,7 +3,7 @@ title: Python ThreadPoolExecutor - concurrent.futures 파이썬 비동기
 description: 오늘은 Python에서 어떠한 작업들을 동시에 처리할 수 있는 방법들 중에 하나인 ThreadPoolExecutor에 대해서 알아보도록 하겠습니다. 멀티스레딩을 쉽게 구현할 수 있게 해주며, 주로 I/O 바운드 작업에서 성능을 개선하기 위해서 사용됩니다. I/O 바운드 작업은 프로그램의 실행 속도가 입출력 작업에 의해서 결정되는 작업입니다. 디스크에 접근하거나, 네트워크 통신을 하는 경우를 말합니다. 이 정도 개념만 알고 코드 넘어가겠습니다.
 tags: [Python]
 author: mingke
-thumbnail: /thumbnails/python-logo.png
+thumbnail: /thumbnails/python-logo.webp
 date: 2024/03/13
 ---
 
@@ -77,7 +77,7 @@ ThreadPoolExecutor를 사용한 것이 성능이 훨씬 잘 나오는 것을 확
 파이썬에서 비동기처리를 할 수 있는 `ThreadPoolExecutor` 에 대해서 알아봤습니다. Firebase-sdk를 이용해서 푸시 기능을 개발하다가 **firebase-admin** 라이브러리에서 푸시메세지를 전송할 때 `ThreadPoolExecutor` 를 사용하는 것을 보고 블로그 주제로 한 번 다뤄야겠다고 생각했었습니다.
 
 <Image
-  src="/python-threadpoolexecutor/01.png"
+  src="/python-threadpoolexecutor/01.webp"
   alt="python threadpoolexecutor code in firebase-admin"
   caption="firebase-admin messaging 코드 중"
 />

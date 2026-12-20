@@ -2,7 +2,7 @@
 title: Vercel Image Optimization 횟수 초과 시 해결 방법
 description: 코드에 Image 컴포넌트를 사용하는 것은 자유지만, Vercel의 Image Optimization 기능은 사용량에 따라 요금이 부과됩니다. 무료 버전의 기본 제공량은 월 5,000회입니다. 그런데 말입니다, 이 5천회가 생각보다 금방 소진됩니다.
 tags: [Nextjs, Vercel]
-thumbnail: /thumbnails/vercel-logo.png
+thumbnail: /thumbnails/vercel-logo.webp
 author: EKO
 date: 2025/07/07
 ---
@@ -20,7 +20,7 @@ Next.js에서 이미지를 렌더링할 때 HTML `<img>` 태그 대신 `<Image>`
 ## Vercel 이미지 최적화 사용량 확인 방법
 
 <Image
-  src="/vercel-image-optimization-limits/01.png"
+  src="/vercel-image-optimization-limits/01.webp"
   alt="Vercel Image Optimization 사용량 조회"
   caption="벌써 5,000회 중 4,300회 이상 사용했네요"
 />
@@ -28,7 +28,7 @@ Next.js에서 이미지를 렌더링할 때 HTML `<img>` 태그 대신 `<Image>`
 Vercel에 로그인하면 메인 화면 좌측에 Usage라는 섹션이 있습니다. 여기서 **Image Optimization - Transformations**를 클릭하여 자세한 사용량을 확인할 수 있습니다. 혹은 상단 내비게이션바에서 **Usage** 탭에 들어간 후 **Image Transformations**를 찾으셔도 됩니다. 그러면 일별 사용량이 그래프로 나오는데, **Projects** 탭을 누르면 아래 이미지처럼 프로젝트별 사용량이 나옵니다. 여기서 사용량이 많은 프로젝트를 중심으로 이미지 최적화 횟수를 줄여주면 과금당하지 않고 사용이 가능합니다.
 
 <Image
-  src="/vercel-image-optimization-limits/02.png"
+  src="/vercel-image-optimization-limits/02.webp"
   alt="Vercel Image Transformation 프로젝트별 사용량"
 />
 

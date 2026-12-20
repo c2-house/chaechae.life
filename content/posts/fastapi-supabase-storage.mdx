@@ -2,7 +2,7 @@
 title: FastAPI - Supabase Storage 사용해보기
 description: 지난번 포스팅에서 FastAPI와 Supabase DB를 사용해보았습니다. 이번 포스팅에서는 Supabase에서 제공하는 Storage 서비스를 사용해보겠습니다. AWS S3와 동일하지만 1GB까지 무료로 사용할 수 있습니다.  Supabase에서 제공하는 Python SDK를 사용하면 아주 쉽게 사용할 수 있습니다.
 tags: [FastAPI, Supabase]
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 author: mingke
 date: 2024/05/13
 ---
@@ -70,7 +70,7 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
 
 콘솔 좌측 navbar에서 Storage를 찾아 이동하고 `New bucket` 을 클릭하여 생성합니다. 예제에서는 이미지 저장 용도로 Public으로 생성했습니다.
 
-<Image src="/fastapi-supabase-storage/01.png" alt="Supabase Storage 생성" />
+<Image src="/fastapi-supabase-storage/01.webp" alt="Supabase Storage 생성" />
 
 버킷 생성 후 좌측 `CONFIGURATION` 에서 `Policy` 를 선택해줍니다.
 
@@ -80,19 +80,19 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
   - 이것 때문에 key를 secret으로 사용함
 - 모든 유저 `read` 가능
 
-<Image src="/fastapi-supabase-storage/02.png" alt="Supabase Storage 정책" />
+<Image src="/fastapi-supabase-storage/02.webp" alt="Supabase Storage 정책" />
 
 추가하는 방법은 아주 쉽습니다. `New policy` 클릭하면 아래와 같은 화면이 등장하는데 `Get started quickly` 선택하면 Supabase에서 많이 사용하는 정책들을 템플릿으로 만들어 놓았는데 그것을 그대로 사용하면 됩니다.
 
-<Image src="/fastapi-supabase-storage/03.png" alt="Supabase Storage 생성" />
+<Image src="/fastapi-supabase-storage/03.webp" alt="Supabase Storage 생성" />
 
 원하는 정책 선택하고 `Use this template` 버튼 클릭해서 계속 넘어가면 됩니다. 변경할 것 없이 다음 화면 넘어가도 초록 버튼 누르면 됩니다.
 
-<Image src="/fastapi-supabase-storage/04.png" alt="Supabase Storage 정책 템플릿" />
+<Image src="/fastapi-supabase-storage/04.webp" alt="Supabase Storage 정책 템플릿" />
 
 Storage 세팅완료하고 API 테스트해보면 Storage에 저장된 이미지를 확인해 볼 수 있습니다.
 
-<Image src="/fastapi-supabase-storage/05.png" alt="Supabase Storage 업로드 이미지" />
+<Image src="/fastapi-supabase-storage/05.webp" alt="Supabase Storage 업로드 이미지" />
 
 ## 마무리
 

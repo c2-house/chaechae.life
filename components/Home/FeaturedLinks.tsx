@@ -65,8 +65,8 @@ const FeaturedLinks = () => (
         </div>
       </div>
       <div className={styles.gameRobots} aria-hidden="true">
-        <Image src="/images/avatar/eko-1.png" alt="" width={200} height={200} />
-        <Image src="/images/avatar/mingke-1.png" alt="" width={200} height={200} />
+        <Image src="/images/avatar/eko-1.webp" alt="" width={200} height={200} />
+        <Image src="/images/avatar/mingke-1.webp" alt="" width={200} height={200} />
       </div>
     </article>
     <article className={`${styles.featureCard} ${styles.projectCard}`}>
@@ -97,7 +97,7 @@ const FeaturedLinks = () => (
           가까운 충전소 찾기
         </div>
         <Image
-          src="/images/projects/ev-charge/mockup.png"
+          src="/images/projects/ev-charge/mockup.webp"
           alt="지도에서 주변 전기차 충전소와 가까운 충전소 목록을 보여주는 전기차G 화면"
           width={512}
           height={1038}

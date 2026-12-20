@@ -4,7 +4,7 @@ description: Windows에서 GitHub Actions와 웹 페르소나 하나로 공개 �
 author: mingke
 date: 2026/11/30
 tags: [AI, Tools, Github Actions]
-thumbnail: /mobile-agent-testers-windows/00.png
+thumbnail: /mobile-agent-testers-windows/00.webp
 ---
 
 ### 목차
@@ -101,7 +101,7 @@ gh workflow run agent-testers.yml -f android_personas=none -f ios_personas=none 
 
 `tom`의 기기 설정은 iPhone SE, 브라우저 엔진은 WebKit이며 언어는 `en-GB`입니다.
 
-<Image src="/mobile-agent-testers-windows/01-run.png" alt="웹 전용 실행을 위한 네 가지 입력값과 테스트 범위 안내" />
+<Image src="/mobile-agent-testers-windows/01-run.webp" alt="웹 전용 실행을 위한 네 가지 입력값과 테스트 범위 안내" />
 
 **Android와 iOS의 앱 테스트를 함께 시작하지 않으려면 두 항목을 모두 `none`으로 지정하세요.** 위 값을 Windows에서 원본 실행 목록 생성기로 확인한 결과 `web`에 `tom` 한 명만 들어갔습니다. 기본 모델은 `sonnet`입니다.
 
@@ -141,7 +141,7 @@ Git Bash에서 Python 3을 찾으면 `SUMMARY.md`도 만들어집니다. 요약�
 
 보고서의 심각도만 믿고 바로 수정하기보다는 **화면 번호, 조작 순서, 실제 결과와 기대 결과**를 함께 확인합니다. 예를 들어 메뉴 버튼이 가려졌다고 적혀 있다면 해당 스크린샷에서 주소와 화면 상태를 보고, 같은 공개 테스트 사이트를 비슷한 화면 폭으로 열어 메뉴를 다시 눌러봅니다. AI가 화면이나 브라우저 특성을 잘못 해석할 수 있으므로 재현되지 않으면 미확인으로 남깁니다.
 
-<Image src="/mobile-agent-testers-windows/02-report.png" alt="연습 데이터로 만든 SUMMARY.md에서 메뉴 버튼이 헤더에 가려진 문제를 재현하는 예시" />
+<Image src="/mobile-agent-testers-windows/02-report.webp" alt="연습 데이터로 만든 SUMMARY.md에서 메뉴 버튼이 헤더에 가려진 문제를 재현하는 예시" />
 
 웹 결과는 Markdown 보고서와 스크린샷으로 확인합니다. 프로젝트의 화면 지도는 Android 트레이스를 대상으로 합니다. 스크린샷과 페이지 내용은 모델이 읽으므로 공유하기 전 어떤 데이터가 들어 있는지 살펴보세요.
 
@@ -149,11 +149,11 @@ Git Bash에서 Python 3을 찾으면 `SUMMARY.md`도 만들어집니다. 요약�
 
 예제 사이트를 만들고 Windows에서 Playwright의 `iPhone SE` 기기 설정으로 열었습니다. 화면 폭은 CSS 픽셀 기준 320px입니다. 브라우저에서 메뉴 버튼을 눌러 보니 메뉴에 지정한 `max-height: 117px` 때문에 마지막 `예약 문의` 링크가 일부만 보였습니다.
 
-<Image src="/mobile-agent-testers-windows/03-mobile-menu-before.png" alt="수정 전 WebKit 캡처에서 예약 문의 링크가 메뉴 아래쪽에 잘린 화면" caption="수정 전. 메뉴 맨 아래의 예약 문의가 잘립니다." />
+<Image src="/mobile-agent-testers-windows/03-mobile-menu-before.webp" alt="수정 전 WebKit 캡처에서 예약 문의 링크가 메뉴 아래쪽에 잘린 화면" caption="수정 전. 메뉴 맨 아래의 예약 문의가 잘립니다." />
 
 **메뉴가 항목 수만큼 높아지도록 높이 제한을 풀고 같은 화면에서 다시 확인했습니다.** `예약 문의` 링크는 높이가 49px인데 수정 전에는 19px만 보였고, 수정 뒤에는 49px 전부가 보였습니다. 두 화면은 같은 예제 페이지를 Windows의 Playwright WebKit에서 직접 열어 캡처한 것입니다.
 
-<Image src="/mobile-agent-testers-windows/04-mobile-menu-after.png" alt="수정 후 WebKit 캡처에서 예약 문의까지 메뉴 세 항목이 모두 보이는 화면" caption="수정 후. 예약 문의까지 세 항목이 모두 보입니다." />
+<Image src="/mobile-agent-testers-windows/04-mobile-menu-after.webp" alt="수정 후 WebKit 캡처에서 예약 문의까지 메뉴 세 항목이 모두 보이는 화면" caption="수정 후. 예약 문의까지 세 항목이 모두 보입니다." />
 
 ## 수정과 회귀 테스트
 

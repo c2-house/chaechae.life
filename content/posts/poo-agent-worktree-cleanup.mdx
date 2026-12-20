@@ -4,7 +4,7 @@ description: 'poo 0.1.23 CLI를 Linux 터미널에 설치해 에이전트 워크
 author: mingke
 date: 2026/12/09
 tags: [AI, Tools, Git]
-thumbnail: /poo-agent-worktree-cleanup/00.png
+thumbnail: /poo-agent-worktree-cleanup/00.webp
 ---
 
 ### 목차
@@ -68,7 +68,7 @@ poo roots add ~/dev
 poo scan && poo overview
 ```
 
-<Image src="/poo-agent-worktree-cleanup/01-setup.png" alt="poo --version 0.1.23, poo doctor 결과, roots add로 ~/dev를 등록한 결과, 첫 스캔 뒤 overview에서 Worktrees와 Dependencies 영역 크기와 quick, stale, deep 계획 크기를 보여 주는 터미널" caption="Linux에서 실행했는데도 doctor가 macOS의 전체 디스크 접근 권한 안내를 띄웁니다." />
+<Image src="/poo-agent-worktree-cleanup/01-setup.webp" alt="poo --version 0.1.23, poo doctor 결과, roots add로 ~/dev를 등록한 결과, 첫 스캔 뒤 overview에서 Worktrees와 Dependencies 영역 크기와 quick, stale, deep 계획 크기를 보여 주는 터미널" caption="Linux에서 실행했는데도 doctor가 macOS의 전체 디스크 접근 권한 안내를 띄웁니다." />
 
 `doctor`는 규칙 659개가 정상 로드됐고 `~/dev`를 프로젝트 폴더로 찾았다고 알려 줬습니다. 그런데 Linux에서 실행했는데도 **macOS의 `전체 디스크 접근 권한`이 없다는 경고**가 나왔습니다. `overview`에도 이 권한이 없어서 규칙 34개가 꺼져 있다는 안내가 붙습니다. 꺼진 규칙은 브라우저 프로필, Mail, Messages 같은 macOS 앱 폴더라서 Linux에서는 신경 쓰지 않아도 되는 경고였습니다. 아직 macOS 중심으로 만들어진 도구라는 점이 이런 데서 보입니다.
 
@@ -102,7 +102,7 @@ poo clean --plan stale -y
 git worktree list
 ```
 
-<Image src="/poo-agent-worktree-cleanup/02-plan-clean.png" alt="poo worktrees가 feat-login은 merged unused, feat-cart는 changes check first, feat-search는 clean idle로 보여 주고, plan stale이 feat-login 워크트리 전체와 feat-search의 node_modules 두 항목 189MB를 고른 뒤, 실제 정리 후 git worktree list에 feat-cart와 feat-search만 남은 터미널" caption="병합된 워크트리는 통째로, 병합 안 된 워크트리는 node_modules만 정리 대상에 올랐습니다." />
+<Image src="/poo-agent-worktree-cleanup/02-plan-clean.webp" alt="poo worktrees가 feat-login은 merged unused, feat-cart는 changes check first, feat-search는 clean idle로 보여 주고, plan stale이 feat-login 워크트리 전체와 feat-search의 node_modules 두 항목 189MB를 고른 뒤, 실제 정리 후 git worktree list에 feat-cart와 feat-search만 남은 터미널" caption="병합된 워크트리는 통째로, 병합 안 된 워크트리는 node_modules만 정리 대상에 올랐습니다." />
 
 결과가 꽤 납득이 갔습니다.
 
@@ -122,7 +122,7 @@ poo clean b110583cb88e --include-in-use -y
 poo backups
 ```
 
-<Image src="/poo-agent-worktree-cleanup/03-dirty.png" alt="확인 없이 clean을 실행하면 needs confirmation 오류와 종료 코드 5가 나오고, --include-in-use -y로 실행하면 .env 파일을 백업 폴더에 복사하고 커밋 안 한 작업을 stash로 저장한 뒤 정리하며, backups 목록과 워크트리를 다시 만든 뒤 stash apply로 cart.js가 돌아온 모습을 보여 주는 터미널" caption="지우기 전에 .env 복사본과 stash를 남기고, 그 위치를 출력에 적어 줍니다." />
+<Image src="/poo-agent-worktree-cleanup/03-dirty.webp" alt="확인 없이 clean을 실행하면 needs confirmation 오류와 종료 코드 5가 나오고, --include-in-use -y로 실행하면 .env 파일을 백업 폴더에 복사하고 커밋 안 한 작업을 stash로 저장한 뒤 정리하며, backups 목록과 워크트리를 다시 만든 뒤 stash apply로 cart.js가 돌아온 모습을 보여 주는 터미널" caption="지우기 전에 .env 복사본과 stash를 남기고, 그 위치를 출력에 적어 줍니다." />
 
 확인 없이 실행하면 `needs confirmation` 오류와 함께 종료 코드 5로 멈춥니다. 이 항목은 `poo show`에서도 `--include-in-use`가 있어야 지울 수 있다고 표시돼 있어서, 그 옵션과 `-y`를 같이 붙여 다시 실행했습니다. 그러면 지우기 전에 두 가지를 먼저 해 둡니다.
 
@@ -156,7 +156,7 @@ claude mcp add --scope user poo -- /path/to/poo mcp
 
 에이전트가 실제로 받는 응답을 보려고, Claude Code 대신 `poo mcp`를 stdio로 띄워 JSON-RPC로 직접 호출했습니다. 이번에는 10일 전 병합된 `feat-header` 워크트리를 하나 더 만들어 두었습니다.
 
-<Image src="/poo-agent-worktree-cleanup/04-mcp.png" alt="poo mcp의 도구 14개 중 읽기 전용 10개와 변경 가능 4개 목록, clean 도구가 기본은 dry run으로 feat-header를 would-clean으로 표시하고, dry_run false로 호출하면 cleaned가 되며, 병합 안 된 feat-search를 지우려 하면 needs_approval 상태와 위험 목록을 돌려주는 결과" caption="MCP 응답은 원래 더 긴 JSON이고, 읽기 쉽게 주요 필드만 추렸습니다." />
+<Image src="/poo-agent-worktree-cleanup/04-mcp.webp" alt="poo mcp의 도구 14개 중 읽기 전용 10개와 변경 가능 4개 목록, clean 도구가 기본은 dry run으로 feat-header를 would-clean으로 표시하고, dry_run false로 호출하면 cleaned가 되며, 병합 안 된 feat-search를 지우려 하면 needs_approval 상태와 위험 목록을 돌려주는 결과" caption="MCP 응답은 원래 더 긴 JSON이고, 읽기 쉽게 주요 필드만 추렸습니다." />
 
 도구는 14개였고, 그중 10개는 `readOnlyHint`가 붙은 조회용, `clean`, `configure`, `schedules`, `backups` 4개가 변경용이었습니다. 확인한 동작은 세 가지입니다.
 

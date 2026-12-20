@@ -4,7 +4,7 @@ description: 'CodeGraph로 여러 파일에 걸친 함수 호출을 탐색하고
 author: mingke
 date: 2026/11/30
 tags: [Tools, AI, MCP]
-thumbnail: /codegraph-codex-claude-code/00.png
+thumbnail: /codegraph-codex-claude-code/00.webp
 ---
 
 ### 목차
@@ -50,7 +50,7 @@ codegraph status
 
 이번 주문 예제에서는 파일 6개가 색인됐습니다. `status`의 `[OK] Index is up to date`가 나오면 호출 경로를 조회할 수 있습니다.
 
-<Image src="/codegraph-codex-claude-code/01-index.png" alt="CodeGraph 1.6.4의 init과 status 실제 명령 출력: 파일 6개, 노드 19개, 연결 28개" />
+<Image src="/codegraph-codex-claude-code/01-index.webp" alt="CodeGraph 1.6.4의 init과 status 실제 명령 출력: 파일 6개, 노드 19개, 연결 28개" />
 
 <Ads />
 
@@ -64,7 +64,7 @@ codegraph explore checkout shippingFee --max-files 5
 
 실제 출력에는 `checkout → quoteOrder → shippingFee` 경로와 세 파일의 관련 소스가 나왔습니다. `quoteOrder`가 할인 결과를 배송비 함수에 전달한다는 사실도 반환된 코드에서 확인할 수 있습니다.
 
-<Image src="/codegraph-codex-claude-code/02-call-path.png" alt="CodeGraph explore 실제 명령 출력의 checkout, quoteOrder, shippingFee 호출 경로" />
+<Image src="/codegraph-codex-claude-code/02-call-path.webp" alt="CodeGraph explore 실제 명령 출력의 checkout, quoteOrder, shippingFee 호출 경로" />
 
 자신의 저장소라면 `checkout`과 `shippingFee` 대신 시작 함수와 확인할 함수 이름을 넣어 보세요. 예를 들어 로그인 요청이 세션 생성까지 어떻게 이어지는지 궁금하다면 해당 프로젝트의 요청 처리 함수와 세션 생성 함수 이름을 사용하면 됩니다. `codegraph status`에서 색인 상태가 오래됐다고 나오거나 변경이 반영되지 않은 것 같으면 `codegraph sync` 후 다시 확인할 수 있습니다.
 

@@ -4,7 +4,7 @@ description: 'context-mode 2.2.21을 Linux 터미널에 설치하고 MCP 서버�
 author: mingke
 date: 2026/12/18
 tags: [AI, MCP, Tools]
-thumbnail: /context-mode-agent-sandbox/00.png
+thumbnail: /context-mode-agent-sandbox/00.webp
 ---
 
 ### 목차
@@ -67,7 +67,7 @@ npm install context-mode@2.2.21
 `context-mode server --agent claude-code`로 MCP stdio 서버를 띄운 뒤 JSON-RPC로 `tools/list`와 `ctx_doctor`를 호출해 봤습니다. `--agent` 옵션을 빼고 실행하면 `Project source --agent is missing` 안내가 뜨기 때문에 에이전트 ID를 붙여 주는 편이 깔끔합니다.
 
 <Image
-  src="/context-mode-agent-sandbox/01-install-doctor.png"
+  src="/context-mode-agent-sandbox/01-install-doctor.webp"
   alt="context-mode 2.2.21 설치 후 MCP ctx_doctor 진단 결과 화면"
   caption="Debian Linux(Node v24.24.0)에서 context-mode 2.2.21을 설치하고 MCP ctx_doctor를 호출한 결과"
 />
@@ -89,7 +89,7 @@ npm install context-mode@2.2.21
 다음으로 `ctx_batch`에 `commands: ["cat server.log", "cat orders.json"]`, `queries: ["ConnectionTimeoutError", "DeadlockDetected"]`를 넘겨 봤습니다. 이번에는 셸 명령이 `679,360 B`(약 663.4KB)를 그대로 `stdout`으로 쏟아냈는데, `context-mode`가 이 출력을 로컬 SQLite에 색인하고 검색어와 맞는 주변 맥락 `10,826 B`(약 10.6KB)만 돌려줬습니다.
 
 <Image
-  src="/context-mode-agent-sandbox/02-execute-batch.png"
+  src="/context-mode-agent-sandbox/02-execute-batch.webp"
   alt="ctx_execute로 서버 로그와 주문 JSON을 집계하고 ctx_batch로 663.4KB 출력을 10.6KB로 줄인 결과"
   caption="ctx_execute 요약 출력과 ctx_batch의 663.4KB → 10.6KB 절감 실행 화면"
 />
@@ -109,7 +109,7 @@ npm install context-mode@2.2.21
 | `결제웹훅` | 한국어 붙여쓰기 | `15,322 B` | 일치 토큰 없음 → 문서 전체 폴백 반환 |
 
 <Image
-  src="/context-mode-agent-sandbox/03-index-search.png"
+  src="/context-mode-agent-sandbox/03-index-search.webp"
   alt="deploy-guide.md 색인 후 한국어 띄어쓰기 검색과 붙여쓰기 폴백 결과 비교"
   caption="한국어 띄어쓰기 검색은 913B만 반환했지만, 붙여쓰기(결제웹훅)는 토큰이 맞지 않아 문서 전체 15,322B로 폴백됨"
 />
@@ -121,7 +121,7 @@ npm install context-mode@2.2.21
 위 9번의 호출을 마친 뒤 `ctx_stats`를 부르니 세션 전체에서 `680.4 KB`(696,763 B)가 `29.6 KB`(30,339 B)로 줄어 **95.6% 절감**(`650.8 KB` 제외)으로 집계됐습니다. 아까 일부러 테스트한 한국어 붙여쓰기 폴백(`15.3 KB`)을 빼면 실제 절감률은 더 높습니다.
 
 <Image
-  src="/context-mode-agent-sandbox/04-stats-resume.png"
+  src="/context-mode-agent-sandbox/04-stats-resume.webp"
   alt="ctx_stats 절감 리포트 95.6%, ctx_resume 상태 블록, ctx_purge 삭제 결과"
   caption="9회 호출 세션의 ctx_stats 리포트(680.4KB → 29.6KB, 95.6% 절감)와 ctx_resume, ctx_purge 출력"
 />

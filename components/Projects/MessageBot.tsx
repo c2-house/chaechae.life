@@ -43,7 +43,7 @@ const MessageBot = () => {
       }
       showcaseType="video"
       src="/images/projects/messagebot/messagebot.mp4"
-      poster="/images/projects/messagebot/messagebot-poster.jpg"
+      poster="/images/projects/messagebot/messagebot-poster.webp"
       phoneBg="bg-gradient-to-b from-white from-50% to-[#B5E1FF] to-50%"
     />
   );

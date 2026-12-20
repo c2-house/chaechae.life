@@ -4,7 +4,7 @@ description: "marimo가 어떤 Python 노트북인지, 반응형 실행과 앱 �
 author: mingke
 date: 2026/10/23
 tags: [Python, AI, Tools]
-thumbnail: /marimo-vs-jupyter/00.png
+thumbnail: /marimo-vs-jupyter/00.webp
 ---
 
 ### 목차
@@ -21,7 +21,7 @@ Python 노트북은 **코드, 설명, 실행 결과를 한 문서에 담습니�
 
 marimo는 브라우저에서 편집하는 오픈소스 Python 노트북입니다. 내 컴퓨터에서 서버를 띄우고 pandas 같은 데이터 처리·시각화 라이브러리를 함께 쓸 수 있습니다.
 
-<Image src="/marimo-vs-jupyter/01-editor.png" alt="설명 셀과 표본 수 입력, 결과 셀이 함께 있는 marimo 편집기" caption="marimo 0.25.2 편집기의 표본 수 슬라이더 예제." />
+<Image src="/marimo-vs-jupyter/01-editor.webp" alt="설명 셀과 표본 수 입력, 결과 셀이 함께 있는 marimo 편집기" caption="marimo 0.25.2 편집기의 표본 수 슬라이더 예제." />
 
 활용 장면은 다음처럼 생각하면 쉽습니다.
 
@@ -54,7 +54,7 @@ Jupyter의 `.ipynb`는 코드와 출력, 메타데이터를 담는 JSON 문서�
 
 공유 방식에서도 차이가 있습니다. marimo는 같은 노트북을 편집기로 열 때와 앱으로 실행할 때를 구분합니다. 앱에서는 코드를 숨기고 결과와 입력 UI를 중심으로 보여줍니다. 분석용 Python 파일과 이를 조작하는 화면을 따로 구현하지 않아도 된다는 점이 편리합니다.
 
-<Image src="/marimo-vs-jupyter/02-app.png" alt="코드를 숨기고 설명과 표본 수 슬라이더, 결과만 보여주는 marimo 화면" caption="같은 노트북의 코드 숨김 화면. 입력과 결과를 중심으로 보여주는 용도를 확인할 수 있습니다." />
+<Image src="/marimo-vs-jupyter/02-app.webp" alt="코드를 숨기고 설명과 표본 수 슬라이더, 결과만 보여주는 marimo 화면" caption="같은 노트북의 코드 숨김 화면. 입력과 결과를 중심으로 보여주는 용도를 확인할 수 있습니다." />
 
 결과만 전달할 때는 정적 HTML, 방문자가 입력을 바꾸며 Python 계산을 실행해야 할 때는 앱을 고려하세요. 앱을 외부에 열려면 실행 환경과 접근 권한을 마련해야 합니다. 두 방식의 차이는 [marimo 앱·노트북 안내](https://docs.marimo.io/faq/#whats-the-difference-between-a-marimo-notebook-and-a-marimo-app)에서 확인할 수 있습니다.
 
@@ -76,7 +76,7 @@ marimo에서는 **편집기 채팅, 타이핑 중 코드 보완, 외부 에이�
 
 코드 보완은 타이핑하는 도중 다음 코드를 제안하는 기능입니다. 채팅으로 설명을 듣거나 셀 전체를 고치는 기능과는 역할이 다릅니다. marimo는 채팅용 모델, 편집용 모델, 보완용 모델을 구분해서 설정할 수 있습니다.
 
-<Image src="/marimo-vs-jupyter/03-ai-settings.png" alt="marimo AI 설정의 코드 보완 제공자와 Chat Model, Edit Model 항목" caption="marimo 0.25.2의 채팅·편집 모델과 코드 보완 제공자 설정." />
+<Image src="/marimo-vs-jupyter/03-ai-settings.webp" alt="marimo AI 설정의 코드 보완 제공자와 Chat Model, Edit Model 항목" caption="marimo 0.25.2의 채팅·편집 모델과 코드 보완 제공자 설정." />
 
 확인한 화면에서는 오른쪽 위 설정 버튼에서 `User settings`를 열고 `AI`로 들어가면 관련 항목을 볼 수 있었습니다. `AI Providers`는 연결할 제공자, `AI Models`는 모델을 설정하는 탭입니다. 처음에는 **어디에 연결할지와 어떤 작업에 쓸지를 먼저 정하고**, 공식 [제공자 설정 안내](https://docs.marimo.io/guides/configuration/llm_providers/)에 맞춰 필요한 패키지와 인증 조건을 확인하면 됩니다.
 

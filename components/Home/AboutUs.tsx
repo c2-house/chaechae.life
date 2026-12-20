@@ -9,7 +9,7 @@ const profiles = [
   {
     name: 'EKO',
     role: 'Frontend',
-    image: '/images/avatar/eko-1.png',
+    image: '/images/avatar/eko-1.webp',
     className: styles.eko,
     shortDescription: ['예쁜 화면과', '좋은 경험을 만들어요.'],
     descriptions: [
@@ -21,7 +21,7 @@ const profiles = [
   {
     name: 'mingke',
     role: 'Backend',
-    image: '/images/avatar/mingke-1.png',
+    image: '/images/avatar/mingke-1.webp',
     className: styles.mingke,
     shortDescription: ['안정적인 서비스로', '든든한 기반을 만들어요.'],
     descriptions: [

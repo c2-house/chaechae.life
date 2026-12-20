@@ -4,7 +4,7 @@ description: 'Tear 0.4.0을 Linux 터미널에 설치해 정원 2명짜리 수�
 author: mingke
 date: 2026/12/17
 tags: [AI, Tools]
-thumbnail: /tear-race-condition-test/00.png
+thumbnail: /tear-race-condition-test/00.webp
 ---
 
 ### 목차
@@ -62,7 +62,7 @@ cd shop
 npx tear test shop.tear.ts --plant-bug
 ```
 
-<Image src="/tear-race-condition-test/01-doctor-init.png" alt="tear 0.4.0 설치 후 tear doctor가 Linux에서 TypeScript와 Rust 레이어를 찾았다고 표시하고, tear init shop 예제를 --plant-bug로 실행하자 2단계에서 expected 3, observed 4로 실패하며 replay 명령을 출력한 터미널" caption="실제 출력입니다. 합계가 3 이상이 되면 1을 더 더하는 버그를 2단계 만에 찾았습니다." />
+<Image src="/tear-race-condition-test/01-doctor-init.webp" alt="tear 0.4.0 설치 후 tear doctor가 Linux에서 TypeScript와 Rust 레이어를 찾았다고 표시하고, tear init shop 예제를 --plant-bug로 실행하자 2단계에서 expected 3, observed 4로 실패하며 replay 명령을 출력한 터미널" caption="실제 출력입니다. 합계가 3 이상이 되면 1을 더 더하는 버그를 2단계 만에 찾았습니다." />
 
 `--plant-bug`는 테스트 파일에 선언해 둔 버그 버전으로 실행하는 옵션입니다. 카운터에 1과 2를 더했는데 4가 나왔다는 실패와 함께, 마지막 줄에 `replay:` 명령이 나옵니다. 종료 코드는 통과 0, 실패 1, 결론을 못 낸 경우 2, 사용법·환경 오류 3으로 나뉘어 있어서 스크립트나 CI에 넣기도 편합니다.
 
@@ -148,7 +148,7 @@ npx tear test test/enroll.tear.ts --runs 200
 npx tear test test/enroll.tear.ts --runs 200 --seed 2
 ```
 
-<Image src="/tear-race-condition-test/02-enroll-fail.png" alt="tear test가 첫 실행에서 minji의 신청 두 건이 동시에 들어가 둘 다 seat 1로 성공한 enrolled-once 실패를 1단계로 줄여 보여 주고, seed 2 실행에서는 minji와 junho가 동시에 신청해 둘 다 성공했지만 명단에는 junho만 남은 no-lost-enroll 실패를 보여 주는 터미널" caption="실제 출력입니다. 두 실패 모두 한 단계짜리 재현 과정으로 줄었습니다." />
+<Image src="/tear-race-condition-test/02-enroll-fail.webp" alt="tear test가 첫 실행에서 minji의 신청 두 건이 동시에 들어가 둘 다 seat 1로 성공한 enrolled-once 실패를 1단계로 줄여 보여 주고, seed 2 실행에서는 minji와 junho가 동시에 신청해 둘 다 성공했지만 명단에는 junho만 남은 no-lost-enroll 실패를 보여 주는 터미널" caption="실제 출력입니다. 두 실패 모두 한 단계짜리 재현 과정으로 줄었습니다." />
 
 첫 실행에서 바로 실패가 나왔습니다. `minji`의 신청 두 건이 같은 순간에 들어가자 둘 다 `ok: true, seat: 1`을 받았습니다. 버튼을 두 번 누른 상황이죠. 처음에는 9단계짜리 실행에서 실패했는데, 11번 다시 돌려 보면서 1단계로 줄여 줬습니다.
 
@@ -180,7 +180,7 @@ npx tear test test/enroll.tear.ts --runs 200 --seed 2 --record ./rec
 npx tear view ./rec --no-open
 ```
 
-<Image src="/tear-race-condition-test/03-view-model.png" alt="tear view의 Model 탭에서 1단계 round 실행 뒤 테스트 상태 holders가 minji와 junho로 바뀌었고, 아래 Failures에 no-lost-enroll이 expected junho, minji, observed junho로 표시된 화면" caption="실제 화면입니다. 기록한 실행의 1단계를 Model 탭으로 본 모습입니다." />
+<Image src="/tear-race-condition-test/03-view-model.webp" alt="tear view의 Model 탭에서 1단계 round 실행 뒤 테스트 상태 holders가 minji와 junho로 바뀌었고, 아래 Failures에 no-lost-enroll이 expected junho, minji, observed junho로 표시된 화면" caption="실제 화면입니다. 기록한 실행의 1단계를 Model 탭으로 본 모습입니다." />
 
 Model 탭에서는 단계 전후 테스트 상태가 나란히 보이고, 아래에 실패한 검사가 나옵니다. 오른쪽 위 `Copy repro` 버튼으로 재현 명령도 복사할 수 있습니다. 이번처럼 한 단계짜리 실패는 터미널 출력으로도 충분했지만, 단계가 길어지면 이 화면이 더 편할 것 같습니다.
 
@@ -206,7 +206,7 @@ enroll(lectureId: string, student: string): Promise<EnrollResult> {
 
 실제 DB를 쓴다면 트랜잭션이나 `UNIQUE` 제약, 조건부 업데이트로 막는 게 맞습니다. 여기서는 테스트가 수정을 확인해 주는지 보는 게 목적이라 메모리 잠금으로 처리했습니다.
 
-<Image src="/tear-race-condition-test/04-replay-fix.png" alt="replay --twice로 enrolled-once 실패가 그대로 재현된 뒤, 잠금을 넣은 코드에서 같은 replay 토큰이 minji seat 1, junho seat 2로 통과하고, 200회 실행이 200/200 통과하며 full 라벨이 98.5% 실행에서 나왔고, 2000회 20단계 실행도 2000/2000 통과한 터미널" caption="실제 출력입니다. 고친 뒤에는 같은 토큰에서 두 학생이 1번, 2번 자리를 나눠 받았습니다." />
+<Image src="/tear-race-condition-test/04-replay-fix.webp" alt="replay --twice로 enrolled-once 실패가 그대로 재현된 뒤, 잠금을 넣은 코드에서 같은 replay 토큰이 minji seat 1, junho seat 2로 통과하고, 200회 실행이 200/200 통과하며 full 라벨이 98.5% 실행에서 나왔고, 2000회 20단계 실행도 2000/2000 통과한 터미널" caption="실제 출력입니다. 고친 뒤에는 같은 토큰에서 두 학생이 1번, 2번 자리를 나눠 받았습니다." />
 
 아까 신청 누락이 났던 토큰을 고친 코드에 다시 넣으니, 이번에는 `minji`가 1번, `junho`가 2번 자리를 받고 통과했습니다. 200회 실행(2,000단계)과 단계를 20으로 늘린 2,000회 실행(40,000단계)도 모두 통과했습니다.
 

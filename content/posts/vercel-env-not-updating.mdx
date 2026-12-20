@@ -4,7 +4,7 @@ description: "Vercel 환경변수를 바꿨는데도 앱에 이전 값이 남는
 author: mingke
 date: 2026/09/25
 tags: [Vercel, Nextjs, Tools]
-thumbnail: /vercel-env-not-updating/00.png
+thumbnail: /vercel-env-not-updating/00.webp
 ---
 
 ### 목차
@@ -61,7 +61,7 @@ Vercel의 [배포 관리 문서](https://vercel.com/docs/deployments/managing-de
 
 Git 연동으로 새 커밋을 배포하는 방법도 있지만, 값을 바꿨다는 이유만으로 빈 커밋을 만들 필요는 없습니다. 반대로 **예전 코드의 배포를 골라 Redeploy한 뒤 최신 코드가 반영됐다고 생각해서도 안 됩니다.** 확인할 것은 환경변수뿐 아니라 그 배포의 소스 커밋입니다.
 
-<Image src="/vercel-env-not-updating/00.png" alt="Vercel에서 프로젝트와 환경을 확인하고 새 배포를 만든 뒤 접속 URL을 대조하는 점검 순서" caption="공식 문서를 바탕으로 직접 만든 점검 도식입니다. 실제 Vercel 설정 화면은 아닙니다." />
+<Image src="/vercel-env-not-updating/00.webp" alt="Vercel에서 프로젝트와 환경을 확인하고 새 배포를 만든 뒤 접속 URL을 대조하는 점검 순서" caption="공식 문서를 바탕으로 직접 만든 점검 도식입니다. 실제 Vercel 설정 화면은 아닙니다." />
 
 캐시를 사용하지 않는 재배포는 원인을 좁힐 때 선택할 수 있습니다. 다만 프로젝트나 적용 환경이 틀렸다면 캐시를 지워도 해결되지 않습니다. 무작정 여러 번 재배포하기보다 설정과 배포의 대응부터 맞추는 편이 낫습니다. 빌드 반복에는 프로젝트의 사용량과 시간이 들기 때문입니다.
 

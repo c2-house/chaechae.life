@@ -3,7 +3,7 @@ title: CloudWatch 로그 정규 표현식으로 검색하기
 description: 최근 간단한 프로젝트를 ECS로 배포한 뒤 CloudWatch에 로그를 기록했습니다. CloudWatch에서 Log를 검색할 수 있도록 제공해줍니다. AWS CloudWatch에서 로그를 검색하는 방법에 대해서 알아보겠습니다. 그리고 실수했던 경험을 공유하도록 하겠습니다.
 tags: [AWS]
 author: mingke
-thumbnail: /thumbnails/aws-logo.png
+thumbnail: /thumbnails/aws-logo.webp
 date: 2023/11/17
 ---
 
@@ -17,7 +17,7 @@ date: 2023/11/17
 
 AWS를 사용해서 프로젝트를 배포하고 CloudWatch에 로깅을 할 수 있습니다. ECS같은 서비스를 이용한다면 별도의 어려운 셋팅없이 간단한 로그를 쌓을 수 있습니다. 그리고 아래 이미지에서 보시는바와 같이 검색을 할 수 있습니다. 로그에 포함된 키워드로 검색할 수 있습니다.
 
-<Image src="/cloudwatch-log-regex/01.png" alt="AWS 클라우드와치 로그 검색창" />
+<Image src="/cloudwatch-log-regex/01.webp" alt="AWS 클라우드와치 로그 검색창" />
 
 ## 정규표현식 가능
 
@@ -39,7 +39,7 @@ Error 다음 4 또는 5로 시작하고 뒤에 숫자가 있는 로그를 찾습
 
 저는 거의 어지간하면 한글을 거의 쓰지 않는데요, 이번에 작은 프로젝트를 하다가 무슨생각이 었는지 한글 로깅을 좀 했습니다. 그래서 이번에 알게된 사실이 있습니다. **CloudWatch 로그 정규표현식은 한글을 지원하지 않습니다**. 한글로 입력하면 다음과 같은 에러를 발생시킵니다.
 
-<Image src="/cloudwatch-log-regex/02.png" alt="AWS 클라우드와치 한글 정규표현식 불가" />
+<Image src="/cloudwatch-log-regex/02.webp" alt="AWS 클라우드와치 한글 정규표현식 불가" />
 
 CloudWatch를 로깅에 이용할 목적이라면 한글 로그를 작성하지 않는게 좋은것 같습니다. 물론 정규표현식을 사용하는게 아니라면 한글 검색도 잘 동작합니다.
 이상으로 CloudWatch 로그 정규표현식으로 검색하기를 마치겠습니다.

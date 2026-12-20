@@ -3,7 +3,7 @@ title: EventBridge와 Lambda를 이용해서 S3 이미지 최적화하기
 description: 이미지를 S3에 저장할 때 이미지 최적화라는 숙제가 생깁니다. 최적화하는 방법은 여러가지가 있지만 이번 포스팅에서는 EventBridge와 Lambda를 이용한 최적화 방법에 대해서 알아보겠습니다.
 tags: [AWS]
 author: mingke
-thumbnail: /thumbnails/aws-logo.png
+thumbnail: /thumbnails/aws-logo.webp
 date: 2025/08/06
 ---
 
@@ -25,14 +25,14 @@ EventBridge를 생성하는 방법을 알아보겠습니다.
 - 좌측 바에서 `규칙` 선택 후 `규칙 생성`
 - 규칙 이름 짓고 다음
   {' '}
-  <Image src="/aws-eventbridge-lambda-s3-image-upload/01.png" alt="EventBridge 규칙 생성" />
+  <Image src="/aws-eventbridge-lambda-s3-image-upload/01.webp" alt="EventBridge 규칙 생성" />
 - 이벤트 패턴에서 JSON으로 이벤트 패턴 정의하기
   S3에 `.jpg` , `.png` , `.jpeg` 으로 끝나는 파일들이 업로드 되면 이벤트를 감지합니다(원하면 접미사를 더 추가할 수 있습니다). EventBridge를 사용하는 이유가 바로 이 패턴 때문인데요, EventBridge가 없어도 **Lambda에 트리거를 사용하면 S3에 업로드가 되었을 때 Lambda 함수를 실행시킬 수 있습니다.** 하지만 **트리거에서 사용할 수 있는 접미사(suffix) 조건은 하나** 밖에 안됩니다. 트리거를 여러 개 생성하면 해결할 수 있는 문제이긴 하지만 EventBridge를 사용하면 이벤트 패턴으로 감지할 수 있어서 더 편합니다. 그리고 S3에 이미지 말고도 다른 파일들도 올릴 수 있기도 하구요. 이런 이유로 EventBridge를 선택했습니다.
   {' '}
-  <Image src="/aws-eventbridge-lambda-s3-image-upload/02.png" alt="EventBridge 이벤트 패턴 생성" />
+  <Image src="/aws-eventbridge-lambda-s3-image-upload/02.webp" alt="EventBridge 이벤트 패턴 생성" />
 - 다음으로 넘어가서 대상 선택 `Lambda 함수` 를 선택
   {' '}
-  <Image src="/aws-eventbridge-lambda-s3-image-upload/03.png" alt="EventBridge 람다 연결" />
+  <Image src="/aws-eventbridge-lambda-s3-image-upload/03.webp" alt="EventBridge 람다 연결" />
 - 계속 다음으로 넘어가서 생성하면 됩니다.
 
 하지만 사실 여기서 대상을 선택할 때 Lambda 함수를 연결하려면 Lambda 함수를 먼저 만들어야합니다.
@@ -70,11 +70,11 @@ AWS Lambda는 서버 관리 없이 코드만 업로드하면 특정 이벤트에
 
 - IAM `역할`로 이동 후 `역할 생성`
   {' '}
-  <Image src="/aws-eventbridge-lambda-s3-image-upload/04.png" alt="IAM 역할 생성" />
+  <Image src="/aws-eventbridge-lambda-s3-image-upload/04.webp" alt="IAM 역할 생성" />
 - 권한에서 생성한 정책 연결
 - Lambda에서 기존 역할 사용으로 변경 뒤 생성한 역할 연결
   {' '}
-  <Image src="/aws-eventbridge-lambda-s3-image-upload/05.png" alt="Lambda에 생성한 역할 연결" />
+  <Image src="/aws-eventbridge-lambda-s3-image-upload/05.webp" alt="Lambda에 생성한 역할 연결" />
 - 이제 함수를 생성하면 해당 함수는 S3에 접근해서 이미지를 가져오고 저장할 수 있습니다.
 
 함수는 **Claude Sonet 4.0으로 이미지 최적화 코드를 뚝딱** 만들었습니다. 아래 코드는 원본 이미지를 따로 저장하지 않는데 원본 이미지는 따로 저장해두고 최적화된 이미지도 저장하는게 더 좋겠습니다.
@@ -237,7 +237,7 @@ S3에서 이벤트가 발생했을 때 EventBridge로 이벤트를 전달할 수
 
 해당 버킷의 `속성` 탭에 들어가서 스크롤을 내리다보면 `Amazon EventBridge`가 있습니다. `편집` 을 선택해서 `활성화` 시켜줍니다.
 
-<Image src="/aws-eventbridge-lambda-s3-image-upload/06.png" alt="S3 EventBridge 활성화" />
+<Image src="/aws-eventbridge-lambda-s3-image-upload/06.webp" alt="S3 EventBridge 활성화" />
 
 ## 마무리
 

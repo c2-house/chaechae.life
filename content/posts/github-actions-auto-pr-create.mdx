@@ -2,7 +2,7 @@
 title: Github Actions - PR 생성 자동화하기
 description: 오늘은 Github에서 Github Actions 를 이용하여 Pull Request(PR)을 자동으로 생성하는 방법에 대해 포스팅 해보려고합니다. Github Actions를 이용하면 아주 쉽게 그것을 가능하게 만들수 있습니다. Github Actions에 많은 기능들이 있으니까요!
 tags: [Github Actions]
-thumbnail: /thumbnails/github-actions-logo.png
+thumbnail: /thumbnails/github-actions-logo.webp
 author: mingke
 date: 2024/05/22
 ---
@@ -85,19 +85,19 @@ Github 프로필 선택 → Settings → Developer Setting → Personal Access T
 
 스크롤을 내리다보면 `Repository access`가 있습니다. 초기값은 `Public Repositories` 로 되어 있는데 `All repositories`나 `Only select repositories` 를 선택하여 주세요.
 
-<Image src="/github-actions-auto-pr-create/01.png" alt="Github token permission" />
+<Image src="/github-actions-auto-pr-create/01.webp" alt="Github token permission" />
 
 스크롤 내리다보면 나오는 `Repository permissions`를 선택하고
 
-<Image src="/github-actions-auto-pr-create/02.png" alt="Github token permissions" />
+<Image src="/github-actions-auto-pr-create/02.webp" alt="Github token permissions" />
 
 `Pull requests`를 `Read and write` 로 변경합니다.
 
-<Image src="/github-actions-auto-pr-create/03.png" alt="Github token permission pull requests" />
+<Image src="/github-actions-auto-pr-create/03.webp" alt="Github token permission pull requests" />
 
 그리고 `Generate token` 을 합니다. 생성된 토큰을 `secrets`에 추가해줍니다.
 
-<Image src="/github-actions-auto-pr-create/04.png" alt="Github secrets" />
+<Image src="/github-actions-auto-pr-create/04.webp" alt="Github secrets" />
 
 `GH_TOKEN` 보이시죠? (참고: secrets에 GITHUB\_ 으로 시작하는 이름은 사용할 수 없음)
 

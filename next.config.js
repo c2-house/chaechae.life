@@ -27,14 +27,19 @@ const nextConfig = {
       },
     ];
   },
-  images: {
-    minimumCacheTTL: 2678400, // 31 days
-    remotePatterns: [
+  // Keep previously shared image URLs working after the original files are removed.
+  async rewrites() {
+    return [
       {
-        protocol: 'https',
-        hostname: 'fvssostzwuuesmetxwtw.supabase.co',
+        source: '/images/:section(blog|projects)/:folder/:name.:ext(png|jpg|jpeg|gif|svg)',
+        destination: '/images/:section/:folder/:name.webp',
       },
-    ],
+      { source: '/images/avatar/:name.png', destination: '/images/avatar/:name.webp' },
+      { source: '/og-image.jpg', destination: '/og-image.webp' },
+    ];
+  },
+  images: {
+    unoptimized: true,
   },
   webpack(config) {
     config.module.rules.push({

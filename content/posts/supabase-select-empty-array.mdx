@@ -4,7 +4,7 @@ description: "Supabase에서 테이블에는 데이터가 있는데 select가 �
 author: mingke
 date: 2026/10/05
 tags: [Supabase, Tools]
-thumbnail: /supabase-select-empty-array/00.png
+thumbnail: /supabase-select-empty-array/00.webp
 ---
 
 ### 목차
@@ -97,7 +97,7 @@ Next.js 등 SSR 앱에서는 브라우저와 서버의 클라이언트를 구분
 
 따라서 테이블에 `SELECT` 권한이 있어도, RLS가 켜져 있고 적용되는 조회 정책이 없으면 행이 보이지 않을 수 있습니다. 반대로 정책이 있어도 테이블을 조회할 권한 자체가 없다면 권한 오류가 납니다. 두 설정 중 하나만 확인해서는 부족합니다.
 
-<Image src="/supabase-select-empty-array/00.png" alt="Supabase 빈 조회 결과를 연결과 쿼리, 요청 사용자, 접근 정책, 사용자별 완료 확인 순서로 점검하는 도식" caption="공식 문서를 바탕으로 제작한 진단 순서입니다. 실제 제품 화면이나 DB 내부 실행 순서를 나타낸 그림은 아닙니다." />
+<Image src="/supabase-select-empty-array/00.webp" alt="Supabase 빈 조회 결과를 연결과 쿼리, 요청 사용자, 접근 정책, 사용자별 완료 확인 순서로 점검하는 도식" caption="공식 문서를 바탕으로 제작한 진단 순서입니다. 실제 제품 화면이나 DB 내부 실행 순서를 나타낸 그림은 아닙니다." />
 
 Dashboard에서 대상 테이블의 RLS 활성화 여부와 정책 목록을 확인합니다. SQL에 익숙하다면 **해당 프로젝트의 SQL Editor**에서 다음처럼 정책 목록을 읽을 수도 있습니다. `public`과 `notes`를 자신의 스키마·테이블 이름으로 바꾸면 됩니다. 이 쿼리는 정책을 추가하거나 변경하지 않습니다.
 

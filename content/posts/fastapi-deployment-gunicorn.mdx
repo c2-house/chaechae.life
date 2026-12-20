@@ -3,7 +3,7 @@ title: FastAPI 배포하기 gunicorn
 description: AI의 인기와 함께 요즘 FastAPI를 배우려고 하는 분들이 많이 늘어난 것 같습니다. 개발이 빠르고, 쉽게 ML모델을 서빙해볼 수 있는 도구로 FastAPI가 주목받고 있어서 그런것 같습니다. 친구에게도 FastAPI 애플리케이션 배포 어떻게 하냐는 질문을 받은 적도 있어서, FastAPI + Gunicorn 배포 방법을 포스팅해보려고 합니다.
 tags: [FastAPI]
 author: mingke
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 date: 2024/02/17
 ---
 
@@ -101,7 +101,7 @@ max_requests_jitter = 100
 이 명령어로 실행하면 config 설정이 적용된 채로 실행됩니다.
 
 <Image
-  src="/fastapi-deployment-gunicorn/01.png"
+  src="/fastapi-deployment-gunicorn/01.webp"
   alt="gunicorn 실행 터미널"
   caption="gunicorn 실행 터미널 예시"
 />
@@ -111,7 +111,7 @@ max_requests_jitter = 100
 `uvicorn app.main:app --reload`
 
 <Image
-  src="/fastapi-deployment-gunicorn/02.png"
+  src="/fastapi-deployment-gunicorn/02.webp"
   alt="uvicorn 실행 터미널"
   caption="uvicorn 실행 터미널 예시"
 />

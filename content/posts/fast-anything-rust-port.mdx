@@ -4,7 +4,7 @@ description: 'fast-anything 1.8.1을 Linux 터미널에 설치해 블로그 글 
 author: mingke
 date: 2026/12/11
 tags: [AI, Tools, Python, Rust]
-thumbnail: /fast-anything-rust-port/00.png
+thumbnail: /fast-anything-rust-port/00.webp
 ---
 
 ### 목차
@@ -86,7 +86,7 @@ def similarity(a: str, b: str) -> float:
 fast-anything scan -- python3 app.py
 ```
 
-<Image src="/fast-anything-rust-port/01-scan.png" alt="python3 app.py가 3.82초 걸린 결과, fast-anything doctor에서 cargo와 python은 체크, claude와 codex는 not found, scan 결과 표에서 textsim.similarity가 port it, app.py:main이 does I/O, textsim.edit_distance가 covered by similarity로 나온 터미널" caption="doctor 출력에서 이번에 안 쓰는 언어 줄은 줄였습니다." />
+<Image src="/fast-anything-rust-port/01-scan.webp" alt="python3 app.py가 3.82초 걸린 결과, fast-anything doctor에서 cargo와 python은 체크, claude와 codex는 not found, scan 결과 표에서 textsim.similarity가 port it, app.py:main이 does I/O, textsim.edit_distance가 covered by similarity로 나온 터미널" caption="doctor 출력에서 이번에 안 쓰는 언어 줄은 줄였습니다." />
 
 결과 표에서 볼 부분은 마지막 `verdict` 열입니다.
 
@@ -122,7 +122,7 @@ verify가 정말 잡아내는지 보려고, 먼저 글자 대신 바이트 단�
 fast-anything verify textsim.similarity
 ```
 
-<Image src="/fast-anything-rust-port/02-port-verify.png" alt="port가 500개 호출을 기록하고 Rust 크레이트를 만든 결과, 바이트 단위로 센 버전은 verify에서 752/800 calls don't match와 기대값과 다른 결과로 실패하고, chars 기준으로 고친 버전은 800/800 일치, 함수 한 번 호출 117.0µs에서 2.9µs로 40배 빨라진 터미널" caption="한글 제목이 들어간 호출에서 바이트 버전의 결과가 달라졌습니다." />
+<Image src="/fast-anything-rust-port/02-port-verify.webp" alt="port가 500개 호출을 기록하고 Rust 크레이트를 만든 결과, 바이트 단위로 센 버전은 verify에서 752/800 calls don't match와 기대값과 다른 결과로 실패하고, chars 기준으로 고친 버전은 800/800 일치, 함수 한 번 호출 117.0µs에서 2.9µs로 40배 빨라진 터미널" caption="한글 제목이 들어간 호출에서 바이트 버전의 결과가 달라졌습니다." />
 
 바이트 버전은 800건 중 752건이 달랐고, 어떤 입력에서 기대값과 실제 값이 어떻게 다른지 보여 줬습니다. 고친 버전은 800건 모두 같았습니다. 800건은 기록된 호출 400건, 숨겨 둔 100건, 빈 문자열이나 긴 입력 같은 경계값 100건, 기록에서 파생한 200건입니다. 함수 한 번 호출은 117.0µs에서 2.9µs로 40배 빨라졌습니다. 같은 검사를 한 번 더 돌렸을 때는 112.6µs에서 2.9µs로 38배였습니다.
 
@@ -142,7 +142,7 @@ fast-anything bench
 
 `enable`을 하고 `git diff`를 보면 원래 `similarity` 함수는 그대로 두고, `textsim.py` 맨 아래에 18줄짜리 블록이 붙습니다. `.fast/lib`에 빌드된 Rust 모듈을 불러올 수 있으면 `similarity`를 그걸로 바꾸고, 없으면 원래 함수를 씁니다. 환경 변수 `FAST_ANYTHING_DISABLE=1`을 붙이면 한 번만 원래 코드로 돌릴 수 있습니다.
 
-<Image src="/fast-anything-rust-port/03-enable-bench.png" alt="enable 후 app.py가 0.10초로 끝나고, bench에서 Python 3.84s, Rust 113ms로 34배 빨라졌다는 결과와 A/A 오차 ±2.4%, 경과 시간을 stderr로 옮긴 뒤 check가 pass, disable로 원래 코드로 돌아온 터미널" caption="bench는 원래 코드를 두 번, Rust를 한 번씩 번갈아 5라운드 돌립니다." />
+<Image src="/fast-anything-rust-port/03-enable-bench.webp" alt="enable 후 app.py가 0.10초로 끝나고, bench에서 Python 3.84s, Rust 113ms로 34배 빨라졌다는 결과와 A/A 오차 ±2.4%, 경과 시간을 stderr로 옮긴 뒤 check가 pass, disable로 원래 코드로 돌아온 터미널" caption="bench는 원래 코드를 두 번, Rust를 한 번씩 번갈아 5라운드 돌립니다." />
 
 결과는 다음과 같았습니다.
 
@@ -168,7 +168,7 @@ fast-anything disable textsim.similarity
 
 `report`는 `.fast/report.md`와 공유용 SVG 카드를 만듭니다. 마크다운에는 측정한 CPU, 프로파일러 때문에 실행이 몇 배 느려졌는지, 함수별 결과가 표로 들어가 있어서 PR 설명에 그대로 붙이기 좋습니다.
 
-<Image src="/fast-anything-rust-port/04-report.png" alt="fast-anything report가 만든 SVG 카드. demo 34x faster, Python 3.84s, Rust 113ms, textsim.similarity Rust 38x per call, 800/800 calls verified" caption="report가 만든 SVG 카드를 그대로 PNG로 옮긴 것입니다." />
+<Image src="/fast-anything-rust-port/04-report.webp" alt="fast-anything report가 만든 SVG 카드. demo 34x faster, Python 3.84s, Rust 113ms, textsim.similarity Rust 38x per call, 800/800 calls verified" caption="report가 만든 SVG 카드를 그대로 PNG로 옮긴 것입니다." />
 
 마지막으로 `disable`을 하면 `textsim.py`에 붙었던 블록이 사라지고 원래 파일로 돌아옵니다. `status`에는 `verified, off`로 남아서 다시 켜기도 쉽습니다. Git에는 `.fast/ports/*/src`와 `Cargo.toml`만 올리면 되고, 나머지 기록 파일과 빌드 결과는 fast-anything이 만든 `.fast/.gitignore`가 빼 줍니다.
 

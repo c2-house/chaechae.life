@@ -2,7 +2,7 @@
   "columns": 24,
   "mascots": {
     "eko": {
-      "portrait": "/images/avatar/eko-1.png",
+      "portrait": "/images/avatar/eko-1.webp",
       "attack": {
         "frames": 17,
         "placement": { "size": 1.38, "top": -1.09 }
@@ -16,7 +16,7 @@
       }
     },
     "mingke": {
-      "portrait": "/images/avatar/mingke-1.png",
+      "portrait": "/images/avatar/mingke-1.webp",
       "attack": {
         "frames": 15
       },

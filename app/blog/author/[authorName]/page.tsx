@@ -28,7 +28,7 @@ const AuthorPage = async ({ params, searchParams }: Props) => {
     <main className={styles.page}>
       <div className={styles.authorHeader}>
         <Image
-          src={`/images/avatar/${authorName}-1.png`}
+          src={`/images/avatar/${authorName}-1.webp`}
           alt="프로필 사진"
           width={100}
           height={100}

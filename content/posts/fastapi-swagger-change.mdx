@@ -3,7 +3,7 @@ title: FastAPI Swagger 수정하기
 description: FastAPI의 장점중의 하나는 자동으로 Swagger를 생성해준다는 것입니다. 기본 세팅이 되어 생성이 됩니다. 물론 개발자가 직접 수정할 수도 있습니다. 사용하다보면 수정해보고 싶은 마음이 생길 수도 있는데요. html, css를 직접 수정해서 UI를 변경할 수도 있는데 저는 html,css를 잘하는 편이 아니기 때문에, 간단하게 변경할 수 있는 방법을 이번 포스팅에서 다뤄보겠습니다.
 tags: [FastAPI, Swagger]
 author: mingke
-thumbnail: /thumbnails/fastapi-logo.png
+thumbnail: /thumbnails/fastapi-logo.webp
 date: 2024/05/01
 ---
 
@@ -45,7 +45,7 @@ async def read_item_name(item_id: int, q: str = None):
 ```
 
 <Image
-  src="/fastapi-swagger-change/01.png"
+  src="/fastapi-swagger-change/01.webp"
   alt="FastAPI Swagger default"
   caption="Swagger 기본 화면"
 />
@@ -109,7 +109,7 @@ app = FastAPI(
 ```
 
 <Image
-  src="/fastapi-swagger-change/02.png"
+  src="/fastapi-swagger-change/02.webp"
   alt="FastAPI Swagger change"
   caption="Swagger 설정 변경 후 화면"
 />

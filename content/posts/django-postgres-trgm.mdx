@@ -3,7 +3,7 @@ title: django postgres pg_trgm 사용해서 검색 성능 높이기 - 오름캠�
 description: 이번 포스팅에서 검색 기능을 좀 더 강화할 수 있는 방법을 다뤄보려고 합니다. PostgreSQL의 pg_trgm이라는 Extension이 있습니다. django에서 이걸 아주 쉽게 사용할 수 있습니다.
 tags: [Django, PostgreSQL, 오름캠프]
 author: mingke
-thumbnail: /thumbnails/django-logo.png
+thumbnail: /thumbnails/django-logo.webp
 date: 2024/09/28
 ---
 
@@ -81,7 +81,7 @@ SELECT "product"."id", "product"."name", "product"."description", "product"."pri
 - pg_trgm을 사용했을 때
 
 <Image
-  src="/django-postgres-trgm/01.png"
+  src="/django-postgres-trgm/01.webp"
   alt="django postgres pg_trgm"
   fullWidth={false}
   caption="유사도 기반 검색 결과"
@@ -92,7 +92,7 @@ SELECT "product"."id", "product"."name", "product"."description", "product"."pri
 - %like%로 검색했을 때
 
 <Image
-  src="/django-postgres-trgm/02.png"
+  src="/django-postgres-trgm/02.webp"
   alt="django postgres pg_trgm"
   fullWidth={false}
   caption="%like% 검색 결과"
@@ -103,7 +103,7 @@ SELECT "product"."id", "product"."name", "product"."description", "product"."pri
 macbook을 검색할 때 a를 입력해야하는데 실수로 옆에 키인 s를 입력했다고 가정해서 mscbook을 검색해도 macbook이 검색됩니다.
 
 <Image
-  src="/django-postgres-trgm/03.png"
+  src="/django-postgres-trgm/03.webp"
   alt="django postgres pg_trgm"
   fullWidth={false}
   caption="mcsbook으로 오타냈을 때 검색 결과"

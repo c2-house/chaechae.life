@@ -4,7 +4,7 @@ description: 'OpenCLI 2.0.3을 Linux 터미널에 설치해 브라우저 없는 
 author: mingke
 date: 2026/12/08
 tags: [AI, Tools]
-thumbnail: /opencli-agent-browser/00.png
+thumbnail: /opencli-agent-browser/00.webp
 ---
 
 ### 목차
@@ -57,7 +57,7 @@ opencli --version   # 2.0.3
 
 설치 직후 `opencli doctor`를 돌리면 어디가 연결이 안 됐는지 알려 줍니다.
 
-<Image src="/opencli-agent-browser/01-doctor.png" alt="opencli --version이 2.0.3을, opencli doctor가 데몬은 실행 중이지만 확장이 연결되지 않았다는 결과와 확장 설치 안내 세 단계를 보여 주는 터미널" caption="doctor는 JSON 결과와 함께 다음에 할 일을 issues에 적어 줍니다." />
+<Image src="/opencli-agent-browser/01-doctor.webp" alt="opencli --version이 2.0.3을, opencli doctor가 데몬은 실행 중이지만 확장이 연결되지 않았다는 결과와 확장 설치 안내 세 단계를 보여 주는 터미널" caption="doctor는 JSON 결과와 함께 다음에 할 일을 issues에 적어 줍니다." />
 
 `doctor`를 실행하는 것만으로 데몬이 자동으로 떴고, 확장이 없으니 `extensionConnected: false`가 나왔습니다. 안내대로 확장을 설치하면 됩니다. 일반 PC라면 Chrome 웹 스토어에서 OpenCLI 확장을 설치하는 것이 가장 간단하고, 릴리스 페이지의 `opencli-extension-v1.0.27.zip`을 받아 `chrome://extensions`에서 `압축해제된 확장 프로그램을 로드`로 넣는 방법도 있습니다.
 
@@ -82,7 +82,7 @@ opencli hackernews top --limit 3 -f table
 opencli hackernews top --limit abc; echo $?
 ```
 
-<Image src="/opencli-agent-browser/02-hackernews.png" alt="hackernews top 결과가 JSON과 표 형식으로 나오고, 잘못된 limit 값에는 ok false와 ARGUMENT 오류 코드, 종료 코드 2가 나오는 터미널" caption="표 출력은 오른쪽 열을 잘라서 보여 줬습니다. 나머지는 실제 출력 그대로입니다." />
+<Image src="/opencli-agent-browser/02-hackernews.webp" alt="hackernews top 결과가 JSON과 표 형식으로 나오고, 잘못된 limit 값에는 ok false와 ARGUMENT 오류 코드, 종료 코드 2가 나오는 터미널" caption="표 출력은 오른쪽 열을 잘라서 보여 줬습니다. 나머지는 실제 출력 그대로입니다." />
 
 기본 출력은 `{"ok": true, "data": [...]}` 형태의 JSON이고, `-f table`, `-f md`, `-f csv`로 바꿀 수 있습니다. 표로 받는 데 0.3초였습니다. **잘못된 값을 넣었을 때도 JSON으로 실패를 돌려준다**는 점이 좋았습니다. `ok: false`와 오류 코드 `ARGUMENT`, 종료 코드 2가 같이 나와서, 에이전트가 사람용 오류 메시지를 해석할 필요 없이 다음 행동을 정할 수 있습니다.
 
@@ -101,7 +101,7 @@ opencli browser find --css 'article h2' --session demo
 opencli browser close --session demo
 ```
 
-<Image src="/opencli-agent-browser/03-browser.png" alt="doctor가 확장 연결 성공을 보여 주고, browser open, state, find 명령이 블로그 글의 주소와 제목, 링크 번호, H2 제목 8개를 돌려주는 터미널" caption="find 결과는 원래 JSON이고, 읽기 쉽게 번호·태그·글자만 추렸습니다." />
+<Image src="/opencli-agent-browser/03-browser.webp" alt="doctor가 확장 연결 성공을 보여 주고, browser open, state, find 명령이 블로그 글의 주소와 제목, 링크 번호, H2 제목 8개를 돌려주는 터미널" caption="find 결과는 원래 JSON이고, 읽기 쉽게 번호·태그·글자만 추렸습니다." />
 
 `state`는 페이지의 URL, 제목, 화면 크기, 그리고 클릭할 수 있는 요소마다 `[2]`, `[3]` 같은 번호를 붙인 구조를 돌려줍니다. 에이전트는 이 번호로 `opencli browser click 9`처럼 요소를 고르면 됩니다. 실제로 검색창 번호로 `click`과 `type`을 보내 보니 `clicked: true`, `typed: true`가 돌아왔습니다. `find`로 H2만 뽑으니 Herdr 글의 소제목 8개가 정확히 나왔습니다.
 
@@ -115,7 +115,7 @@ opencli browser close --session demo
 opencli web read --url https://chaechae.life/blog/playwright-cli-vs-mcp
 ```
 
-<Image src="/opencli-agent-browser/04-webread.png" alt="opencli web read가 25.6KB 마크다운 파일을 저장했다는 JSON과, 저장된 파일 앞부분에 중국어 메타데이터 라벨과 광고 문구가 섞여 있는 모습을 보여 주는 터미널" caption="저장된 마크다운 앞부분입니다. 메타데이터 라벨이 중국어로 들어갔습니다." />
+<Image src="/opencli-agent-browser/04-webread.webp" alt="opencli web read가 25.6KB 마크다운 파일을 저장했다는 JSON과, 저장된 파일 앞부분에 중국어 메타데이터 라벨과 광고 문구가 섞여 있는 모습을 보여 주는 터미널" caption="저장된 마크다운 앞부분입니다. 메타데이터 라벨이 중국어로 들어갔습니다." />
 
 `web-articles` 폴더 아래에 25.6KB짜리 마크다운과 이미지 4장이 저장됐습니다. 제목, 작성자(`mingke`), 발행일도 정확히 뽑았습니다. 그런데 열어 보니 두 가지가 눈에 띄었습니다.
 

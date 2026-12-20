@@ -1,4 +1,4 @@
-Python documentation screenshots (02-search.png, 03-source.png)
+Python documentation screenshots (02-search.webp, 03-source.webp)
 Source: https://docs.python.org/3/library/pathlib.html and https://docs.python.org/3/search.html?q=pathlib
 Captured on 2026-10-21 in ego(lite). No changes to the displayed documentation.
 Copyright (c) 2001-2026 Python Software Foundation. All Rights Reserved.

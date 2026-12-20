@@ -2,7 +2,7 @@
 title: S3 Pre-signed URL로 안전하게 파일 업로드하고 CloudFront CDN으로 배포하기
 description: 백엔드를 개발 입문에서 이미지, 동영상, 파일 등을 업로드하는 기능을 개발하고 실제 파일들은 AWS S3에 저장하는 방법을 많이 배웁니다. 이번에는 단순히 S3를 이용하는 것을 넘어 Pre-signed URL을 만들어서 안전하게 파일을 업로드하는 방법과 CloudFront CDN으로 배포하는 방법을 알아보겠습니다.
 tags: [AWS]
-thumbnail: /thumbnails/aws-logo.png
+thumbnail: /thumbnails/aws-logo.webp
 author: mingke
 date: 2025/08/04
 ---
@@ -92,18 +92,18 @@ export class S3Service {
 - S3 버킷 만들기
   그냥 이름만 정하고 만들면 생성하면 됩니다.
   aws-s3-presigned-url-cloudfront
-  <Image src="/aws-s3-presigned-url-cloudfront/01.png" alt="S3 버킷 만들기" />
+  <Image src="/aws-s3-presigned-url-cloudfront/01.webp" alt="S3 버킷 만들기" />
 - Cloudfront 배포 생성으로 넘어갑니다.
   첫번째 페이지에서 배포 이름만 정하고 다음으로 넘어갑니다.
-  <Image src="/aws-s3-presigned-url-cloudfront/02.png" alt="cloudfront 배포" />
+  <Image src="/aws-s3-presigned-url-cloudfront/02.webp" alt="cloudfront 배포" />
   두번째 페이지에서 Origin을 Amazon S3로 설정하고 Browse S3에서 생성한 S3를 연결합니다. path는 원하는
   경로가 있는 경우에 설정하면 됩니다.
-  <Image src="/aws-s3-presigned-url-cloudfront/03.png" alt="cloudfront 오리진 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/03.webp" alt="cloudfront 오리진 정의" />
   그다음은 보안 설정이 나옵니다. 원하는 대로 설정하면 됩니다. 계속 넘어가서 배포를 실행합니다.
 - 생성한 배포에 들어가서 **원본**탭에서 편집을 선택합니다.
-  <Image src="/aws-s3-presigned-url-cloudfront/04.png" alt="가용 영역 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/04.webp" alt="가용 영역 정의" />
   원본 엑세스가 원본 엑세스 제어로 되어 있는지 확인합니다. (영어로 하면 OAC)
-  <Image src="/aws-s3-presigned-url-cloudfront/05.png" alt="가용 영역 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/05.webp" alt="가용 영역 정의" />
 - S3로 돌아가서 **버킷 정책**을 살펴봅니다.
   아래와 같은 방식으로 생성되어 있는지 확인
 
@@ -153,9 +153,9 @@ export class S3Service {
 
 - cloudfront에서 자동으로 생성되는 도메인이 아니라 내 도메인을 넣고 싶다면 그것도 가능합니다.
   배포에 들어와서 `Add domain` 선택
-  <Image src="/aws-s3-presigned-url-cloudfront/06.png" alt="가용 영역 정의" />
-  <Image src="/aws-s3-presigned-url-cloudfront/07.png" alt="가용 영역 정의" />
-  <Image src="/aws-s3-presigned-url-cloudfront/08.png" alt="가용 영역 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/06.webp" alt="가용 영역 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/07.webp" alt="가용 영역 정의" />
+  <Image src="/aws-s3-presigned-url-cloudfront/08.webp" alt="가용 영역 정의" />
   시키는대로 원하는 도메인 입력하고 넘어가면 되는데 Route 53에 도메인이 등록되어 있어야 하고 **CDN은
   https**만 가능하기 때문에 ACM으로 https 인증도 받아야 합니다. 그런데 이미지에서 보시다시피 us-east-1
   리전, **버지니아 리전에 인증서**가 있어야합니다. 여기서 도메인을 추가한 뒤 Route53에서 레코드 생성해서

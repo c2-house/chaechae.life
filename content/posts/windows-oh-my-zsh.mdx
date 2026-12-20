@@ -2,7 +2,7 @@
 title: 윈도우에서 oh-my-zsh 사용하기(feat.wsl)
 description: oh-my-zsh은 zsh 강력하고 사용하기 쉽게 만들어주는 오픈 소스 프레임워크입니다. 다양한 플러그인과 테마를 제공하기 때문에 터미널을 개인화하고 생산성을 향상시키는 데에 많은 도움을 줍니다.
 tags: [Tools]
-thumbnail: /thumbnails/wsl-zsh.png
+thumbnail: /thumbnails/wsl-zsh.webp
 author: mingke
 date: 2024/11/10
 ---
@@ -35,11 +35,11 @@ chsh -s /usr/bin/zsh
 
 아래 이미지는 차례대로 실행한 화면입니다.
 
-<Image src="/windows-oh-my-zsh/01.png" alt="zsh 설치 결과" />
+<Image src="/windows-oh-my-zsh/01.webp" alt="zsh 설치 결과" />
 
 그리고 터미널을 종료 후 다시 실행해주세요.
 
-<Image src="/windows-oh-my-zsh/02.png" alt="zsh 설정 질문" caption="대충 넘어가~" />
+<Image src="/windows-oh-my-zsh/02.webp" alt="zsh 설정 질문" caption="대충 넘어가~" />
 
 다시 실행하면 위와 같은 메세지가 나오는데 `zsh` 설정 파일들이 없어서 나오는 메세지입니다. 그냥 `2`를 누르면 설정 파일이 생기는데 `oh-my-zsh` 을 설치하면 `oh-my-zsh` 설정으로 덮어 씌워 집니다.
 
@@ -53,13 +53,13 @@ sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/too
 
 이 명령어를 실행하고 아래와 같은 메세지를 확인하게 된다면 정상적으로 설치가 된 것입니다.
 
-<Image src="/windows-oh-my-zsh/03.png" alt="oh-my-zsh 설치 완료" caption="oh-my-zsh 설치 완료" />
+<Image src="/windows-oh-my-zsh/03.webp" alt="oh-my-zsh 설치 완료" caption="oh-my-zsh 설치 완료" />
 
 ## vscode 기본 터미널로 설정하기
 
 vscode에서 터미널을 실행하면 PowerShell이 기본 터미널로 실행될텐데요, 이걸 설치한 `oh-my-zsh`로 바꿔보겠습니다. 터미널을 실행하고 아래 이미지에서 보이는 빨간 박스를 누르고 `WSL`을 클릭하면 끝입니다. 그럼 이미지에서 보시다시피 Default가 `WSL`로 변경됩니다.
 
-<Image src="/windows-oh-my-zsh/04.png" alt="oh-my-zsh로 기본 터미널 변경" fullWidth={false} />
+<Image src="/windows-oh-my-zsh/04.webp" alt="oh-my-zsh로 기본 터미널 변경" fullWidth={false} />
 
 이제부터는 실행하면 기본으로 `oh-my-zsh`이 실행됩니다.
 

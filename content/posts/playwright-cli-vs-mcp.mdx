@@ -4,7 +4,7 @@ description: Playwright CLI와 MCP로 같은 TodoMVC 작업을 세 번씩 실행
 author: mingke
 date: 2026/09/11
 tags: [AI, MCP, Tools]
-thumbnail: /playwright-cli-vs-mcp/00.png
+thumbnail: /playwright-cli-vs-mcp/00.webp
 ---
 
 ### 목차
@@ -92,7 +92,7 @@ CLI가 명령 사용법을 읽고 실행하는 흐름이라면, MCP는 구조화
 중요한 것은 마지막 확인입니다. **화면에서 beta가 안 보인다고 삭제 성공으로 판정하지 않았습니다.** Active 필터 때문에 숨겨졌을 수도 있으니까요. All 화면의 DOM과 TodoMVC가 localStorage에 저장한 데이터를 함께 읽어 alpha·gamma만 남고, 두 항목 모두 미완료인지 검사했습니다. 브라우저의 입력과 클릭은 도구로 수행했고, JavaScript 평가는 검증에 사용했습니다.
 
 <Image
-  src="/playwright-cli-vs-mcp/01-results.png"
+  src="/playwright-cli-vs-mcp/01-results.webp"
   alt="실제 실행 기록에서 집계한 CLI와 MCP의 세 차례 성공 및 최종 TodoMVC 상태"
   caption="원본 results.jsonl의 정식 실행을 집계한 결과입니다. 제품 UI나 터미널을 재현한 화면이 아닙니다."
 />
@@ -134,7 +134,7 @@ CLI가 명령 사용법을 읽고 실행하는 흐름이라면, MCP는 구조화
 반대로 `browser_snapshot`을 명시적으로 호출했을 때에는 YAML tree가 응답 본문에 들어왔습니다. CLI에서 명시적으로 `snapshot`을 요청했을 때도 인라인 YAML 응답을 확인했습니다.
 
 <Image
-  src="/playwright-cli-vs-mcp/02-snapshots.png"
+  src="/playwright-cli-vs-mcp/02-snapshots.webp"
   alt="CLI와 MCP의 실제 자동 snapshot 파일 링크 및 명시적 snapshot 인라인 YAML 응답 발췌"
   caption="calls.jsonl에서 해당 응답 구간만 그대로 발췌했습니다. 위는 자동 응답, 아래는 명시적 snapshot 요청입니다."
 />
@@ -156,7 +156,7 @@ CLI라는 이름 때문에 명령 한 번 실행하면 모든 상태가 사라�
 - **Browser connection reuse**: 이미 실행 중인 브라우저에 연결을 다시 붙이는 것입니다. 브라우저를 새로 시작하면서 디스크 데이터를 읽는 것과 다릅니다.
 
 <Image
-  src="/playwright-cli-vs-mcp/03-state-model.png"
+  src="/playwright-cli-vs-mcp/03-state-model.webp"
   alt="Session은 작업 연결, profile은 데이터 보관, connection reuse는 실행 중 브라우저에 재연결하는 개념임을 구분한 구조도"
   caption="상태가 유지되는 이유를 구분하기 위한 개념도입니다. 특정 제품 내부 구현 전체를 나타내지는 않습니다."
 />

@@ -3,7 +3,7 @@ title: django-debug-toolbar로 ORM성능 측정하기 - 오름캠프
 description: 이번 포스팅에서 개발할 때 사용하면 유용한 django-debug-toolbar 에 대해서 알아보려고 합니다. django-debug-toolbar 써드 파티 라이브러리지만 Django 공식 문서에서 소개될 정도로 아주 널리쓰이는 툴입니다.
 tags: [Django, 오름캠프]
 author: mingke
-thumbnail: /thumbnails/django-logo.png
+thumbnail: /thumbnails/django-logo.webp
 date: 2024/08/27
 ---
 
@@ -69,7 +69,7 @@ if settings.DEBUG:
 세팅을 완료하고 서버를 실행해보시면 아래 이미지와 같은 툴바가 생깁니다.
 
 <Image
-  src="/django-debug-toolbar-sql-feature/01.png"
+  src="/django-debug-toolbar-sql-feature/01.webp"
   alt="django-debug-toolbar-image"
   fullWidth={false}
 />
@@ -84,19 +84,19 @@ if settings.DEBUG:
 
 다음과 같이 도서 목록을 보는 `ListView` 가 있습니다. 테스트에 쓰이는 데이터는 `model-bakery`를 이용해서 만들었습니다. 한 페이지에 5개씩 보여집니다.
 
-<Image src="/django-debug-toolbar-sql-feature/02.png" alt="django-debug-toolbar-example-view" />
+<Image src="/django-debug-toolbar-sql-feature/02.webp" alt="django-debug-toolbar-example-view" />
 
 최초에 데이터를 10개만 만들었습니다. 10개만 있을 때 속도는 아래와 같습니다.
 
 <Image
-  src="/django-debug-toolbar-sql-feature/03.png"
+  src="/django-debug-toolbar-sql-feature/03.webp"
   alt="django-debug-toolbar-sql-feature-smalldata-example"
 />
 
 이번에는 데이터를 11만개 정도 만들어 봤습니다.
 
 <Image
-  src="/django-debug-toolbar-sql-feature/04.png"
+  src="/django-debug-toolbar-sql-feature/04.webp"
   alt="django-debug-toolbar-sql-feature-moredata-example"
 />
 
@@ -121,7 +121,7 @@ class Book(models.Model):
 인덱스 설정이 끝나고 위 예제의 `ListView` 를 다시 실행해 보았더니 `django-debug-toolbar` 다음과 같은 결과를 주었습니다.
 
 <Image
-  src="/django-debug-toolbar-sql-feature/05.png"
+  src="/django-debug-toolbar-sql-feature/05.webp"
   alt="django-debug-toolbar-sql-feature-data-index-example"
 />
 

@@ -4,7 +4,7 @@ description: ".env를 .gitignore에 넣었는데도 변경 목록이나 GitHub�
 author: mingke
 date: 2026/09/26
 tags: [Git, Tools]
-thumbnail: /gitignore-env-still-tracked/00.png
+thumbnail: /gitignore-env-still-tracked/00.webp
 ---
 
 ### 목차
@@ -161,7 +161,7 @@ git status --short --ignored -- .env.local
 
 첫 명령은 출력이 없어야 합니다. 테스트에서 두 번째 명령에는 `!! .env.local`만 남았습니다. 로컬 파일은 보존됐고, 현재 커밋에서는 빠졌으며, 이후 일반적인 추가 대상에서도 제외된 상태입니다.
 
-<Image src="/gitignore-env-still-tracked/00.png" alt="추적 해제 커밋 이후 로컬 파일은 남고 현재 커밋에서는 빠지지만 과거 커밋에는 남아 있는 세 가지 상태" caption="git rm --cached와 추적 해제 커밋의 범위를 설명한 개념도입니다. 과거 이력 제거와는 별개의 작업입니다." />
+<Image src="/gitignore-env-still-tracked/00.webp" alt="추적 해제 커밋 이후 로컬 파일은 남고 현재 커밋에서는 빠지지만 과거 커밋에는 남아 있는 세 가지 상태" caption="git rm --cached와 추적 해제 커밋의 범위를 설명한 개념도입니다. 과거 이력 제거와는 별개의 작업입니다." />
 
 그런데 같은 테스트의 바로 이전 커밋을 조회하니 `.env.local` 경로가 여전히 있었습니다. **현재 커밋에서 삭제해도 이전 커밋의 내용은 사라지지 않습니다.** GitHub에서 파일이 보인다면 지금 보고 있는 브랜치에 삭제 커밋이 반영됐는지, 과거 커밋을 보고 있지는 않은지 구분해야 합니다.
 

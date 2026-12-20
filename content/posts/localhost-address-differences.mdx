@@ -4,7 +4,7 @@ description: "localhost, 127.0.0.1, 0.0.0.0을 접속 주소와 서버 바인딩
 author: mingke
 date: 2026/11/01
 tags: [Tools, Programming]
-thumbnail: /localhost-address-differences/00.png
+thumbnail: /localhost-address-differences/00.webp
 ---
 
 ### 목차
@@ -82,7 +82,7 @@ http://127.0.0.1:4318
 
 2026년 11월 1일 Windows에서 Node.js 22.23.2로 `127.0.0.1`의 두 포트에 시험 서버를 열었습니다. Chromium 계열 브라우저 153.0.8010.36에서 `http://localhost:4317`에 `LOCAL-DEMO`를 저장한 뒤 주소를 바꿔 조회했습니다. 호스트나 포트가 달라진 주소에서는 값이 비어 있었습니다. [MDN의 localStorage 설명](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage)
 
-<Image src="/localhost-address-differences/00.png" alt="직접 만든 로컬 시험 페이지에서 localhost:4317의 origin과 저장된 LOCAL-DEMO 값을 확인한 화면" caption="localhost:4317에서 저장한 LOCAL-DEMO 값" />
+<Image src="/localhost-address-differences/00.webp" alt="직접 만든 로컬 시험 페이지에서 localhost:4317의 origin과 저장된 LOCAL-DEMO 값을 확인한 화면" caption="localhost:4317에서 저장한 LOCAL-DEMO 값" />
 
 | 접속한 호스트·포트와 경로 | 시험값 조회 결과 |
 | --- | --- |
@@ -91,7 +91,7 @@ http://127.0.0.1:4318
 | `127.0.0.1:4318` | 값 없음 |
 | `localhost:4317/another-path` | `LOCAL-DEMO` |
 
-<Image src="/localhost-address-differences/01.png" alt="127.0.0.1:4317로 접속하자 같은 시험 페이지에서 저장된 값 없음이 표시된 화면" caption="127.0.0.1:4317에서는 저장값이 비어 있습니다." />
+<Image src="/localhost-address-differences/01.webp" alt="127.0.0.1:4317로 접속하자 같은 시험 페이지에서 저장된 값 없음이 표시된 화면" caption="127.0.0.1:4317에서는 저장값이 비어 있습니다." />
 
 쿠키를 쓰는 로그인에서는 쿠키의 Domain·Path 설정을 확인하세요. 쿠키는 `localStorage`와 달리 포트별로 분리되지 않습니다. [RFC 6265의 쿠키 범위](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5)
 
