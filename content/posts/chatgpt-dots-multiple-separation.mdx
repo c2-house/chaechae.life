@@ -1,0 +1,117 @@
+---
+title: 'ChatGPT dots 여러 개로 분리 가능할까? 지금 가능한 것과 안 되는 것'
+description: 'ChatGPT dots를 업무용·개인용처럼 여러 개로 나눠 쓸 수 있는지 공식 발표와 도움말로 확인했습니다. 현재는 워크스페이스당 개인 dot 하나이며, 하나의 dot 안에서 작업을 나누는 방법과 한계를 정리합니다.'
+author: mingke
+date: 2026/12/21
+tags: [AI, Tools]
+thumbnail: /chatgpt-dots-multiple-separation/00.webp
+---
+
+### 목차
+
+## 들어가며
+
+ChatGPT dots를 쓰다 보면 자연스럽게 드는 생각이 있습니다. 업무는 업무용 dot에, 개인 일정이나 블로그 운영은 개인용 dot에 맡기고 싶다는 거죠. 저도 이게 되는지 궁금해서 찾아봤는데, 한국어로 자세하게 정리한 글은 잘 보이지 않더라구요.
+
+결론부터 말하면, `2026년 12월 21일` 기준으로 한 워크스페이스 안에서 개인 dot을 여러 개 만드는 기능은 공식 문서에 없습니다. OpenAI 도움말은 Business Standard와 Enterprise 쪽에 `개인 dot 하나`(one personal dot)를 만들 수 있다고 적고 있고, 발표문도 여러 dot을 추가하는 건 `앞으로`(In the future) 가능해질 일이라고 설명합니다.
+
+대신 하나의 dot이 여러 가지 일을 동시에 맡도록 설계되어 있어서, dot을 늘리는 대신 `한 dot 안에서 작업을 나누는 방식`으로 비슷하게 운영할 수 있습니다. 이 글은 직접 계정을 만들어 테스트한 후기가 아니라, 공식 발표와 도움말, ChatGPT 문서를 확인해서 정리한 내용입니다.
+
+## 공식 문서에서 확인한 현재 상태
+
+먼저 공식 자료가 뭐라고 말하는지부터 보겠습니다.
+
+| 확인한 내용 | 출처 |
+| --- | --- |
+| 오늘은 `기본 dot`(primary dot) 하나로 시작하고, `앞으로는` 여러 dot이 팀을 이루어 일하게 될 것 | OpenAI 발표문 `Introducing dots` |
+| `앞으로` 더 많은 dot을 추가하고, 각 dot의 속도나 월 작업량을 늘려 확장할 수 있게 될 것 | OpenAI 발표문 `Introducing dots` |
+| Business Standard 멤버는 Business 워크스페이스에서 개인 dot `하나`를 만들 수 있음 | OpenAI 도움말 `Getting started with your dot` |
+| Enterprise·Edu·Healthcare는 멤버마다 개인 dot `하나`를 만들 수 있음 | 같은 도움말 |
+| dot을 삭제해도 자동으로 대체 dot이 생기지 않고, 삭제가 끝난 뒤 새 dot을 만들 수 있음. 새 dot은 이전 맥락을 복원하지 않음 | 같은 도움말 |
+
+Plus와 Pro에 대해서는 `하나`라는 문장이 직접 적혀 있지는 않습니다. 다만 추가 dot을 만드는 방법이나 메뉴도 어디에도 안내되어 있지 않고, 발표문 전체가 `primary dot` 하나를 전제로 쓰여 있습니다.
+
+참고로 12월 2일부터 Plus에도 dots가 열렸고, 12월 14일 업데이트 기준으로 Plus·Pro·모든 Business 플랜에서 전 세계적으로 쓸 수 있다고 안내되어 있습니다. 플랜이 넓어졌다고 해서 dot 개수 제한이 풀렸다는 내용은 없었습니다.
+
+## 한 dot 안에서 작업을 나누는 방법
+
+dot을 여러 개 만들 수 없다고 해서 한 가지 일만 맡길 수 있는 건 아닙니다. ChatGPT 문서 `Tasks and memory`는 dot이 `한 번에 여러 책임`을 추적할 수 있고, 같은 대화 안에서 작업을 바꾸거나 우선순위를 조정할 수 있다고 설명합니다.
+
+<Image
+  src="/chatgpt-dots-multiple-separation/01-one-dot-multi-tasks.webp"
+  alt="개인 dot 하나가 책임별 작업, Scheduled 예약 작업, 병렬 백그라운드 작업과 별도 스레드, 컴퓨터별 스레드를 나눠 맡는 구조도"
+  caption="개인 dot 하나가 여러 책임을 나눠 맡는 방식 (ChatGPT 공식 문서 기준)"
+/>
+
+구체적으로 쓸 수 있는 방법은 다음과 같습니다.
+
+1. `책임별로 맡기기`: 예를 들어 `업무 메일 후속 관리`와 `블로그 글감 정리`처럼 서로 다른 책임을 한 dot에게 함께 맡기고, 대화에서 어느 쪽 이야기인지 분명히 말합니다.
+2. `반복 작업은 일정으로 분리`: 반복되는 일은 예약 작업으로 저장합니다. `Scheduled`에서 일정과 알림을 따로 확인하고 바꿀 수 있어서, 업무 체크와 개인 체크를 각각 다른 일정으로 관리할 수 있습니다.
+3. `백그라운드 작업과 스레드`: dot은 일을 병렬로 도는 백그라운드 에이전트에 나누고, 별도로 보이는 스레드를 만들 수도 있습니다. 진행 상황은 `Activity`에서 한곳에 모아 볼 수 있습니다.
+4. `컴퓨터별 스레드`: 컴퓨터를 여러 대 연결했다면, 각 컴퓨터에서 독립적인 작업을 하도록 별도 스레드를 시작하라고 dot에게 요청할 수 있다고 안내되어 있습니다.
+
+아래처럼 역할을 구분해서 지시해 두면 한 dot 안에서도 맥락이 섞이는 걸 줄일 수 있습니다. 공식 문구가 아니라 문서의 동작 설명을 바탕으로 만든 예시입니다.
+
+```text
+앞으로 일은 두 갈래로 나눠서 관리해줘.
+1) 업무: 평일 오전 9시에 업무 메일과 캘린더를 확인하고 후속 조치가 필요한 것만 알려줘.
+2) 개인: 매주 일요일 저녁에 이번 주 블로그 성과를 정리해줘.
+두 갈래는 서로 섞지 말고, 보고할 때 앞에 [업무] 또는 [개인]을 붙여줘.
+```
+
+## 채널을 나눠도 dot은 하나
+
+ChatGPT, Slack, 문자, 이메일 등 여러 곳에서 같은 dot과 대화할 수 있습니다. 그래서 채널마다 다른 dot이 생기는 것처럼 보일 수 있는데요.
+
+문서에는 ChatGPT와 Slack에서 `같은 dot`에 연락하는 것이고, 대화 채널을 바꿔도 `새로운 dot이 생기거나 저장된 메모가 초기화되지 않는다`고 적혀 있습니다. 보이는 대화창은 채널별로 따로 남지만, dot이 가진 맥락은 이어집니다.
+
+<Image
+  src="/chatgpt-dots-multiple-separation/02-channels-shared-dot.webp"
+  alt="ChatGPT, Slack, 이메일, 문자 채널이 모두 같은 dot 하나로 연결되고 dot 자체 저장 메모와 ChatGPT 메모리를 공유하는 구조도"
+  caption="채널마다 대화창은 따로 남지만, 연락하는 dot과 기억은 하나"
+/>
+
+즉 업무 이야기는 Slack으로, 개인 이야기는 ChatGPT로 나눠서 말해도 `기억과 판단 기준은 같은 dot`이라는 점을 알아 두는 게 좋습니다.
+
+## 워크스페이스를 나누면 어떨까
+
+한 가지 애매한 부분이 있습니다. 도움말은 Plus 사용자는 `개인 워크스페이스`에 있어야 dot을 찾을 수 있다고 하고, Business 사용자는 `Business 워크스페이스`로 전환하라고 안내합니다. 또 Business Standard 멤버는 `Business 워크스페이스에서` 개인 dot 하나를 만들 수 있다고 적혀 있습니다.
+
+그래서 dot은 `워크스페이스 단위`로 붙는 것으로 읽힙니다. 개인 Plus·Pro 계정과 회사 Business 워크스페이스를 모두 쓰는 사람이라면, 워크스페이스마다 dot이 따로 있을 가능성이 있습니다.
+
+다만 `한 사람이 개인 워크스페이스와 Business 워크스페이스에서 각각 dot을 가질 수 있다`고 명시한 공식 문장은 찾지 못했습니다. 그래서 이건 확인된 분리 방법이 아니라 `직접 확인해 볼 후보` 정도로만 봐 주세요. 그리고 회사 워크스페이스의 dot은 관리자 권한과 정책의 영향을 받으니, 개인 일을 회사 쪽 dot에 맡기는 건 권하지 않습니다.
+
+## 기업용 specialist dots와는 다르다
+
+발표문에는 조직 안에서 특정 책임을 맡는 `specialist dots`도 나옵니다. 회사가 각 dot에 고유한 ID와 자격 증명, 필요한 시스템 접근 권한을 설정하는 방식이라, 여러 역할로 나누는 모습과는 비슷해 보입니다.
+
+하지만 이건 OpenAI 엔지니어링 팀과 함께 진행하는 `한정된 기업 파일럿`이고, 개인이 직접 만들어 쓰는 기능으로 안내되어 있지 않습니다.
+
+<Ads />
+
+## 정리와 선택 기준
+
+정리하면 이렇습니다.
+
+- `지금`: 한 워크스페이스에서 개인 dot 여러 개를 만들어 업무용·개인용으로 나누는 공식 기능은 확인되지 않습니다.
+- `대신`: 하나의 dot에 여러 책임을 맡기고, 예약 작업·스레드·Activity로 나눠 관리할 수 있습니다.
+- `앞으로`: OpenAI는 여러 dot을 추가하고 속도나 월 작업량으로 확장하는 방향을 예고했지만, 날짜와 가격은 발표하지 않았습니다.
+
+업무와 개인 정보가 섞이는 게 정말 곤란하다면, 지금은 한 dot에 민감한 자료를 한쪽만 연결하거나, 연결 앱과 Custom Rules로 행동 범위를 좁혀 두는 편이 현실적입니다. 반대로 단순히 할 일이 여러 개인 정도라면, 한 dot에 책임을 나눠 맡기는 방식으로 충분할 수 있습니다.
+
+<Image
+  src="/chatgpt-dots-multiple-separation/03-current-vs-future.webp"
+  alt="지금 가능한 개인 dot 하나, 앞으로 예고된 여러 dot 추가, 기업용 specialist dots를 세 칸으로 비교한 요약 이미지"
+  caption="2026년 12월 21일 기준 dots 여러 개 분리 가능 여부 요약"
+/>
+
+기능은 계속 바뀌고 있으니, 여러 dot 추가가 열렸는지는 발행 전에 OpenAI 발표문과 도움말을 한 번 더 확인하는 걸 권합니다. dots 자체의 기본 개념과 기존 대화와의 차이는 [ChatGPT dots는 기존 대화와 무엇이 다를까?](/blog/chatgpt-dots)에서 정리했습니다.
+
+## 참고자료
+
+- [OpenAI, Introducing dots](https://openai.com/index/introducing-dots/): primary dot, 여러 dot 추가 계획, specialist dots
+- [OpenAI, Bringing dots to more people in ChatGPT](https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/): 2026년 12월 2일 Plus 확대
+- [OpenAI Help Center, Getting started with your dot](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot): 워크스페이스별 개인 dot 하나, 삭제 후 새 dot
+- [ChatGPT Learn, Tasks and memory](https://learn.chatgpt.com/docs/dots/tasks-and-memory): 여러 책임, 백그라운드 작업, 채널 간 같은 dot
+- [ChatGPT Learn, Connect computers and apps](https://learn.chatgpt.com/docs/dots/computers-and-apps): 여러 컴퓨터와 컴퓨터별 스레드
+- [ChatGPT Learn, Meet dots](https://learn.chatgpt.com/docs/dots): 플랜별 제공 조건
