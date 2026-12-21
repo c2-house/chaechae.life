@@ -4,7 +4,7 @@ const withMDX = require('@next/mdx')({
       'remark-frontmatter',
       'remark-gfm',
       require.resolve('./lib/content/remark-korean-emphasis.mjs'),
-      ['remark-toc', { heading: '목차', maxDepth: 3, skip: '참고자료' }],
+      require.resolve('./lib/content/remark-article-toc.mjs'),
     ],
     rehypePlugins: [
       'rehype-slug',

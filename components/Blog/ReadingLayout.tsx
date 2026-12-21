@@ -15,7 +15,7 @@ interface ReturnPoint {
 }
 
 function articleHeadings(article: HTMLElement) {
-  const toc = article.querySelector('#목차 + ul');
+  const toc = article.querySelector('#목차 + :is(ol, ul)');
   if (!toc) {
     return Array.from(article.querySelectorAll<HTMLElement>('h2[id],h3[id]')).filter(
       (h) => h.id !== '목차' && h.id !== '참고자료',

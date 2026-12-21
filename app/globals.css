@@ -9,20 +9,52 @@ body:has(dialog[data-scroll-lock][open]) {
 }
 
 @layer base {
-  .prose #목차 {
-    @apply mb-0 w-fit rounded-t-md bg-slate-200 px-4 tracking-wider;
-  }
-  
-  .prose #목차 + ul {
-    @apply rounded-md rounded-tl-none border border-slate-200 py-2 pr-2;
+  .prose nav[aria-labelledby='목차'] {
+    --toc-accent: #6229ff;
+    @apply my-5 pl-4 text-base leading-relaxed text-neutral-950;
+    border-left: 4px solid var(--toc-accent);
 
-    ul,
-    li {
-      @apply my-0;
+    #목차 {
+      @apply mb-2 mt-0 text-base font-semibold leading-relaxed;
+      color: var(--toc-accent);
     }
 
-    a {
-      @apply no-underline text-base font-normal;
+    ol {
+      @apply my-0 list-decimal pl-[1.125rem];
+    }
+
+    ul {
+      @apply my-0 list-none pl-0;
+    }
+
+    li ul {
+      @apply pl-4;
+    }
+
+    li {
+      @apply my-0 pl-0;
+    }
+
+    li + li,
+    li > ol,
+    li > ul {
+      @apply mt-1;
+    }
+
+    li::marker {
+      @apply font-normal text-inherit;
+    }
+
+    li a {
+      @apply block font-normal text-inherit no-underline underline-offset-4;
+      word-break: keep-all;
+      overflow-wrap: anywhere;
+
+      &:hover,
+      &:focus-visible {
+        @apply underline;
+        color: var(--toc-accent);
+      }
     }
   }
 
