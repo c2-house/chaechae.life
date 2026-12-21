@@ -1,0 +1,148 @@
+---
+title: 'pdfctx 사용법, LLM 인덱싱 없이 로컬 MCP로 PDF·문서 검색하고 인용하기'
+description: 'PDF, Word, PowerPoint, HTML, Markdown 문서를 LLM 호출 없이 SQLite FTS5에 구조화해 로컬 MCP와 REST API로 검색·인용하는 pdfctx의 구조와 Linux 설치·실행 검증 결과를 정리합니다.'
+author: mingke
+date: 2026/12/21
+tags: [AI, Tools, MCP, Python]
+thumbnail: /pdfctx-document-mcp/00.webp
+---
+
+### 목차
+
+## 긴 문서를 코딩 에이전트에 넘길 때 생기는 병목
+
+코딩 에이전트나 AI 에이전트에게 수십에서 수백 페이지짜리 PDF 보고서, 계약서, API 명세서를 그대로 던져 보면 금방 두 가지 문제에 부딪힙니다. 문서 전체를 컨텍스트에 밀어 넣으면 토큰이 순식간에 불어나고 중간 내용을 놓치기 쉽습니다. 반대로 일반 RAG 파이프라인을 붙이자니 인덱싱 단계마다 임베딩 모델이나 LLM API 비용이 발생하고, 표 구조가 깨지거나 답변의 정확한 출처 페이지와 위치를 추적하기 까다롭죠.
+
+**pdfctx**(`StanislavV01/pdfctx`)는 이런 문서 검색 병목을 로컬 우선 방식으로 풀어낸 오픈소스 Python 도구입니다. MIT 라이선스로 공개되어 있고, 2026년 12월 21일 확인 기준 PyPI 최신 버전은 `v0.4.1`(GitHub 스타 979개, 2026년 11월 27일 공개)입니다. PDF, Word, PowerPoint, HTML, Markdown 문서를 인덱싱할 때 외부 LLM이나 API 키를 전혀 쓰지 않고, 섹션 트리와 표 행 단위, 페이지·좌표(`bbox`) 정보를 단일 SQLite FTS5 파일에 저장한 뒤 로컬 MCP 서버와 REST API로 제공합니다.
+
+이번 글에서는 공식 저장소 문서를 바탕으로 `pdfctx`의 설계 구조를 정리하고, Debian Linux(`Python 3.13.5`) 격리 환경에서 `pdfctx 0.4.1`을 직접 설치해 PDF와 Markdown 문서 인덱싱, 섹션 트리 조회, 표 행 검색, `serve-http` REST API, stdio MCP 도구 목록, 감사 로그까지 검증한 결과를 공유합니다. Claude Code·Cursor 클라이언트 실제 연결, 선택 확장(`pdfctx[embed]`, `pdfctx[docling]`), `ask_document` API 호출은 실행하지 않았으며 공식 문서 기준으로 구분해 적었습니다.
+
+## LLM 없는 로컬 인덱싱과 구조 인식 설계
+
+일반적인 페이지 단위 청킹(chunking)과 달리, `pdfctx`는 문서를 구조화된 블록 트리로 분해해 색인합니다. 공식 README 기준으로 핵심 설계는 네 가지 축으로 정리됩니다.
+
+<Image
+  src="/pdfctx-document-mcp/01-architecture-flow.webp"
+  alt="pdfctx v0.4.1의 로컬 문서 입력, SQLite FTS5 단일 인덱스, MCP 및 REST API 연결 파이프라인 구조도"
+  caption="pdfctx v0.4.1 로컬 문서 검색·인용 파이프라인 구조"
+/>
+
+| 설계 축 | 동작 방식 | 기대 효과 |
+| --- | --- | --- |
+| PDFium 기반 구조 복원 | 문자별 좌표로 단어·줄·열·문단을 재구성하고 반복 머리글·바닥글 제거 | HTML-to-PDF 변환 문서에서도 노이즈를 줄인 섹션 트리(`outline`) 유지 |
+| 무테두리 표 행 단위 색인 | 선이 없는 재무제표·보고서 표도 텍스트 정렬로 감지해 행마다 캡션·열 헤더 결합 | 특정 연도·항목 질의 시 표 전체 대신 정확한 행과 출처 좌표를 반환 |
+| 단일 SQLite FTS5 인덱스 | 폴더 안에 `.pdfctx/index.db` 파일 하나로 BM25 전문 검색과 `bbox` 저장 | 외부 벡터 DB나 API 키 없이 로컬 실행, 파일 변경 시 다음 호출에서 자동 재색인 |
+| 읽기 전용 MCP와 감사 로그 | 12개 도구 모두 `readOnlyHint` 메타데이터 부여, 모든 조회를 감사 로그에 기록 | 어떤 클라이언트가 어떤 도구로 몇 개 블록을 읽었는지 `pdfctx audit`로 추적 |
+
+공식 README의 held-out FinanceBench 67문항 평가(2026년 12월 13일 기준)에서는 `agent + pdfctx`가 lenient 기준 `0.970`, strict 기준 `0.776`으로 오픈소스 PageIndex(`0.8.11`)와 같은 정확도를 보이면서 인덱싱에 모델을 쓰지 않는다는 점을 강점으로 내세웁니다. 또한 검색 단독 기준 중앙 지연 시간은 84개 공시 문서 전체 대상 약 `50 ms`라고 안내합니다. 긴 터미널 로그를 컨텍스트에서 덜어내는 [context-mode 로컬 샌드박스](/blog/context-mode-agent-sandbox)나 코드베이스 심볼을 찾는 [XERJ 에이전트 코드 검색](/blog/xerj-agent-code-search)과 비교하면, `pdfctx`는 로컬 문서와 PDF 근거 추적에 특화된 포지션입니다.
+
+<Ads />
+
+## Linux 환경 설치와 CLI 인덱싱·검색 검증
+
+설치는 `pip install pdfctx` 또는 별도 설치 없이 `uvx pdfctx ...`로 바로 실행할 수 있습니다. 실제 검증에서는 가상환경을 따로 만들어 `uv pip install pdfctx`로 설치했고, `pdfctx 0.4.1`과 의존 패키지 33개가 0.1초도 안 걸려 설치되었습니다.
+
+테스트용 문서 폴더(`./docs`)에는 두 가지 파일을 넣어 혼합 포맷 동작을 확인했습니다. 하나는 재무 요약 표와 계약 해지 조항이 담긴 2페이지짜리 영문 보고서 PDF(`acmecorp-fy2025-report.pdf`, 47 KB)이고, 다른 하나는 장애 대응 SLA와 데이터 내보내기 정책을 적은 Markdown 파일(`service-sla-guide.md`)입니다.
+
+```bash
+# 격리 가상환경 설치 (Debian Linux, Python 3.13.5)
+uv venv .venv --python 3.13
+uv pip install --python .venv/bin/python pdfctx
+
+# 폴더 인덱싱 (PDF + Markdown 혼합, 실제 소요 0.17초)
+pdfctx index ./docs
+# indexed 2 document(s) into ./docs/.pdfctx/index.db
+
+# 섹션 트리 확인
+pdfctx outline eccdd4a794fb --db ./docs/.pdfctx/index.db
+
+# 표 행 단위 검색 확인
+pdfctx search "capital expenditures FY2025" --db ./docs/.pdfctx/index.db
+```
+
+실제로 돌려 보니 꽤 인상적인 결과가 바로 나왔습니다. PDF와 Markdown 2개 문서를 색인하는 데 `real 0.17초`가 걸렸고, 생성된 `.pdfctx/index.db` 크기는 `156 KB`였습니다. `pdfctx outline`은 PDF 안의 1~4장 제목과 하위 절(`3.1`, `3.2`)을 페이지 번호와 섹션 ID(`s0`..`s6`)까지 정확히 트리로 뽑아냈습니다.
+
+<Image
+  src="/pdfctx-document-mcp/02-cli-index-search.webp"
+  alt="Debian Linux 환경에서 pdfctx index, outline, search, audit 명령을 실제 실행한 터미널 출력 화면"
+  caption="Debian Linux(Python 3.13.5)에서 pdfctx 0.4.1 CLI 인덱싱·검색·감사 로그 실행 결과"
+/>
+
+특히 `capital expenditures FY2025`로 검색했을 때 본문 문단보다 1페이지 표의 해당 행(`[row]`, `eccdd4a794fb:b6`)을 1순위로 찾아 주면서 표 캡션과 연도별 열 헤더(`FY2023: 31.2 | FY2024: 39.8 | FY2025: 54.3`)를 함께 묶어 출력했습니다. `termination notice period` 검색에서는 PDF 2페이지 계약 조항과 Markdown 파일의 해지 섹션이 한 번에 같이 잡혔습니다.
+
+## serve-http REST API와 좌표 인용·MCP 도구 확인
+
+`pdfctx`는 CLI뿐 아니라 `pdfctx serve-http`로 FastAPI 기반 REST API(`/v1`)와 원격 MCP 엔드포인트(`/mcp`)를 동시에 띄울 수 있습니다. 로컬 포트 `18421`로 서버를 올려 주요 엔드포인트를 직접 호출해 봤습니다.
+
+```bash
+# 로컬 HTTP(REST + /mcp) 서버 실행
+pdfctx serve-http ./docs --port 18421
+
+# 1) 검색 JSON과 bbox 좌표 확인
+curl -s "http://127.0.0.1:18421/v1/search?q=capital%20expenditures%20FY2025&k=3"
+
+# 2) 토큰 예산(budget_tokens) 안에서 중복 제거된 근거 묶기
+curl -s -X POST http://127.0.0.1:18421/v1/context \
+  -H 'content-type: application/json' \
+  -d '{"query": "termination notice and SLA credits", "budget_tokens": 600}'
+
+# 3) 인용 박스 표시용 PDF 페이지 PNG 렌더링
+curl -s -o page1.png "http://127.0.0.1:18421/v1/documents/eccdd4a794fb/pages/1.png"
+```
+
+`/v1/search` 응답에는 `block_id`, `kind: "table"`, `match: "row"`, `page: 1`, 그리고 정확한 페이지 좌표 `bbox: [57.0, 402.2, 532.5, 615.8]`이 담겨 돌아왔습니다. 이어서 `/v1/documents/eccdd4a794fb/pages/1.png`로 내려받은 893×1263 PNG 이미지 위에 해당 좌표를 그대로 얹어 보니, 1페이지 재무 요약 표 영역에 정확히 맞아떨어졌습니다. `POST /v1/context`는 600토큰 예산 안에서 Markdown과 PDF의 관련 섹션을 문서 순서대로 묶어 `used_tokens: 319`, `dropped: 0`으로 반환했습니다.
+
+<Image
+  src="/pdfctx-document-mcp/03-bbox-citation-preview.webp"
+  alt="pdfctx serve-http가 렌더링한 PDF 1페이지 PNG 위에 실제 검색 결과 bbox 좌표를 겹쳐 표시한 화면과 /v1/search, /v1/context 실제 JSON 응답 비교"
+  caption="실제 렌더링된 PDF 페이지 위에 /v1/search의 bbox 좌표를 표시한 결과와 /v1/context 응답 요약"
+/>
+
+이어서 `pdfctx serve ./docs`로 stdio MCP 서버를 직접 띄워 JSON-RPC `initialize`와 `tools/list`를 호출해 봤습니다. 공식 문서대로 `list_documents`, `find_documents`, `outline`, `read_section`, `search`, `get_table`, `extract_metrics`, `cite`, `context_pack`, `plan_read`, `read_chunk`, `ask_document`까지 정확히 **12개 도구**가 등록되었고, 12개 모두 `readOnlyHint: true`가 설정되어 있었습니다. 읽기 전용 힌트 설계가 보안상 왜 중요한지는 이전에 정리한 [MCP readOnlyHint 보안 정리 글](/blog/mcp-readonlyhint-security)을 함께 참고해 보시면 맥락이 잘 이어집니다.
+
+조회 직후 `pdfctx audit --db ./docs/.pdfctx/index.db`를 실행하니, 앞서 호출한 `cli`와 `http` 요청의 UTC 타임스탬프, 도구 이름, 인자 JSON, 반환 블록 수가 빠짐없이 기록되어 있었습니다.
+
+<Ads />
+
+## Claude Code와 Cursor 연동 방법 (공식 문서 기준)
+
+이번 검증 환경에서는 Claude Code나 Cursor 앱에 실제 계정으로 로그인해 붙이지 않았으므로, 아래 클라이언트 등록 명령은 공식 README 안내 기준으로 정리합니다.
+
+```bash
+# Claude Code에 로컬 MCP 서버 추가 (공식 문서 기준)
+claude mcp add pdfctx -- uvx pdfctx serve ~/Documents/contracts
+```
+
+Claude Code에서는 마켓플레이스 플러그인(`/plugin marketplace add StanislavV01/pdfctx`, `/plugin install pdfctx@pdfctx`)을 설치하면 MCP 서버 등록과 함께 `outline → search → cite` 탐색 순서를 알려 주는 스킬까지 함께 추가된다고 안내합니다. Cursor나 Claude Desktop에서 수동으로 설정할 때는 MCP 설정 JSON에 아래처럼 등록합니다.
+
+```json
+{
+  "mcpServers": {
+    "pdfctx": {
+      "command": "uvx",
+      "args": ["pdfctx", "serve", "/path/to/your/documents"]
+    }
+  }
+}
+```
+
+폴더를 지정해 서버를 띄워 두면 시작 시 인덱스를 만들고, 이후 파일이 추가되거나 수정·삭제될 때 다음 도구 호출 시점에 자동으로 변경분만 다시 색인합니다.
+
+## 도입 전에 체크할 한계와 판단 기준
+
+로컬 실행 속도와 구조 인식 완성도가 꽤 깔끔하지만, 공식 문서와 검증 과정에서 확인한 제약도 분명히 짚고 가는 편이 좋습니다.
+
+- **스캔본 PDF와 OCR 의존성**: 텍스트 레이어가 없는 스캔 PDF는 시스템에 `tesseract`가 설치되어 있을 때만 OCR을 수행합니다(`PDFCTX_OCR_LANG`, 기본 `eng`). `tesseract`가 없으면 `no_text` 상태로 기록됩니다. 복잡한 차트나 비정형 레이아웃이 많다면 `pip install "pdfctx[docling]"` 후 `PDFCTX_PARSER=docling` 옵션을 검토해야 합니다.
+- **비-PDF 문서의 좌표**(`bbox`) **한계**: Word, HTML, Markdown, 텍스트 파일은 고정 레이아웃이 없어 페이지 번호는 붙더라도 `bbox` 좌표는 `0`으로 저장됩니다. 시각적 하이라이트 인용이 핵심이라면 PDF나 PowerPoint 위주 워크플로에 더 잘 맞습니다.
+- **기본 검색은 어휘**(BM25) **기반**: 기본값은 빠르고 가벼운 SQLite FTS5 어휘 검색입니다. 동의어나 의미 기반 검색 재현율을 더 끌어올리려면 `pip install "pdfctx[embed]"`로 로컬 ONNX 모델(초회 약 200 MB 다운로드)을 켜거나 외부 임베딩·리랭커 키를 추가해야 합니다.
+- **네트워크 노출 시 호스트 검증**: `serve-http`는 DNS 리바인딩 방지를 위해 기본값이 localhost 전용입니다. `--host 0.0.0.0`으로 외부 바인딩하려면 `PDFCTX_ALLOWED_HOSTS`를 명시해야 하며, 파일 업로드(`POST /v1/documents`)는 `--uploads` 옵션을 켰을 때만 PDF 전용(최대 20 MB, 300페이지)으로 열립니다.
+
+요약하자면, 장기 대화 기억을 쌓는 [Engram 에이전트 메모리](/blog/engram-agent-memory)와는 결이 다릅니다. 프로젝트 폴더에 쌓인 PDF 스펙 문서, 계약서, 재무 보고서를 API 키나 외부 벡터 DB 없이 코딩 에이전트에게 읽히고 정확한 페이지·표 행 근거까지 확인하고 싶다면, `uvx pdfctx`로 작은 문서 폴더 하나부터 인덱싱해 볼 만한 도구입니다.
+
+## 참고자료
+
+- [pdfctx 공식 GitHub 저장소 (StanislavV01/pdfctx)](https://github.com/StanislavV01/pdfctx)
+- [pdfctx PyPI 패키지 페이지](https://pypi.org/project/pdfctx/)
+- [context-mode 사용법, 코딩 에이전트 컨텍스트에서 긴 로그와 출력 빼내기](/blog/context-mode-agent-sandbox)
+- [MCP readOnlyHint 보안과 읽기 전용 도구 설계](/blog/mcp-readonlyhint-security)
+- [Engram 사용법, 코딩 에이전트 세션을 넘어 기억을 유지하는 로컬 메모리](/blog/engram-agent-memory)
