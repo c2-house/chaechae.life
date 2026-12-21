@@ -12,85 +12,12 @@
   text-decoration: underline;
 }
 .backLink:focus-visible,
-.toolCard:focus-visible,
 .startButton:focus-visible,
 .secondaryButton:focus-visible {
   outline: 3px solid #4430c5;
   outline-offset: 4px;
 }
 
-/* Tool list */
-.toolGroups {
-  display: grid;
-  gap: 32px;
-}
-.toolGroups h2 {
-  margin-bottom: 12px;
-  font-size: 22px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-}
-.toolGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
-}
-.toolCard {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  height: 100%;
-  min-height: 132px;
-  padding: 24px;
-  border: 1px solid #d7d0ff;
-  border-radius: 18px;
-  background: radial-gradient(ellipse at 77% 38%, #f3efff, #eeebff 70%);
-  color: #11112c;
-  transition:
-    transform 160ms ease,
-    box-shadow 160ms ease;
-}
-.toolCard:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 22px rgb(100 72 246 / 14%);
-}
-.toolIcon {
-  display: grid;
-  flex: 0 0 60px;
-  place-items: center;
-  width: 60px;
-  height: 62px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, #714bff, #5e44f5);
-  box-shadow: inset 0 2px 5px rgb(255 255 255 / 30%);
-  color: #fff;
-}
-.toolBody {
-  display: grid;
-  min-width: 0;
-  gap: 6px;
-}
-.toolBody strong {
-  font-size: 24px;
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  line-height: 1.25;
-}
-.toolBody span {
-  color: #676a85;
-  font-size: 16px;
-  font-weight: 500;
-  letter-spacing: -0.025em;
-  line-height: 1.5;
-  word-break: keep-all;
-}
-.toolArrow {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  color: #6651ff;
-}
 /* Stopwatch */
 .fullscreenButton {
   position: absolute;
@@ -268,13 +195,6 @@
   color: #f15e93;
 }
 
-@media (max-width: 767px) {
-  .toolGrid {
-    grid-template-columns: 1fr;
-    gap: 20px;
-  }
-}
-
 @media (max-width: 480px) {
   .display {
     padding: 34px 16px 28px;
@@ -297,12 +217,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .toolCard,
   .startButton,
   .secondaryButton {
     transition: none;
   }
-  .toolCard:hover,
   .startButton:hover,
   .secondaryButton:hover:not(:disabled) {
     transform: none;

@@ -1,5 +1,6 @@
 import Image from 'next/image';
 import dayjs from 'dayjs';
+import { imageSize } from '@/lib/imageSize';
 import type { Post } from '@/lib/content';
 import { loadPostBody } from '@/lib/mdx';
 import { mdxComponents } from '@/mdx-components';
@@ -25,9 +26,8 @@ const Post = async ({ post }: { post: Post }) => {
       <Image
         src={post.image}
         alt={post.title}
-        width={700}
-        height={365}
-        className="h-full w-full object-cover"
+        {...imageSize(post.image)}
+        className="h-auto w-full"
       />
       <InarticleAds />
       <section>

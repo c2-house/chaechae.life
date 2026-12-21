@@ -1,6 +1,6 @@
-import { allPosts } from '@/lib/content';
-import { tags } from '@/constants/pages';
-import { slugify } from '@/components/Blog/utils';
+import { notFound } from 'next/navigation';
+import { allPosts, postTags } from '@/lib/content';
+import { resolveTag, tagSlug } from '@/components/Blog/utils';
 import PostList from '@/components/Blog/PostList';
 import Sidebar from '@/components/Layout/Sidebar';
 import ResponsiveAds from '@/components/AdSense/ResponsiveAds';
@@ -12,20 +12,15 @@ interface Props {
   searchParams: Promise<{ page?: string }>;
 }
 
-// export const generateStaticParams = async () => {
-//   return tags.map((tag) => ({ tagName: slugify(tag) }));
-// };
-
 const TagPage = async ({ params, searchParams }: Props) => {
   const { tagName } = await params;
   const { page } = await searchParams;
+  const match = resolveTag(tagName, postTags);
+  if (!match) notFound();
+  const { slug, label: currentTag } = match;
   const posts = allPosts
-    .filter((post) =>
-      post.tags.find((tag) => slugify(tag) === slugify(decodeURIComponent(tagName))),
-    )
+    .filter((post) => post.tags.some((tag) => tagSlug(tag) === slug))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
-  const currentTag = tags.find((tag) => slugify(tag) === slugify(decodeURIComponent(tagName)));
 
   return (
     <main className={styles.page}>
@@ -35,9 +30,9 @@ const TagPage = async ({ params, searchParams }: Props) => {
         description="개발하며 배우고, 정리한 것을 나눕니다."
       />
       <div className={styles.blogLayout}>
-        <Sidebar currentTab={tagName} />
+        <Sidebar currentTab={slug} />
         <section className={styles.posts}>
-          <PostList posts={posts} page={page} countLabel={currentTag} currentTab={tagName} />
+          <PostList posts={posts} page={page} countLabel={currentTag} currentTab={slug} />
           <ResponsiveAds />
         </section>
       </div>

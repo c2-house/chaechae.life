@@ -1,23 +1,20 @@
-import clsx from 'clsx';
 import Link from 'next/link';
-import { tags } from '@/constants/pages';
-import { slugify } from './utils';
+import { Check } from 'lucide-react';
+import { tagLabel, tagSlug } from './utils';
+import styles from './PostList.module.css';
 
 export const Tags = ({ tags, addLink = true }: { tags: string[] | null; addLink?: boolean }) => {
-  if (!tags || tags.length === 0) {
-    return null;
-  }
-
+  if (!tags || tags.length === 0) return null;
   return (
     <div className="flex flex-wrap gap-x-2 gap-y-1.5 text-xs text-slate-700 sm:text-sm">
       {tags.map((tag) =>
         addLink ? (
           <Link
             key={tag}
-            href={`/blog/tag/${slugify(tag)}`}
-            className="not-prose rounded-full bg-slate-200/60 px-2 py-0.5"
+            href={`/blog/tag/${tagSlug(tag)}`}
+            className="not-prose rounded-full bg-slate-200/60 px-2 py-0.5 hover:bg-indigo-100 focus-visible:outline-indigo-600"
           >
-            {tag}
+            {tagLabel(tag)}
           </Link>
         ) : (
           <span key={tag} className="not-prose rounded-full bg-slate-200/60 px-2 py-0.5 sm:px-3">
@@ -29,29 +26,33 @@ export const Tags = ({ tags, addLink = true }: { tags: string[] | null; addLink?
   );
 };
 
-export const TagNavbar = ({ currentTab }: { currentTab: string }) => {
-  const defaultTag = '전체글';
-  const allTags = [defaultTag, ...tags];
+interface NavigationProps {
+  tags: string[];
+  currentTab?: string;
+  mobile?: boolean;
+}
 
+export function TagNavbar({ tags, currentTab, mobile }: NavigationProps) {
   return (
-    <nav>
-      <ul className="not-prose flex flex-wrap justify-center gap-x-2 gap-y-3 text-sm text-slate-700">
-        {allTags.map((tag) => (
-          <li key={tag}>
-            <Link
-              href={tag === defaultTag ? `/blog` : `/blog/tag/${slugify(tag)}`}
-              className={clsx(
-                'inline-flex rounded-full border px-2 py-0.5 transition-colors',
-                decodeURIComponent(currentTab) === slugify(tag)
-                  ? 'border-indigo-600 bg-indigo-600 text-white'
-                  : 'border-slate-200 hover:border-indigo-600',
-              )}
-            >
-              {tag}
-            </Link>
-          </li>
-        ))}
+    <nav aria-label="글 태그">
+      <ul className={mobile ? styles.mobileTags : styles.sidebarTags}>
+        {['전체글', ...tags].map((tag) => {
+          const slug = tagSlug(tag);
+          const selected = currentTab === slug;
+          return (
+            <li key={slug}>
+              <Link
+                href={tag === '전체글' ? '/blog' : `/blog/tag/${slug}`}
+                aria-current={selected ? 'page' : undefined}
+                prefetch={false}
+              >
+                {mobile && selected && <Check size={15} strokeWidth={3} aria-hidden />}
+                {tag}
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </nav>
   );
-};
+}

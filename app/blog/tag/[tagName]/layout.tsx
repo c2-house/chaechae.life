@@ -1,7 +1,8 @@
 import { Metadata, ResolvingMetadata } from 'next';
 import { openGraph, title as baseTitle } from '@/app/shared-metadata';
-import { tags } from '@/constants/pages';
-import { slugify } from '@/components/Blog/utils';
+import { notFound } from 'next/navigation';
+import { postTags } from '@/lib/content';
+import { resolveTag } from '@/components/Blog/utils';
 
 interface Props {
   params: Promise<{ tagName: string }>;
@@ -12,18 +13,21 @@ export const generateMetadata = async (
   parent: ResolvingMetadata,
 ): Promise<Metadata> => {
   const { tagName } = await params;
-  const tag = tags.find((tag) => slugify(tag) === decodeURIComponent(tagName));
+  const match = resolveTag(tagName, postTags);
+  if (!match) notFound();
+  const { slug, label: tag } = match;
   const title = `${tag} - ${baseTitle}`;
   const description = (await parent).description || '';
 
   return {
     title,
     description,
+    alternates: { canonical: `/blog/tag/${slug}` },
     openGraph: {
       ...openGraph,
       title,
       description,
-      url: `/blog/tag/${tagName}`,
+      url: `/blog/tag/${slug}`,
     },
     twitter: {
       title,

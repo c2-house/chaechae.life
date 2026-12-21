@@ -1,37 +1,61 @@
 'use client';
 
-import { useRef, useState, DetailedHTMLProps, HTMLAttributes, MouseEvent } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ComponentPropsWithoutRef } from 'react';
+import { Check, Copy, WrapText } from 'lucide-react';
+import styles from './CodeBlock.module.css';
 
-export const CodeBlock = (
-  props: DetailedHTMLProps<HTMLAttributes<HTMLPreElement>, HTMLPreElement>,
-) => {
-  const [copied, setCopied] = useState(false);
-  const preRef = useRef<HTMLPreElement>(null);
+type Props = ComponentPropsWithoutRef<'pre'> & { 'data-language'?: string };
 
-  const copyToClipboard = async (e: MouseEvent<HTMLButtonElement>) => {
-    const codeContent = preRef.current?.firstChild?.textContent;
+export function CodeBlock(props: Props) {
+  const [wrapped, setWrapped] = useState(false);
+  const [status, setStatus] = useState<'복사' | '복사됨' | '직접 복사'>('복사');
+  const pre = useRef<HTMLPreElement>(null);
+  const reset = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const id = useId();
+  const language = props['data-language'] || 'code';
 
-    if (codeContent) {
-      await navigator.clipboard.writeText(codeContent);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+  useEffect(() => () => clearTimeout(reset.current), []);
+
+  async function copy() {
+    const code = pre.current?.querySelector('code') ?? pre.current;
+    if (!code?.textContent) return;
+    clearTimeout(reset.current);
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      setStatus('복사됨');
+    } catch {
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(code);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      setStatus('직접 복사');
     }
-  };
+    clearTimeout(reset.current);
+    reset.current = setTimeout(() => setStatus('복사'), 2400);
+  }
 
   return (
-    <div className="relative">
-      <pre ref={preRef} {...props}>
-        {props.children}
-      </pre>
-      <button
-        className="absolute right-2 top-2 flex h-8 w-8 items-center justify-center rounded border border-white border-opacity-20 bg-white bg-opacity-0 text-white hover:border-opacity-40 hover:bg-opacity-10 lg:right-3 lg:top-3"
-        onClick={copyToClipboard}
-        aria-label="코드 복사"
-        type="button"
-      >
-        {copied ? <Check size={16} /> : <Copy size={16} />}
-      </button>
+    <div className={styles.block} data-wrap={wrapped}>
+      <div className={`not-prose ${styles.toolbar}`} data-code-toolbar="">
+        <span>{language === 'bash' ? 'Shell' : language.toUpperCase()}</span>
+        <button
+          type="button"
+          aria-pressed={wrapped}
+          aria-controls={props.id ?? id}
+          onClick={() => {
+            setWrapped(!wrapped);
+            if (pre.current) pre.current.scrollLeft = 0;
+          }}
+        >
+          <WrapText size={16} aria-hidden /> 줄바꿈
+        </button>
+        <button type="button" onClick={copy} aria-label="코드 복사">
+          {status === '복사됨' ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+          <span aria-live="polite">{status}</span>
+        </button>
+      </div>
+      <pre {...props} id={props.id ?? id} ref={pre} />
     </div>
   );
-};
+}

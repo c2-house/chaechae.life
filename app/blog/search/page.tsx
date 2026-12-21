@@ -11,9 +11,9 @@ interface Props {
 
 const SearchResultPage = async ({ searchParams }: Props) => {
   const { query: search = '', page } = await searchParams;
-  const query = Array.isArray(search) ? search[0] : search;
+  const query = (Array.isArray(search) ? search[0] ?? '' : search).trim().normalize('NFC');
   const posts = allPosts
-    .filter((post) => post.title.toLowerCase().includes(query.toLowerCase()))
+    .filter((post) => post.title.normalize('NFC').toLowerCase().includes(query.toLowerCase()))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   return (
@@ -24,11 +24,12 @@ const SearchResultPage = async ({ searchParams }: Props) => {
         description="개발하며 배우고, 정리한 것을 나눕니다."
       />
       <div className={styles.blogLayout}>
-        <Sidebar currentTab="" />
+        <Sidebar query={query} />
         <section className={styles.posts}>
           <PostList
             posts={posts}
             page={page}
+            query={query}
             countLabel={query ? `“${query}” 검색 결과` : '전체글'}
           />
           <ResponsiveAds />

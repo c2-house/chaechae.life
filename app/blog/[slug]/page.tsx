@@ -3,7 +3,8 @@ import { allPosts } from '@/lib/content';
 import Post from '@/components/Blog/Post';
 import PostNavigation from '@/components/Blog/PostNavigation';
 import Comments from '@/components/Blog/Comments';
-import Sidebar from '@/components/Layout/Sidebar';
+import { BlogFilters } from '@/components/Layout/Sidebar';
+import ReadingLayout from '@/components/Blog/ReadingLayout';
 import ResponsiveAds from '@/components/AdSense/ResponsiveAds';
 
 interface Props {
@@ -25,17 +26,14 @@ const PostPage = async ({ params }: Props) => {
   if (!post) notFound();
 
   return (
-    <div className="container-lg block lg:flex lg:gap-6">
-      <Sidebar currentTab="all" />
-      <main className="min-h-screen flex-1">
-        <section className="py-5">
-          <Post post={post} />
-          <PostNavigation allPosts={posts} currentIndex={currentIndex} />
-          <Comments />
-        </section>
-        <ResponsiveAds />
-      </main>
-    </div>
+    <ReadingLayout key={post.slug} filters={<BlogFilters />}>
+      <section className="py-5">
+        <Post post={post} />
+        <PostNavigation allPosts={posts} currentIndex={currentIndex} />
+        <Comments />
+      </section>
+      <ResponsiveAds />
+    </ReadingLayout>
   );
 };
 

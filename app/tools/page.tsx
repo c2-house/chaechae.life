@@ -1,30 +1,9 @@
 import Link from 'next/link';
-import {
-  ArrowUpRight,
-  Armchair,
-  CalendarCheck,
-  FileSpreadsheet,
-  FileDiff,
-  FilePlus2,
-  Scissors,
-  GalleryHorizontalEnd,
-  Crop,
-  Clapperboard,
-  CalendarDays,
-  Dices,
-  Film,
-  Globe,
-  ImageDown,
-  ShieldCheck,
-  Tags,
-  Timer,
-  TimerReset,
-  Users,
-} from 'lucide-react';
+import ToolDirectory from '@/components/Tools/ToolDirectory';
 import CollectionHeading from '@/components/Layout/CollectionHeading';
 import collection from '@/components/Layout/CollectionPage.module.css';
 import ToolAd from '@/components/AdSense/ToolAd';
-import { toolGroups, tools } from '@/constants/tools';
+import { tools } from '@/constants/tools';
 import styles from '@/components/Tools/Tools.module.css';
 import { siteUrl, toolboxBreadcrumbs, ToolJsonLd } from './tool-guide';
 import { toolboxMetadata } from './tool-page';
@@ -37,28 +16,6 @@ export const metadata = toolboxMetadata(
   '무료 온라인 도구함 · 추첨, 날짜 계산, PDF·CSV, 이미지·영상',
   description,
 );
-
-const icons = {
-  stopwatch: Timer,
-  'image-resizer': ImageDown,
-  'video-frame-extractor': Film,
-  'random-groups': Users,
-  'random-draw': Dices,
-  'time-sum': TimerReset,
-  'time-zone-converter': Globe,
-  'date-calculator': CalendarDays,
-  'unit-price': Tags,
-  'photo-privacy': ShieldCheck,
-  'random-seats': Armchair,
-  'business-day-calculator': CalendarCheck,
-  'csv-to-excel': FileSpreadsheet,
-  'text-diff': FileDiff,
-  'pdf-merge': FilePlus2,
-  'pdf-split': Scissors,
-  'image-merge': GalleryHorizontalEnd,
-  'photo-size': Crop,
-  'video-to-gif': Clapperboard,
-};
 
 const Page = () => (
   <main className={collection.page}>
@@ -86,34 +43,8 @@ const Page = () => (
         ],
       }}
     />
-    <CollectionHeading label="TOOLBOX" title="나만의 도구함" description={description} />
-    <div className={styles.toolGroups}>
-      {toolGroups.map((group) => (
-        <section key={group.title}>
-          <h2>{group.title}</h2>
-          <ul className={styles.toolGrid}>
-            {group.tools.map((tool) => {
-              const Icon = icons[tool.name];
-
-              return (
-                <li key={tool.name}>
-                  <Link href={tool.path} className={styles.toolCard}>
-                    <span className={styles.toolIcon} aria-hidden="true">
-                      <Icon size={28} />
-                    </span>
-                    <span className={styles.toolBody}>
-                      <strong>{tool.title}</strong>
-                      <span>{tool.description}</span>
-                    </span>
-                    <ArrowUpRight className={styles.toolArrow} size={22} aria-hidden="true" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      ))}
-    </div>
+    <CollectionHeading label="TOOLBOX" title="나만의 도구함" description={description} compact />
+    <ToolDirectory />
     <div className={styles.guide}>
       <section aria-labelledby="toolbox-chooser">
         <h2 className={styles.guideTitle} id="toolbox-chooser">
