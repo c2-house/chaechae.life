@@ -1,0 +1,88 @@
+.block {
+  margin-block: 1.65em;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #282c34;
+}
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  color: white;
+  background: #232631;
+  border-bottom: 1px solid #3c3f4a;
+  padding: 2px 8px 2px 14px;
+}
+.toolbar > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.78rem;
+  letter-spacing: 0.025em;
+  color: #c8c9d6;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 8px;
+  border-radius: 12px;
+  color: #ecedf6;
+  font-size: 0.825rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+.toolbar button[aria-pressed='true'] {
+  color: #d1caff;
+  background: #3b3755;
+}
+.toolbar button:hover {
+  background: #39404c;
+}
+.toolbar button:active {
+  background: #4a505f;
+}
+.block :is(button, pre):focus-visible {
+  outline: 2px solid #bcaeff;
+  outline-offset: -3px;
+}
+.block pre {
+  margin: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #697181 transparent;
+  border-radius: 0;
+}
+.block[data-wrap='true'] pre,
+.block[data-wrap='true'] pre * {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  min-width: 0;
+}
+.block[data-wrap='true'] pre code {
+  grid-template-columns: minmax(0, 1fr);
+}
+.block[data-wrap='true'] pre [data-line] {
+  padding-inline-start: 1.25em;
+  text-indent: -1.25em;
+}
+@media (max-width: 355px) {
+  .toolbar {
+    padding-inline: 8px;
+  }
+  .toolbar button {
+    padding-inline: 5px;
+  }
+}
+@media (prefers-contrast: more) {
+  .toolbar button {
+    border: 1px solid currentColor;
+  }
+}

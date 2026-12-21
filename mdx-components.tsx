@@ -1,5 +1,6 @@
 import type { MDXComponents } from 'mdx/types';
 import InarticleAds from '@/components/AdSense/InarticleAds';
+import ReadingTable from '@/components/Mdx/ReadingTable';
 import { CodeBlock } from '@/components/Mdx/CodeBlock';
 import { Callout, CustomLink, Flex } from '@/components/Mdx/Components';
 import { NextImage, Video } from '@/components/Mdx/Figure';
@@ -14,6 +15,7 @@ export const mdxComponents: MDXComponents = {
   Flex,
   Ads: InarticleAds,
   pre: CodeBlock,
+  table: ReadingTable,
 };
 
 export function useMDXComponents() {

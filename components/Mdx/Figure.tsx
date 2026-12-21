@@ -1,5 +1,8 @@
 import clsx from 'clsx';
 import Image from 'next/image';
+import { imageSize } from '@/lib/imageSize';
+import ImageZoom from './ImageZoom';
+import styles from './ImageZoom.module.css';
 
 interface VideoProps {
   src: string;
@@ -21,15 +24,18 @@ export const NextImage = ({
   fullWidth = true,
   path = '/blog',
 }: ImageProps) => {
+  const url = `/images${path}${src}`;
+  const size = imageSize(url);
+  const image = <Image src={url} alt={alt} {...size} className={clsx(styles.image, className)} />;
   return (
-    <figure>
-      <Image
-        src={`/images${path}${src}`}
-        alt={alt}
-        width={fullWidth ? 700 : 300}
-        height={fullWidth ? 365 : 300}
-        className={clsx('mx-auto', className)}
-      />
+    <figure className={clsx(styles.figure, !fullWidth && styles.compact)}>
+      {path === '/blog' && (size.width > 320 || size.height > 480) ? (
+        <ImageZoom src={url} alt={alt} caption={caption} {...size}>
+          {image}
+        </ImageZoom>
+      ) : (
+        image
+      )}
       {caption && <figcaption className="text-center">{caption}</figcaption>}
     </figure>
   );

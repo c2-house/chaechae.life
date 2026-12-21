@@ -57,6 +57,8 @@ const LinkPreview = ({ url }: { url: string }) => {
               src={data.favicon}
               alt="logo"
               className="!m-0 h-4 w-4"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setFailedFavicon(data.favicon)}
             />
@@ -73,6 +75,8 @@ const LinkPreview = ({ url }: { url: string }) => {
               src={data.image}
               alt={data.title}
               className="!m-0 h-full w-full object-cover"
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setFailedImage(data.image)}
             />
@@ -104,7 +108,7 @@ const Loading = () => {
   return (
     <div className="my-5 flex h-[88px] w-full items-center justify-center space-x-2 rounded border border-slate-200 sm:h-[116px] lg:my-6">
       <div aria-label="loading" role="status">
-        <LoadingIcon className="h-4 w-4 animate-spin stroke-slate-500" />
+        <LoadingIcon className="h-4 w-4 stroke-slate-500 motion-safe:animate-spin" />
       </div>
       <span className="text-xs font-medium text-slate-500">Loading...</span>
     </div>

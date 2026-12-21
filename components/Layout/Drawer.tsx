@@ -6,6 +6,7 @@ import { Dispatch, SetStateAction, useEffect, useRef } from 'react';
 
 import { navLinks } from '@/constants/pages';
 import { CloseIcon, LogoIcon } from '@/public/icons';
+import { cycleFocus } from './dialogFocus';
 import styles from './SiteChrome.module.css';
 
 interface Props {
@@ -39,22 +40,7 @@ const Drawer = ({ currentPath, isOpen, setIsOpen }: Props) => {
         setIsOpen(false);
       }
 
-      if (event.key !== 'Tab') return;
-
-      const focusableElements = panelRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled])',
-      );
-      if (!focusableElements?.length) return;
-
-      const firstElement = focusableElements[0];
-      const lastElement = focusableElements[focusableElements.length - 1];
-      if (event.shiftKey && document.activeElement === firstElement) {
-        event.preventDefault();
-        lastElement.focus();
-      } else if (!event.shiftKey && document.activeElement === lastElement) {
-        event.preventDefault();
-        firstElement.focus();
-      }
+      cycleFocus(panelRef.current, event);
     };
 
     const desktopQuery = window.matchMedia('(min-width: 768px)');

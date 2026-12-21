@@ -3,8 +3,9 @@ import type { BlogPost } from '@/lib/lifePosts';
 import PostListItem from './PostListItem';
 import BlogInfeedAds from '../AdSense/BlogInfeedAds';
 import Pagination from './Pagination';
-import TagModalButton from './TagModalButton';
-import MobileSearchButton from './MobileSearchButton';
+import Link from 'next/link';
+import { postTags } from '@/lib/content';
+import ListHeader from './ListHeader';
 import styles from './PostList.module.css';
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   page?: string;
   countLabel?: string;
   currentTab?: string;
+  query?: string;
   showHeader?: boolean;
   showAds?: boolean;
 }
@@ -21,31 +23,38 @@ const PostList = ({
   page,
   countLabel,
   currentTab,
+  query,
   showHeader = true,
   showAds = true,
 }: Props) => {
-  const currentPage = Number(page) || 1;
   const postsPerPage = 10;
   const totalPages = Math.ceil(posts.length / postsPerPage);
 
+  const requestedPage = Number(page);
+  const currentPage =
+    Number.isSafeInteger(requestedPage) && requestedPage > 0
+      ? Math.min(requestedPage, totalPages || 1)
+      : 1;
   const startIndex = (currentPage - 1) * postsPerPage;
   const endIndex = startIndex + postsPerPage;
   const currentPosts = posts.slice(startIndex, endIndex);
 
-  if (posts.length === 0) return <div className={styles.empty}>글이 없습니다.</div>;
-
   return (
     <>
       {showHeader && (
-        <div className={styles.listHeader}>
-          <div className={styles.listLabel}>
-            {countLabel}
-            <span className={styles.count}>({posts.length})</span>
-          </div>
-          <div className="flex min-w-0 items-center gap-2">
-            <MobileSearchButton />
-            <TagModalButton currentTab={currentTab} />
-          </div>
+        <ListHeader
+          key={JSON.stringify([currentTab, query, page])}
+          label={countLabel}
+          count={posts.length}
+          currentTab={currentTab}
+          query={query}
+          tags={postTags}
+        />
+      )}
+      {posts.length === 0 && (
+        <div className={styles.empty}>
+          <p>{query ? '일치하는 글이 없습니다.' : '글이 없습니다.'}</p>
+          {showHeader && <Link href="/blog">전체 글 보기</Link>}
         </div>
       )}
       <ul>

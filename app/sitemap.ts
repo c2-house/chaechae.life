@@ -1,8 +1,8 @@
 import { MetadataRoute } from 'next';
-import { allPosts, allProjects } from '@/lib/content';
-import { authors, navLinks, tags } from '@/constants/pages';
+import { allPosts, allProjects, postTags } from '@/lib/content';
+import { authors, navLinks } from '@/constants/pages';
 import { tools } from '@/constants/tools';
-import { slugify } from '@/components/Blog/utils';
+import { slugify, tagSlug } from '@/components/Blog/utils';
 
 const sitemap = (): MetadataRoute.Sitemap => {
   const navbarPages = navLinks
@@ -29,8 +29,8 @@ const sitemap = (): MetadataRoute.Sitemap => {
     lastModified: new Date(post.date),
   }));
 
-  const tagPages = tags.map((tag) => ({
-    url: `https://chaechae.life/blog/tag/${slugify(tag)}`,
+  const tagPages = postTags.map((tag) => ({
+    url: `https://chaechae.life/blog/tag/${tagSlug(tag)}`,
     lastModified: new Date(),
   }));
 

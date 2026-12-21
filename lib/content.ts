@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { collectTags } from '@/components/Blog/utils';
 import { authors } from '@/constants/pages';
 
 interface MetadataContext {
@@ -83,6 +84,8 @@ export const allPosts = readCollection('posts', posts, postFields).map(
     source,
   }),
 );
+
+export const postTags = collectTags(allPosts);
 
 export const allProjects = readCollection('projects', projects, projectFields).map(
   ({ fields, slug, source }) => ({

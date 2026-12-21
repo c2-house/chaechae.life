@@ -131,3 +131,12 @@
     height: 72px;
   }
 }
+
+@media (max-width: 767px) {
+  .compact.heading {
+    padding-block: 12px 19px;
+  }
+  .compact .description {
+    display: none;
+  }
+}
