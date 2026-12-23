@@ -1,0 +1,190 @@
+---
+title: 'tastelab 사용법, 코딩 에이전트가 UI를 만들기 전에 스케치를 보여주고 고르게 하기'
+description: '코딩 에이전트가 UI를 만들기 전에 레이아웃 비교, 문구 후보, 스케치를 브라우저 탭에 띄우고 사람이 고른 결과를 돌려받는 로컬 MCP 서버 tastelab을 Linux에서 설치해, A/B 선택, 문구 직접 수정, 댓글 핀, Build this까지의 흐름과 반환값을 확인한 결과를 정리합니다.'
+author: mingke
+date: 2026/12/23
+tags: [AI, Tools, MCP]
+thumbnail: /tastelab-ui-sketch-mcp/00.webp
+---
+
+### 목차
+
+## AI에게 화면을 맡길 때 말이 잘 안 통하는 지점
+
+코딩 에이전트에게 가격 페이지나 온보딩 화면을 만들어 달라고 하면, 결과물이 나온 뒤에야 `생각보다 답답하다`거나 `이 버튼 문구는 아니다` 같은 판단이 나오는 경우가 많습니다. 디자인은 말로 설명하기보다 보고 고르는 편이 빠른데, 채팅창에서는 원하는 모습을 문장으로 옮겨야 하니 수정이 여러 번 반복되기 쉽습니다. AI에게 원하는 화면을 설명하는 표현은 [바이브코딩 UI 디자인 용어 정리](/blog/vibe-coding-ui-design-terms)에 모아 두었지만, 그래도 레이아웃의 밀도나 문구의 톤은 직접 봐야 판단되는 부분이 남습니다.
+
+**tastelab**(PostHog/tastelab)은 이 순서를 바꿔 보는 도구입니다. 에이전트가 코드를 작성하기 전에 스케치 HTML을 만들어 로컬 MCP 서버로 보내고, tastelab은 그 스케치를 브라우저 탭에 띄웁니다. 사람은 탭에서 둘 중 하나를 고르거나, 문구를 직접 고치거나, 스케치 위에 댓글을 답니다. 그 결과가 다시 에이전트에게 JSON으로 돌아가고, 에이전트는 다음 스케치를 보내거나 `Build this` 응답을 받고 구현을 시작합니다.
+
+2026년 12월 23일 확인 기준 GitHub 스타는 743개이고, whatstrending.ai 스냅샷으로는 최근 7일 동안 495개가 늘었습니다. 최신 릴리스는 v0.2.1(2026년 12월 22일 04:57 KST)입니다. 이번 글에서는 Debian Linux에서 tastelab 0.2.1을 설치하고, 에이전트 대신 MCP 클라이언트 역할의 작은 스크립트로 `present_batch`를 호출한 뒤, headless Chrome에서 선택 버튼을 눌러 가격 페이지 시안을 4단계까지 좁혀 봤습니다. Claude Code나 Codex에 실제로 등록해 에이전트가 스케치를 만들게 하는 단계는 실행하지 않았으므로, 그 부분은 공식 README 기준으로 구분해 적었습니다.
+
+## tastelab의 구성과 항목 종류
+
+tastelab은 Rust로 만든 단일 바이너리이고, MCP 서버와 로컬 웹 UI를 함께 띄웁니다. 흐름은 세 부분으로 나뉩니다.
+
+<Image
+  src="/tastelab-ui-sketch-mcp/01-architecture-flow.webp"
+  alt="코딩 에이전트가 present_batch로 스케치를 보내면 tastelab이 127.0.0.1:4179 브라우저 탭에 띄우고, 사람의 선택 결과가 JSON으로 에이전트에게 돌아가는 흐름도"
+  caption="tastelab 흐름. 스케치 HTML은 에이전트가 만들고, 선택은 사람이 브라우저에서 합니다."
+/>
+
+| 구성 요소 | 역할 | 이번에 확인한 내용 |
+| --- | --- | --- |
+| `tastelab mcp` | stdio MCP 서버와 로컬 웹 UI를 함께 시작 | `--no-open`으로 브라우저 자동 열기 끔 |
+| `tastelab serve` | 여러 에이전트 세션이 탭 하나를 같이 쓰는 HTTP 데몬 | 공식 README 기준, 실행하지 않음 |
+| `tastelab init` | 프로젝트 스타일을 적는 `.tastelab/tastelab.toml` 생성 | 기본 토큰과 `port = 4179` 생성 확인 |
+| 웹 UI | `127.0.0.1:4179`에서 스케치와 선택 버튼 표시 | headless Chrome으로 접속 |
+| 세션 기록 | `.tastelab/sessions/session-…/session.json`과 스케치 HTML 저장 | 프로젝트 폴더 안에 생성됨 |
+
+MCP 도구는 `present_batch`와 `get_session` 두 개뿐입니다. `present_batch`는 세션을 새로 시작하거나 기존 세션에 다음 묶음을 보내고, 사람이 버튼을 누를 때까지 기다렸다가 결과를 돌려줍니다. `get_session`은 기다리지 않고 세션 상태와 이전 단계의 응답을 읽습니다.
+
+에이전트가 보낼 수 있는 항목 종류는 공식 README 기준으로 다음과 같습니다.
+
+| 종류 | 보여 주는 것 | 사람의 응답 |
+| --- | --- | --- |
+| `pair` | 스케치 두 개를 나란히 | 왼쪽·오른쪽 선택 또는 Neither |
+| `ui`, `animation` | HTML·CSS·JS로 만든 화면 하나 | Keep going, Not right |
+| `copy` | 문구 후보 2~3개 | 후보 선택, 문구 직접 수정 |
+| `url` | 로컬 개발 서버 화면 | localhost 주소만 허용 |
+| `question` | 글로 묻는 질문 | 자유 입력, 단일·복수 선택, 1~5 척도, 손그림 |
+
+MCP 서버의 초기화 응답에 들어 있는 안내문을 보면, 한 번에 항목 하나를 보내 한 화면에서 클릭 한 번으로 넘어가게 하고, 말로 묻기보다 그림으로 보여 주라고 권하고 있습니다. 처음부터 작은 차이보다 구조가 다른 두 방향을 `pair`로 보여 주라는 내용도 있었습니다.
+
+<Ads />
+
+## Linux 설치와 버전 확인
+
+공식 README의 Linux 설치 방법은 설치 스크립트 한 줄입니다. 스크립트는 릴리스 압축 파일을 받고 SHA-256 체크섬을 확인한 뒤 `~/.local/bin/tastelab`에 넣습니다. 이번에는 홈 디렉터리를 건드리지 않도록 설치 위치를 작업 폴더로 바꿔 실행했습니다.
+
+```bash
+# 공식 설치 명령 (Linux/macOS)
+curl -fsSL https://raw.githubusercontent.com/PostHog/tastelab/main/install.sh | sh
+
+# 이번에는 설치 위치만 바꿔 실행
+TASTELAB_INSTALL_DIR=/workspace/chaechae-run-2026-12-23/bin sh install.sh
+# Downloading tastelab (latest) for linux-x64...
+# Installed tastelab to /workspace/chaechae-run-2026-12-23/bin/tastelab
+
+tastelab --version
+# tastelab 0.2.1
+```
+
+릴리스의 `tastelab-linux-x64.tar.gz.sha256` 값과 직접 계산한 해시도 같았습니다. 이어서 연습용 폴더에서 `tastelab init`을 실행하니 `.tastelab/tastelab.toml`이 만들어졌습니다. 이 파일에는 스케치에 넣을 CSS 변수와 폰트를 적을 수 있고, 선택 사항이라 없어도 동작합니다.
+
+## MCP로 스케치를 보내고 A/B 비교 받기
+
+Claude Code가 로그인되어 있지 않은 환경이라, 에이전트 대신 stdio로 tastelab에 붙는 작은 Node 스크립트를 만들어 `initialize`, `tools/list`, `tools/call`을 보냈습니다. `tools/list`에는 앞서 말한 두 도구가 나왔습니다. 실습 주제는 강의 사이트의 가격 페이지로 정하고, 카드 3개를 나란히 놓은 안과 기능 비교표 안을 직접 HTML로 작성해 `pair`로 보냈습니다.
+
+```json
+{
+  "name": "present_batch",
+  "arguments": {
+    "title": "강의 사이트 가격 페이지",
+    "goal": "가격 페이지 레이아웃 방향 정하기",
+    "items": [{
+      "id": "layout-pair",
+      "kind": "pair",
+      "title": "가격 페이지 레이아웃",
+      "question": "가격 페이지는 카드형과 비교표 중 어느 쪽이 더 마음에 드시나요?",
+      "pair": {
+        "left_label": "A. 카드 3개 나란히",
+        "left_html": "<!doctype html>...",
+        "right_label": "B. 기능 비교표",
+        "right_html": "<!doctype html>..."
+      }
+    }]
+  }
+}
+```
+
+서버 로그에는 `Session '강의 사이트 가격 페이지' step 1 ready`와 세션 주소가 찍혔고, 브라우저로 열면 두 스케치가 나란히 보였습니다. 처음 열었을 때는 익명 사용 데이터를 공유할지 묻는 창이 먼저 떠서 `Don't share`를 눌렀습니다. 스케치는 `sandbox="allow-scripts"`가 걸린 iframe 안에 들어가 있었습니다.
+
+<Image
+  src="/tastelab-ui-sketch-mcp/02-layout-pair.webp"
+  alt="tastelab Step 1 화면에서 카드형 가격 페이지와 기능 비교표 가격 페이지가 나란히 보이고, 아래에 B를 고른 뒤 돌아온 JSON 일부가 표시된 화면"
+  caption="Step 1의 A/B 비교 화면과 B를 고른 뒤 돌아온 응답 일부"
+/>
+
+오른쪽 B의 `Pick`을 누르자 화면은 `The agent is working on step 2`로 바뀌었고, 기다리던 `present_batch`가 바로 응답을 돌려줬습니다. 응답의 `feedback.items[0].preferred_variant`는 `"right"`였고, `action`은 `"continue"`, `next_step_hint`에는 같은 `session_id`로 `present_batch`를 다시 부르라는 안내가 들어 있었습니다. 따로 다음 버튼을 누르지 않아도 `Pick` 한 번으로 응답이 전송되는 방식이라, 한 단계가 클릭 한 번으로 끝납니다.
+
+## 문구 수정, 댓글 핀, Build this
+
+두 번째 단계에서는 비교표 위에 들어갈 제목과 버튼 문구를 직설적인 톤, 친근한 톤, 혜택 강조 톤 세 가지로 만들어 `copy` 항목으로 보냈습니다. 화면에는 후보마다 제목과 버튼 문구가 입력 칸으로 표시됐고, 그 자리에서 고칠 수 있었습니다.
+
+<Image
+  src="/tastelab-ui-sketch-mcp/03-copy-edit.webp"
+  alt="tastelab Step 2 화면에서 문구 후보 3가지가 입력 칸으로 보이고, C의 버튼 문구를 고친 뒤 돌아온 copy_edits 결과가 표시된 화면"
+  caption="Step 2의 문구 후보 화면. C의 버튼 문구를 `전체 강의 보러 가기`에서 `전체 강의 시작하기`로 고쳤습니다."
+/>
+
+C의 버튼 문구를 `전체 강의 보러 가기`에서 `전체 강의 시작하기`로 고치고 아래 메모 칸에 이유를 적은 뒤 C의 `Pick`을 눌렀습니다. 돌아온 결과에는 `preferred_variant: "benefit"`와 함께 `copy_edits`가 들어 있었고, 수정 전 문구와 수정 후 문구가 `before`, `after`로 나뉘어 기록됐습니다. 메모는 `overall_note`로 돌아왔습니다. 고른 후보뿐 아니라 사람이 바꾼 글자까지 그대로 전달되니, 에이전트가 문구를 다시 추측할 필요가 줄어듭니다.
+
+세 번째 단계에서는 고른 문구를 반영하고 베이직 열을 강조한 비교표를 `ui` 항목으로 보냈습니다. 여기서는 `Comment on the sketch`를 누르고 버튼 근처를 클릭해 `버튼이 표 왼쪽 끝에 붙어 있어요. 표 가운데로 옮겨 주세요`라는 댓글을 달았습니다.
+
+<Image
+  src="/tastelab-ui-sketch-mcp/04-pin-comment.webp"
+  alt="tastelab Step 3 비교표 시안에 댓글 핀 1번이 달린 화면, Build this 이후의 History 목록, 돌아온 pin_comments 내용"
+  caption="Step 3에서 단 댓글 핀과, 세션이 끝난 뒤 History에 남은 4단계 기록"
+/>
+
+`Keep going`을 누르자 `pin_comments`에 댓글 내용과 위치(`x_pct: 29`, `y_pct: 62`)가 담겨 돌아왔고, `verdict`는 `"accept"`였습니다. 다만 `target`은 `td: "라이브 Q&A"`로 기록됐습니다. 버튼 쪽을 겨냥해 댓글을 달았지만 핀이 바로 위 표 칸을 가리킨 셈이라, 에이전트는 댓글 문장과 위치를 함께 보고 어느 부분을 말하는지 판단해야 합니다.
+
+네 번째 단계에서는 버튼을 가운데로 옮긴 비교표를 보내고 `Build this`를 눌렀습니다. 응답의 `action`은 `"finish"`였고, `next_step_hint`에는 사용자가 이 방향에 만족했으니 루프를 끝내고 저장소에 구현하라는 문장이 들어 있었습니다. 브라우저에는 `The agent is building your pick`이 표시됐고, History에는 1~3단계가 `Answered`, 4단계가 `Picked to build`로 남았습니다. 마지막으로 `get_session`을 호출하니 `status`는 `finished`였고, 네 단계의 응답이 `feedbacks` 배열에 순서대로 들어 있었습니다.
+
+<Ads />
+
+## Claude Code·Codex 연결 방법 (공식 문서 기준)
+
+실제 에이전트에 등록하는 단계는 실행하지 않았으므로 공식 README의 명령을 옮깁니다.
+
+```bash
+# Claude Code
+claude mcp add --transport stdio tastelab -- tastelab mcp
+
+# Codex
+codex mcp add tastelab -- tastelab mcp
+```
+
+Cursor, OpenCode, Pi는 각 도구의 MCP 설정 파일에 `tastelab mcp`를 등록합니다. 프로젝트에 설정을 함께 두려면 `.mcp.json`에 아래처럼 적습니다.
+
+```json
+{
+  "mcpServers": {
+    "tastelab": {
+      "command": "tastelab",
+      "args": ["mcp"]
+    }
+  }
+}
+```
+
+에이전트에게 보낼 요청은 공식 README의 예시를 참고해 한국어로 이렇게 쓸 수 있습니다.
+
+```text
+코드를 고치기 전에 tastelab을 먼저 사용해 주세요.
+강의 사이트 가격 페이지를 카드형과 비교표 두 가지로 스케치해서 보여 주고,
+제가 고른 방향과 수정한 문구를 반영해 다음 단계를 보내 주세요.
+제가 Build this를 누르면 그때 실제 페이지를 만들어 주세요.
+```
+
+## 장점과 부담
+
+직접 확인해 보니 tastelab의 장점은 사람의 판단을 구조화된 값으로 돌려준다는 점입니다. 어느 쪽을 골랐는지(`preferred_variant`), 문구를 어떻게 바꿨는지(`copy_edits`), 어디를 고쳐 달라고 했는지(`pin_comments`)가 나뉘어 오기 때문에 채팅으로 `두 번째가 나은데 버튼은 좀…`이라고 설명하는 것보다 해석할 여지가 적습니다. 로컬에서만 돌고 모델 호출이 없다는 점도 부담이 적습니다.
+
+반대로 스케치의 품질은 에이전트가 만드는 HTML에 달려 있습니다. tastelab 자체는 화면을 디자인하지 않고 보여 주고 답을 받는 역할만 합니다. 그리고 `present_batch`는 사람이 누를 때까지 기다리기 때문에, 자리를 비우면 그 호출도 계속 대기합니다. 응답이 늦어질 때는 `timeout_secs`를 주거나 `get_session`으로 상태를 확인하는 방법이 스키마와 도구 설명에 나와 있습니다. 웹 UI의 버튼과 안내 문구는 영어로 되어 있어서, 한국어 스케치를 띄워도 조작 부분은 영어로 보입니다.
+
+이미 만들어진 화면의 AI스러운 부분을 찾아 고치는 [unslop-anything](/blog/unslop-anything-windows)이나 디자인 규칙을 적용하는 [anti-slop](/blog/anti-slop-ui-rules)이 결과물을 다듬는 도구라면, tastelab은 만들기 전에 방향을 정하는 쪽에 가깝습니다. 화면이 바뀐 뒤 데모 영상을 다시 찍는 [TabRetake](/blog/tabretake-demo-video)와도 쓰임새가 다릅니다.
+
+## 권한·사용 정보·비용
+
+공식 README의 보안 모델에는 tastelab이 `127.0.0.1`에만 바인딩한다고 적혀 있고, 이번에도 4179 포트가 `127.0.0.1`에서만 열린 것을 확인했습니다. 스케치 iframe은 `allow-same-origin` 없이 `allow-scripts`만 쓰므로 스케치 안의 JavaScript가 로컬 REST 경로를 읽을 수 없다고 설명합니다. `url` 항목은 `localhost`와 `127.0.0.1` 주소만 허용하고, `css_files`는 프로젝트 폴더 밖의 경로를 거부합니다.
+
+사용 정보는 처음 열 때 나오는 동의 창에서 선택하며, 안내문에는 어떤 버튼을 쓰는지, 오류, 탭 화면 기록을 보낸다고 적혀 있습니다. 이번에는 동의 창에서 `Don't share`를 선택했습니다. 라이선스는 저장소의 `Cargo.toml`에 MIT로 적혀 있고, 도구 자체는 무료이며 모델을 호출하지 않습니다. 비용이 생긴다면 스케치를 만드는 코딩 에이전트 쪽의 사용량입니다.
+
+정리하면, 에이전트에게 UI를 맡길 때마다 결과물을 보고 다시 설명하는 과정이 반복된다면, 가격 페이지처럼 방향이 여러 갈래인 화면 하나부터 tastelab으로 먼저 골라 볼 만합니다. 다만 에이전트가 어떤 스케치를 내놓는지에 따라 쓸모가 달라지므로, 처음에는 `pair` 하나로 크게 다른 두 방향을 비교하는 데서 시작해 보시길 권합니다.
+
+## 참고자료
+
+- [tastelab 공식 GitHub 저장소 (PostHog/tastelab)](https://github.com/PostHog/tastelab)
+- [tastelab 릴리스](https://github.com/PostHog/tastelab/releases)
+- [Show HN: TasteLab, iterative UI design with agents](https://news.ycombinator.com/item?id=50922646)
+- [MCP(Model Context Protocol) 알아보기](/blog/mcp-study)
