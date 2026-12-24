@@ -1,0 +1,152 @@
+---
+title: 'Patchbay 사용법, Claude Code·Codex·OpenCode 에이전트 작업을 실시간 지도로 보고 리플레이하기'
+description: '로컬의 Claude Code, Codex, OpenCode 세션과 서브에이전트, 도구 호출을 의존성 0개 웹 대시보드로 보여 주는 오픈소스 Patchbay를 Linux에서 실행해, 테스트 통과, 샘플 트랜스크립트 실시간 감지, 세션 리포트 API, DNS 리바인딩 차단까지 확인한 결과를 정리합니다.'
+author: mingke
+date: 2026/12/24
+tags: [AI, Tools, Nodejs]
+thumbnail: /patchbay-agent-live-map/00.webp
+---
+
+### 목차
+
+## 에이전트를 여러 개 띄울 때 생기는 시야 문제
+
+`Claude Code`나 `Codex`, `OpenCode`를 프로젝트별로 여러 터미널에 띄워 두다 보면, 어느 세션이 아직 작업 중이고 어느 세션이 권한 승인이나 질문에서 멈춰 있는지 놓치기 쉽습니다. 특히 리드 에이전트가 서브에이전트를 여럿 호출하는 작업을 돌릴 때는, 어떤 도구나 MCP 서버에서 시간이 걸렸는지 터미널 로그만 스크롤해서는 흐름을 파악하기가 생각보다 번거롭습니다. 여러 에이전트를 한 작업공간에 모아 두는 쪽은 [Herdr 로컬 멀티 에이전트 워크스페이스](/blog/herdr-agent-workspace)나 [Hoprig 멀티 머신 웹 대시보드](/blog/hoprig-agent-dashboard) 같은 도구로 해결할 수 있지만, 세션 안에서 서브에이전트와 도구가 어떻게 엮여 돌아가는지 사후에 되감아 보는 용도는 또 다릅니다.
+
+**Patchbay**(ktataa/patchbay)는 이 지점에 초점을 맞춘 로컬 전용 모니터링 도구입니다. 에이전트를 직접 실행하거나 제어하지 않고, 이미 컴퓨터에 쌓이는 로컬 트랜스크립트와 OpenCode V2 서비스만 읽기 전용으로 감시해 브라우저 화면에 실시간 그래프와 리플레이로 보여 줍니다. npm 외부 의존성이 하나도 없고 Node.js 20 이상만 있으면 바로 실행되는 가벼운 구조가 특징입니다.
+
+2026년 12월 24일 확인 기준 GitHub 저장소는 2026년 12월 17일 공개된 v0.1.0 버전이며, 스타 163개, 포크 14개, MIT 라이선스입니다. 2026년 12월 19일에는 Show HN에 올라 29점을 받았습니다. 이번 글에서는 Debian Linux(`Node.js v24.24.0`) 환경에서 저장소를 클론해 `npm test` 자가 점검을 돌리고, 격리된 `CLAUDE_CONFIG_DIR`과 `CODEX_HOME`에 샘플 JSONL 트랜스크립트를 넣어 `http://localhost:4317` 대시보드, SSE 실시간 스트림, `/api/report` 세션 리포트, Host 헤더 보안 차단까지 직접 확인해 봤습니다. 실제 로그인된 Claude Code·Codex·OpenCode 세션 연동과 macOS 전용 터미널 포커스 기능은 실행하지 않았으므로 공식 README 기준으로 구분해 적었습니다.
+
+## Patchbay의 구성과 동작 방식
+
+Patchbay는 `server.js`, `opencode.js`, `patterns.js`, `public/` 네 축으로 이뤄집니다. 별도 빌드 과정이나 데이터베이스 없이 Node.js 내장 모듈만으로 파일 시스템 감시와 HTTP·SSE 서버를 모두 처리합니다.
+
+<Image
+  src="/patchbay-agent-live-map/01-architecture-flow.webp"
+  alt="Patchbay가 로컬의 Claude Code, Codex 트랜스크립트와 OpenCode V2 서비스를 읽기 전용으로 감시해 server.js SSE 스트림으로 브라우저 대시보드에 전달하는 구조도"
+  caption="Patchbay v0.1.0 로컬 읽기 전용 아키텍처. 에이전트를 제어하지 않고 로컬 기록만 읽어 화면을 구성합니다."
+/>
+
+| 파일·모듈 | 역할 | 이번에 확인한 내용 |
+| --- | --- | --- |
+| `server.js` | `~/.claude/projects`, `~/.codex/sessions` 감시 및 HTTP·SSE 서버 | `127.0.0.1:4317` 바인딩, 40ms 배치 SSE 전송 확인 |
+| `opencode.js` | OpenCode V2 로컬 서비스 이벤트 스트림 조회 | `npm test` 내 OpenCode 픽스처 통과 확인 |
+| `patterns.js` | 워커 스레드에서 최근 60일 기록의 반복 패턴 분석 | 공식 README·코드 기준, 장기 실세션 스캔은 미실행 |
+| `public/` | 사이드바, 에이전트 그래프, 리플레이 스크러버, 리포트 UI | headless Chrome으로 `http://localhost:4317` 화면 확인 |
+
+지원 범위는 에이전트마다 차이가 있습니다. 공식 README 기준으로 `Claude Code`는 실시간 그래프, 서브에이전트 중첩, 백그라운드 명령, 리플레이, 세션 리포트, `Patterns` 분석까지 가장 폭넓게 지원합니다. `OpenCode`는 실험적 V2 API(2.6.4 테스트 기준)로 실시간 보기·리플레이·`Patterns`를 지원하지만 세션 리포트와 터미널 포커스는 빠집니다. `Codex`는 세션 목록과 실시간 상태 추적 위주의 기본 지원이며, 서브에이전트와 `Patterns`는 아직 Claude Code와 OpenCode 전용입니다.
+
+<Ads />
+
+## Linux 설치와 자가 테스트 확인
+
+공식 README에서는 저장소를 클론해 실행하거나 `npx github:ktataa/patchbay`로 바로 띄우는 두 가지 방법을 안내합니다. 외부 패키지가 없기 때문에 `npm install` 단계 자체가 필요 없습니다.
+
+```bash
+# 1. 저장소 클론 및 자가 테스트 (이번 실행에서 확인)
+git clone --depth 1 https://github.com/ktataa/patchbay.git
+cd patchbay
+npm test
+# 출력:
+# > patchbay@0.1.0 test
+# > node test.js
+# ok (8 agents parsed, OpenCode fixtures passed)
+
+# 2. 공식 바로 실행 명령 (README 안내, 이번에는 클론 방식으로 실행)
+npx github:ktataa/patchbay
+```
+
+`npm test`를 실행하면 1초 안에 로컬 픽스처로 Claude Code·Codex 트랜스크립트 파싱, 실시간 갱신, 리플레이, `Patterns` 로직을 점검하고 `ok (8 agents parsed, OpenCode fixtures passed)`를 출력합니다. 기본 포트는 `4317`이고, 이미 사용 중이면 `PORT=4318 npm start`처럼 환경 변수로 바꿀 수 있습니다.
+
+## 샘플 트랜스크립트로 실시간 대시보드와 리포트 확인
+
+이 리눅스 환경에는 Claude Code나 Codex 계정이 로그인되어 있지 않기 때문에, 홈 디렉터리를 건드리지 않고 `CLAUDE_CONFIG_DIR`과 `CODEX_HOME` 환경 변수로 격리된 임시 폴더를 지정해 실습했습니다. `server.js`가 도구 자체와 같은 환경 변수 오버라이드를 그대로 지원해서 테스트 환경을 분리하기가 편했습니다.
+
+격리 폴더 안에는 다음 세 가지 시나리오의 샘플 JSONL 트랜스크립트를 넣었습니다.
+
+- `sess-checkout-fix`: 리드 에이전트가 `Read`, `Edit`, `Bash`, `github` MCP 도구를 호출하고 `Explore`·`Test` 서브에이전트 2개를 병렬로 띄운 뒤, 자동 컨텍스트 컴팩션(`48,200 → 16,400` 토큰)을 거쳐 완료된 Claude Code 세션
+- `sess-db-migration`: `AskUserQuestion` 도구 호출 상태에서 사용자 답변을 기다리는 Claude Code 세션
+- `rollout-2026-12-24-demo`: `shell_command` 도구를 실행한 Codex 세션
+
+이 폴더를 바라보게 서버를 띄우니 즉시 5개 에이전트(리드 세션 3개 + 서브에이전트 2개)를 읽어 들였습니다.
+
+```bash
+CLAUDE_CONFIG_DIR=/workspace/.../demo-home/claude \
+CODEX_HOME=/workspace/.../demo-home/codex \
+PORT=4317 node patchbay/server.js
+# 출력:
+# Patchbay on http://localhost:4317  (5 agents from the last 24 h)
+```
+
+브라우저로 `http://localhost:4317`을 열면 프로젝트별로 묶인 사이드바와 상태별 카드가 바로 표시됩니다.
+
+<Image
+  src="/patchbay-agent-live-map/02-dashboard-live.webp"
+  alt="Patchbay 로컬 대시보드 화면. 보라색 Needs you 영역에 질문 대기 중인 세션 1개, 노란색 Working now 영역에 Codex 세션 1개, 청록색 Recently 영역에 3개 에이전트 팀 세션이 표시됨"
+  caption="격리된 샘플 JSONL 트랜스크립트로 띄운 Patchbay 대시보드(127.0.0.1:4317). 승인·질문 대기 세션이 맨 위에 고정됩니다."
+/>
+
+화면 구성을 보면 상태 색상이 직관적입니다. 보라색(`Needs you`)은 권한 승인이나 질문 답변을 기다리는 세션으로 사이드바 최상단에 고정됩니다. 노란색(`Working now`)은 작업 중인 세션, 청록색(`Recently`)은 최근 완료된 세션입니다. `Fix checkout coupon race condition` 카드 아래에 `Team of 3 agents`라고 표시된 것처럼, `subagents/` 폴더의 JSONL을 부모 세션 아래로 자동 중첩해 줍니다.
+
+이어서 Patchbay가 내부적으로 제공하는 `/api/report/c:sess-checkout-fix` 엔드포인트를 조회해 세션 리포트 집계 결과도 확인했습니다.
+
+```bash
+curl -s "http://127.0.0.1:4317/api/report/c%3Asess-checkout-fix"
+```
+
+실제 반환된 JSON의 핵심 항목을 표로 정리하면 다음과 같습니다.
+
+| 리포트 항목 | 이번 샘플 세션 관측값 | 설명 |
+| --- | --- | --- |
+| 비용 (`cost.usd`) | `$0.148` (`claude-sonnet-4-6`) | Claude Code가 종료 시 기록한 `cost-state` 기준 |
+| 토큰 (`tokens`) | 입력 `10,460`, 캐시 읽기 `79,500`, 출력 `1,700` | 응답 단위 중복 집계 방지 처리됨 |
+| 시작 로드 (`startup`) | 스킬 6개, MCP `github`·`postgres`, `CLAUDE.md` | 첫 프롬프트 전에 로드된 도구·메모리 요약 |
+| 컨텍스트 컴팩션 | 1회 (`48,200 → 16,400`, 자동, `3.2s`) | 컨텍스트가 줄어든 시점과 소요 시간 기록 |
+| MCP 호출 통계 | `github` 1회(4초), `postgres` 1회(30초) | 서버별 호출 횟수, 오류 수, 중앙값 지연시간 |
+| 서브에이전트 | `Explore`(78초), `Test`(82초) | 헬퍼별 실행 시간, 액션 수, 토큰 사용량 |
+
+컨텍스트가 커지면서 자동 컴팩션이 언제 일어났는지 숫자로 바로 보이는 점이 인상적이었습니다. 긴 로그나 도구 출력 때문에 컨텍스트가 자주 차는 문제를 줄이고 싶다면 [context-mode로 에이전트 컨텍스트에서 긴 출력 빼내기](/blog/context-mode-agent-sandbox) 글과 함께 보시면 맥락이 이어집니다.
+
+<Ads />
+
+## Claude Code·Codex·OpenCode와 함께 쓰기
+
+공식 README 기준으로 실제 작업 환경에서 Patchbay를 붙이는 과정은 따로 설정 파일을 만질 필요가 없습니다. `npm start`로 서버만 띄워 두면 기본 경로인 `~/.claude/projects`, `~/.claude/sessions`, `~/.codex/sessions`를 최근 24시간(`LOOKBACK_HOURS`로 조절 가능) 범위에서 자동으로 읽습니다. OpenCode V2를 쓸 때는 `opencode`가 `PATH`에 있고 `opencode service status`에 로컬 `127.0.0.1` 주소가 보이면 15초마다 연결 상태를 확인해 자동으로 붙습니다.
+
+실제 코딩 에이전트와 함께 쓸 때 유용한 기능 두 가지는 공식 README 기준으로 다음과 같이 동작합니다.
+
+- **프롬프트별 리플레이**: 하단 바에 내가 보낸 프롬프트마다 실행(Run)이 하나씩 쌓입니다. 하나를 고르면 1×에서 256× 배속으로 리드 에이전트와 서브에이전트, 도구 노드가 켜지고 꺼지는 과정을 재생할 수 있고, 스크러버 위에 컴팩션(◆), 차단·거부된 호출(✕), 사용자 개입(●), 스킬 로드(✦), PR 생성(⚑) 마커가 찍힙니다. `Copy summary` 버튼으로 실행 요약을 마크다운으로 복사할 수도 있습니다.
+- **Patterns(반복 작업 분석)**: 상단 `Patterns` 화면에서는 `patterns.js` 워커 스레드가 최근 60일(`PATTERN_DAYS`) 기록을 훑어, 매 세션마다 에이전트가 같은 파일을 다시 탐색하거나 같은 오류가 반복되는 프로젝트를 찾아 줍니다. `CLAUDE.md`나 `AGENTS.md`에 어떤 안내를 추가하면 탐색 횟수를 줄일 수 있는지 근거 세션과 함께 보여 주는 방식입니다.
+
+여러 워크트리나 브랜치에서 에이전트를 동시에 돌리는 흐름이라면 [Orca로 Codex 워크트리 관리하기](/blog/orca-codex-worktrees) 같은 오케스트레이션 도구 옆에 Patchbay 탭을 하나 열어 두는 조합이 잘 맞습니다. 브라우저 탭 제목에 `(2) Patchbay`처럼 승인 대기 중인 세션 수가 표시되므로, 다른 작업을 하다가도 멈춘 에이전트를 빨리 알아챌 수 있습니다.
+
+## 장점과 부담
+
+직접 띄워 보고 코드를 훑어보며 느낀 장점과 한계는 꽤 분명합니다.
+
+**장점**
+
+- **가볍고 설치 부담이 없음**: npm 의존성이 0개라 공급망 위험이나 패키지 충돌 걱정이 없고, `git clone` 직후 바로 실행됩니다.
+- **추정치 없는 정확한 숫자**: 공식 README에서도 강조하듯, 트랜스크립트에 실제 기록된 비용·토큰·타임스탬프만 보여 주고 임의로 추정하지 않습니다.
+- **읽기 전용 안전성**: 에이전트 프로세스를 건드리지 않아 기존 작업 흐름을 망가뜨릴 걱정이 없습니다.
+
+**부담과 제약**
+
+- **비공식 내부 트랜스크립트 의존**: Claude Code의 JSONL 형식과 실행 세션 목록은 공식 문서화된 API가 아니므로, 도구 업데이트에 따라 일부 표시가 깨질 수 있습니다.
+- **플랫폼·에이전트별 편차**: 승인 대기 세션에서 해당 터미널 창을 바로 앞으로 띄워 주는 `Go to its terminal` 기능은 macOS 전용이고 `tmux`는 아직 지원하지 않습니다. 또한 Codex는 서브에이전트·백그라운드 명령·`Patterns`가 빠진 기본 지원 수준입니다.
+- **긴 세션 제한**: 리플레이는 Claude Code·Codex 트랜스크립트의 마지막 40MB까지만 읽으며, 40MB를 넘겨 잘린 기록은 실행 단위 재생은 되지만 세션 전체 합계는 표시하지 않습니다.
+
+## 권한·사용 정보·비용
+
+보안 구현은 `server.js` 코드와 실제 요청으로 직접 확인했습니다. 서버는 `127.0.0.1`에만 바인딩되며, 로컬 브라우저에서 외부 악성 페이지가 내부 API를 읽는 DNS 리바인딩을 막기 위해 `Host` 헤더를 검사합니다. 실제로 `curl -i -H "Host: evil.example" http://127.0.0.1:4317/`을 보내 보니 `HTTP/1.1 403 Forbidden`을 반환했고, 응답 헤더에도 `content-security-policy: default-src 'self'`, `frame-ancestors 'none'`, `referrer-policy: no-referrer`, `cache-control: no-store`가 기본 적용되어 있었습니다.
+
+수집된 트랜스크립트 데이터는 모두 로컬 머신 안에서만 처리되고 외부 서버로 전송되지 않습니다. 라이선스는 MIT이고 도구 자체는 완전 무료이며 별도 API 키나 계정도 필요 없습니다.
+
+정리하면, Claude Code에서 서브에이전트와 MCP 서버를 여럿 엮어 쓰면서 `어느 단계에서 토큰과 시간이 새는지` 혹은 `어느 터미널이 내 승인을 기다리는지` 자주 놓치는 분이라면 의존성 없이 가볍게 띄워 볼 만한 도구입니다. 다만 macOS가 아닌 환경에서는 터미널 자동 포커스가 빠지고, Codex 위주라면 지원 범위가 제한적이므로 본인이 주로 쓰는 에이전트에 맞춰 도입을 판단해 보시길 권합니다.
+
+## 참고자료
+
+- [Patchbay 공식 GitHub 저장소 (ktataa/patchbay)](https://github.com/ktataa/patchbay)
+- [Show HN: A live map of what your agents are doing](https://news.ycombinator.com/item?id=50964416)
+- [Herdr 사용법, AI 코딩 작업을 한 화면에서 관리하기](/blog/herdr-agent-workspace)
+- [Hoprig 사용법, 여러 컴퓨터의 Claude Code와 OpenCode를 웹 대시보드 하나로 관리하기](/blog/hoprig-agent-dashboard)
