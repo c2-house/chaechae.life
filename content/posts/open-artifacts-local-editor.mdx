@@ -1,0 +1,177 @@
+---
+title: 'Open Artifacts 사용법, 코딩 에이전트가 만든 슬라이드·화이트보드를 로컬에서 편집하고 피드백 보내기'
+description: '코딩 에이전트가 만든 슬라이드, 화이트보드, 문서, 스프레드시트를 로컬 일반 파일로 저장하고 브라우저 편집기에서 직접 수정하며 Ask Agent 피드백을 돌려보내는 Open Artifacts v0.37.0을 Linux에서 설치해 MCP 생성, 검사, 브라우저 편집기, 세션 피드백 전달까지 확인한 결과를 정리합니다.'
+author: mingke
+date: 2026/12/26
+tags: [AI, Tools, MCP]
+thumbnail: /open-artifacts-local-editor/00.webp
+---
+
+### 목차
+
+## 에이전트가 만든 결과물을 채팅창 밖에서 바로 고치고 싶을 때
+
+코딩 에이전트에게 발표 슬라이드나 기획 화이트보드, 간단한 대시보드를 만들어 달라고 하면 보통 마크다운이나 단일 HTML 파일이 돌아옵니다. 막상 열어 보면 제목 한 줄만 고치거나 카드 순서를 바꾸고 싶은데, 매번 채팅창에 `2번 슬라이드 오른쪽 카드 문구를 줄여 달라`고 다시 적어야 하는 점이 번거롭습니다. 반대로 claude.ai의 Artifacts처럼 브라우저에서 바로 보는 방식은 특정 웹 서비스 안에 묶여 있어 내 프로젝트 폴더나 로컬 에이전트와 이어 쓰기 어렵습니다.
+
+**Open Artifacts**(openartifactsai/open-artifacts)는 이 틈을 메우는 오픈소스 도구입니다. 에이전트가 결과물을 로컬 폴더의 일반 파일로 작성하면, 로컬 데몬이 브라우저에서 열리는 편집기를 띄워 줍니다. 사람은 그 화면에서 문구나 레이아웃을 직접 손보고, PDF나 PPTX 등으로 내보내거나 `Ask Agent` 창에 수정 요청을 적어 에이전트 세션으로 돌려보낼 수 있습니다. 화면 방향을 먼저 고르는 데 초점을 둔 [tastelab 사용법](/blog/tastelab-ui-sketch-mcp)이 구현 전 UI 시안 선택에 가깝다면, Open Artifacts는 슬라이드, 문서, 화이트보드 같은 최종 산출물 자체를 로컬에서 함께 다듬는 쪽에 가깝습니다.
+
+2026년 12월 26일 확인 기준 GitHub 스타는 2,113개, 포크는 179개이고 라이선스는 Apache-2.0입니다. 최신 릴리스는 v0.37.0(2026년 12월 26일 06:10 KST)입니다. 이번 글에서는 Linux(Node.js v24.24.0) 터미널에 `@openartifactsai/cli` 0.37.0을 설치하고, 에이전트 대신 작은 stdio MCP 클라이언트로 슬라이드 3장짜리 한국어 덱을 만든 뒤, 로컬 데몬과 headless Chrome에서 편집기 화면과 `Ask Agent` 피드백 대기열까지 직접 확인했습니다. Claude Code나 Codex 앱 안에 플러그인을 등록해 대화로 생성하는 단계와 브라우저 내보내기 버튼 클릭은 이 환경에서 실행하지 않았으므로 공식 문서 기준으로 구분해 적었습니다.
+
+## 구성 요소와 9종 아티팩트
+
+Open Artifacts는 로컬 데몬, CLI(`@openartifactsai/cli`), stdio MCP 서버(`open-artifacts mcp`), 에이전트 앱 플러그인으로 나뉩니다. 계정 로그인이나 외부 서버 업로드 없이 기본으로 내 컴퓨터 안에서만 동작합니다.
+
+<Image
+  src="/open-artifacts-local-editor/01-architecture-flow.webp"
+  alt="코딩 에이전트가 open-artifacts mcp로 로컬 폴더에 슬라이드 파일을 쓰면 로컬 데몬이 127.0.0.1:4800 편집기를 띄우고, Ask Agent 피드백이 다시 에이전트 세션 대기열로 돌아가는 흐름도"
+  caption="Open Artifacts 동작 흐름. 결과물은 로컬 일반 파일로 남고, 수정 요청은 세션 대기열을 통해 에이전트로 돌아갑니다."
+/>
+
+| 구성 요소 | 역할 | 이번에 확인한 내용 |
+| --- | --- | --- |
+| `open-artifacts daemon` | `127.0.0.1:4800`에서 라이브러리와 편집기 제공 | `daemon ensure`로 기동, `daemon stop`으로 종료 확인 |
+| `open-artifacts mcp` | 에이전트가 호출하는 stdio MCP 서버 | `Artifact`, `ArtifactData`, `ArtifactComments` 3개 도구 확인 |
+| 로컬 프로젝트 폴더 | `project/deck.json`, `slides/*.html` 등 일반 파일 저장 | `demo-slides/` 폴더와 자동 버전 기록 생성 확인 |
+| 에이전트 플러그인 | Claude Code, Codex, Cursor 등에 스킬·MCP 연결 | `agents list`로 21개 앱 감지 목록 확인(설치는 공식 안내 기준) |
+
+기본으로 내장된 아티팩트 종류는 9가지입니다. `open-artifacts types list`를 실행하면 9종 모두 `scope: "builtin"`으로 잡혀 있고, 각 유형마다 에이전트용 `SKILL.md`와 파일 형식 문서, 검사 스크립트가 함께 들어 있습니다.
+
+| 유형 | 용도 | 저장 기준 파일 | 공식 지원 내보내기 |
+| --- | --- | --- | --- |
+| **Slides** | 발표·강의용 슬라이드 덱 | `project/deck.json` | PDF, PPTX, HTML, PNG |
+| **Design** | 무한 캔버스 기반 UI 화면·프로토타입 | `project/canvas.json` | PNG, JPEG, PDF, HTML |
+| **Design System** | 색상 토큰, 타이포, 컴포넌트 브랜드북 | `project/design-system.json` | ZIP |
+| **Whiteboard** | 포스트잇, 도형, 화살표, 표 화이트보드 | `db/board/meta.json` | PNG, GIF, MP4 |
+| **Sheets** | 수식 엔진과 차트가 들어간 스프레드시트 | `sheet/sheet.json` | XLSX, CSV |
+| **Data** | 업로드·MCP 쿼리 기반 대시보드와 리포트 | `db/dash/meta.json` | PDF, HTML, JSON |
+| **Docs** | 탭, 제안 편집, 버전 기록이 있는 문서 | `doc/doc.json` | Markdown, Word, PDF, HTML |
+| **Motion** | 자막과 장면 타이밍을 다루는 짧은 애니메이션 | `db/film/meta.json` | MP4, GIF, MOV, HTML, ZIP |
+| **Page** | 위젯이나 미니 도구용 자유 HTML 페이지 | `index.html` | 셀프 호스팅 또는 Cloudflare 배포 |
+
+<Ads />
+
+## Linux 설치와 로컬 데몬 확인
+
+공식 README 기준 요구 환경은 Node.js 22.18 이상입니다. 전역 설치(`npm install -g @openartifactsai/cli`)도 가능하지만, 이번에는 작업 폴더에만 설치해 확인했습니다.
+
+```bash
+mkdir -p open-artifacts-demo && cd open-artifacts-demo
+npm init -y
+npm install @openartifactsai/cli@latest
+
+./node_modules/.bin/open-artifacts --version
+# 0.37.0
+
+# 익명 사용 통계 끄기
+./node_modules/.bin/open-artifacts statistics off
+# Anonymous statistics are off. Nothing is counted or sent, and what was waiting is deleted.
+
+# 로컬 데몬 기동 및 상태 확인
+./node_modules/.bin/open-artifacts daemon ensure
+# { "url": "http://127.0.0.1:4800", "port": 4800, "version": "0.37.0", ... }
+```
+
+`http://127.0.0.1:4800/`을 열면 라이브러리 화면이 뜹니다. 상단에 9종 아티팩트 아이콘이 나란히 보이고, 아래 `Your artifacts` 영역에 로컬에서 만든 아티팩트 카드가 쌓입니다.
+
+<Image
+  src="/open-artifacts-local-editor/02-library-overview.webp"
+  alt="127.0.0.1:4800에 열린 Open Artifacts v0.37.0 라이브러리 화면. 상단에 Docs, Slides, Sheets, Design, Design system, Data, Whiteboard, Motion, Page 9종 아이콘이 보이고 하단에 바이브코딩 입문 워크숍 안내 슬라이드 카드가 표시되어 있다"
+  caption="로컬 데몬이 띄운 Open Artifacts 라이브러리 화면(http://127.0.0.1:4800/)"
+/>
+
+## MCP로 슬라이드 만들고 로컬 편집기에서 확인하기
+
+에이전트 앱이 로그인되어 있지 않은 환경이라, stdio로 `open-artifacts mcp --harness demo-agent --session-env DEMO_SESSION_ID`에 연결하는 작은 Node 스크립트로 실제 MCP 호출을 진행했습니다. `tools/list`를 부르면 `Artifact`, `ArtifactData`, `ArtifactComments` 세 도구가 돌아옵니다.
+
+먼저 `Artifact`에 `{ "action": "quickstart", "type": "slides" }`를 보내면 생성용 호출 형식과 작성 순서가 JSON으로 내려옵니다. 이어서 `publish`를 호출해 `바이브코딩 입문 워크숍 안내` 슬라이드 폴더를 등록했습니다.
+
+```json
+{
+  "name": "Artifact",
+  "arguments": {
+    "action": "publish",
+    "type_url": "open-artifacts://type/slides",
+    "title": "바이브코딩 입문 워크숍 안내",
+    "folder": "./demo-slides",
+    "open": "never"
+  }
+}
+```
+
+호출 직후 응답에는 아티팩트 식별자(`open-artifacts://artifact/art_0my3nrjym730cfee327e133c5`)와 바로 열어 볼 수 있는 편집기 주소(`http://127.0.0.1:4800/a/art_0my3nrjym730cfee327e133c5`)가 함께 돌아왔습니다. 그다음 `demo-slides/project/` 아래에 `deck.json`, `deck.css`, 그리고 표지·커리큘럼·체크리스트 슬라이드 HTML 3개를 작성하고, 내장 검사 스크립트(`cli.mjs check`)를 돌렸습니다.
+
+여기서 생각보다 유용했던 점이 하나 있었습니다. 처음 작성한 슬라이드에서 `cli.mjs check`를 돌리니, `deck.json`의 `faces`에 등록하지 않은 폰트는 자동으로 걸러진다는 경고와 함께 표지 슬라이드의 그라데이션 배경이 명암비 계산에서 낮게 잡힌다는 안내가 바로 떴습니다. `faces`에 `Noto Sans KR`을 선언하고 배경을 단색(`#0f172a`)으로 정리한 뒤 다시 검사하니 오류 0건으로 통과했습니다.
+
+<Image
+  src="/open-artifacts-local-editor/03-slides-editor.webp"
+  alt="Open Artifacts Slides 편집기에서 2번 슬라이드 3시간 실습 커리큘럼이 열린 화면. 왼쪽에 슬라이드 3장 미리보기 레일이 있고 가운데에 3개 교시 카드가, 오른쪽에 Properties, Theme, Animate, Layers 패널이 표시되어 있다"
+  caption="로컬 브라우저에서 연 Slides 편집기 화면. 왼쪽 슬라이드 레일과 오른쪽 속성 패널, 하단 요소 삽입 도구가 함께 보입니다."
+/>
+
+실제 편집기 화면을 열어 보니 단순 미리보기가 아니라 왼쪽 슬라이드 레일, 하단 텍스트·이미지·표·차트·다이어그램·코멘트 삽입 막대, 오른쪽 `Properties / Theme / Animate / Layers` 패널까지 갖춰져 있었습니다. 프로젝트 폴더를 저장소 안에서 관리하는 [Clara 사용법](/blog/clara-agent-ticket-board)처럼, 결과물이 일반 파일로 그대로 남기 때문에 Git으로 이력을 관리하거나 다른 편집기로 열어 보기도 수월합니다.
+
+<Ads />
+
+## Ask Agent 피드백과 오프라인 세션 인계 확인
+
+Open Artifacts에서 눈에 띄는 부분은 편집기 오른쪽 위의 `Ask Agent` 패널입니다. 2번 슬라이드(`#slide-~curriculum`)를 연 상태에서 `Ask Agent`를 눌러 `2번 슬라이드 3교시 설명에 무료 배포 예시(Vercel 또는 Cloudflare Pages)를 괄호로 추가해 주세요.`라고 적고 `Send to Agent`를 눌렀습니다.
+
+<Image
+  src="/open-artifacts-local-editor/04-ask-agent-feedback.webp"
+  alt="Slides 편집기 오른쪽에 Ask Agent 패널이 열려 있고, 2번 슬라이드 3교시 설명에 무료 배포 예시를 추가해 달라는 한국어 요청이 waiting for the session 상태로 대기 중인 화면"
+  caption="Ask Agent로 수정 요청을 보낸 직후 화면. 에이전트 세션이 꺼져 있어도 요청이 대기열에 보관됩니다."
+/>
+
+당시 MCP 클라이언트 프로세스를 종료해 둔 상태라 패널에는 `The session is offline`과 `waiting for the session`이 표시됐습니다. 그런데 로컬 대기열 파일(`requests/art_0my3nrjym730cfee327e133c5.json`)을 확인해 보니 요청이 사라지지 않고 저장되어 있었고, 같은 `DEMO_SESSION_ID`로 MCP 클라이언트를 다시 연결하자마자 상태가 `taken`으로 바뀌며 인계됐습니다.
+
+```json
+{
+  "entries": [
+    {
+      "id": "ask_21cf5770d12d",
+      "kind": "request",
+      "state": "taken",
+      "text": "2번 슬라이드 3교시 설명에 무료 배포 예시(Vercel 또는 Cloudflare Pages)를 괄호로 추가해 주세요.",
+      "takenBy": "demo-agent:demo-session-20261226"
+    }
+  ]
+}
+```
+
+함께 확인한 `cli.mjs context --json`에는 사용자가 현재 보고 있는 슬라이드 정보(`"slideId": "curriculum"`, `"slideIndex": 2`, `"slideTitle": "3시간 실습 커리큘럼"`)가 실시간으로 기록되어 있었고, `cli.mjs history --json`에는 처음 작성한 5개 파일이 버전 1 스냅샷으로 자동 저장되어 있었습니다. 즉 에이전트가 `방금 보던 슬라이드 고쳐 줘` 같은 짧은 요청을 받아도 어느 슬라이드를 보고 있는지 문맥을 바로 읽을 수 있는 구조입니다.
+
+## Claude Code·Codex·Cursor와 함께 쓰기
+
+아래 에이전트 앱 연결 명령은 공식 README 기준이며, 이번 테스트 환경에서는 앱이 설치되어 있지 않아 직접 실행하지는 않았습니다. 이미 CLI를 설치했다면 `open-artifacts agents list`로 현재 컴퓨터에 깔린 에이전트를 먼저 찾고, `open-artifacts agents install <앱이름>`으로 한 번에 설치할 수 있습니다. 각 앱의 자체 명령으로 붙이는 방법은 다음과 같습니다.
+
+| 에이전트 앱 | 공식 설치·연결 명령 |
+| --- | --- |
+| **Claude Code** | `claude plugin marketplace add openartifactsai/open-artifacts-claude-code` 후 `claude plugin install open-artifacts@open-artifacts` |
+| **Codex** | `codex plugin marketplace add openartifactsai/open-artifacts-codex` 후 Plugins에서 설치하고 `/hooks` 승인 |
+| **Cursor** | `git clone --depth 1 https://github.com/openartifactsai/open-artifacts-cursor ~/.cursor/plugins/local/open-artifacts` 후 창 다시 로드 |
+| **Claude Desktop** | 로컬 MCP 서버로 `open-artifacts mcp --harness claude-code` 등록 |
+
+플러그인을 연결한 뒤에는 채팅창에서 아티팩트 유형과 수정 범위를 짧게 지정해 요청하면 됩니다. 여러 에이전트 세션을 한 작업공간에서 관리하는 [Herdr 사용법](/blog/herdr-agent-workspace)과 함께 쓰면, 작업별로 열린 결과물을 브라우저 탭에서 검토하기 좋습니다.
+
+```text
+/open-artifacts slides
+바이브코딩 입문 워크숍 3시간 과정 안내 슬라이드를 5장 만들어 줘.
+표지, 커리큘럼, 사전 준비물, 실습 결과 예시, 자주 묻는 질문 순서로 구성하고
+한국어 산세리프 폰트를 deck.json에 등록해 줘.
+```
+
+## 장점, 부담, 권한 설정
+
+직접 써 보고 공식 문서를 대조해 본 기준에서 장점과 부담은 꽤 뚜렷합니다.
+
+- **장점**: 계정 가입이나 클라우드 업로드 없이 내 컴퓨터에서 바로 편집기가 열리고, 결과물이 JSON·HTML 같은 일반 파일로 남아 Git 관리나 재사용이 쉽습니다. 에이전트 세션이 끊겨 있어도 `Ask Agent` 요청이 대기열에 남았다가 다시 연결될 때 인계되는 점도 실무에서 꽤 실용적입니다.
+- **부담**: Node.js 22.18 이상이 필요하고, 로컬 데몬(`127.0.0.1:4800`)이 백그라운드에서 떠 있어야 합니다. 또한 슬라이드처럼 전용 부분집합 규칙이 있는 유형은 `cli.mjs check`를 거치지 않으면 폰트 선언 누락이나 지원하지 않는 CSS 속성이 조용히 빠질 수 있습니다.
+
+권한과 비용 측면에서는 Apache-2.0 오픈소스라 무료로 쓸 수 있고, 기본 설정(`agentAccess protected`)에서는 외부 공유나 관리자 명령을 에이전트가 임의로 실행하지 못하도록 막아 둡니다. 익명 사용 통계가 신경 쓰인다면 설치 직후 `open-artifacts statistics off`를 한 번 실행해 두면 바로 꺼집니다.
+
+## 참고자료
+
+- [Open Artifacts 공식 GitHub 저장소](https://github.com/openartifactsai/open-artifacts)
+- [Open Artifacts 공식 사이트](https://open-artifacts.ai)
+- [Open Artifacts v0.37.0 릴리스 노트](https://github.com/openartifactsai/open-artifacts/releases/tag/v0.37.0)
+- [Open Artifacts 에이전트 가이드(docs/agent-guide.md)](https://github.com/openartifactsai/open-artifacts/blob/main/docs/agent-guide.md)
