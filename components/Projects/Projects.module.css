@@ -25,6 +25,60 @@
   word-break: keep-all;
 }
 
+.card:has(.galleryPreview) article {
+  container-type: inline-size;
+}
+
+.card:has(.galleryPreview) .cardTitle {
+  font-size: clamp(21px, 9cqw, 32px);
+  letter-spacing: -0.04em;
+  word-break: keep-all;
+}
+
+.galleryPreview {
+  position: relative;
+  width: 100%;
+  min-height: 0;
+  margin: auto;
+  aspect-ratio: 1.68;
+}
+
+.galleryPreview img {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 63%;
+  height: auto;
+  border: 1px solid #d9d9eb;
+  border-radius: 2cqw;
+  box-shadow:
+    0 0.9cqw 2.5cqw #18143719,
+    0 0.2cqw 0.6cqw #18143712;
+}
+
+.galleryPreview img:first-child {
+  transform: translate(-76%, -49%) rotate(-5deg);
+}
+
+.galleryPreview img:nth-child(2) {
+  z-index: 1;
+  width: 74%;
+  transform: translate(-50%, -46%);
+}
+
+.galleryPreview img:last-child {
+  transform: translate(-24%, -57%) rotate(5deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .galleryPreview img:nth-child(2) {
+    transition: transform 0.28s;
+  }
+
+  .card a:is(:hover, :focus-visible) .galleryPreview img:nth-child(2) {
+    transform: translate(-50%, -50%);
+  }
+}
+
 .description {
   --tw-prose-body: #676a85;
   --tw-prose-headings: #11112c;
