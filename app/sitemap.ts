@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
 import { allPosts, allProjects, postTags } from '@/lib/content';
-import { authors, navLinks } from '@/constants/pages';
+import { authors, navLinks, templateGalleryUrl } from '@/constants/pages';
 import { tools } from '@/constants/tools';
 import { slugify, tagSlug } from '@/components/Blog/utils';
 
@@ -45,6 +45,7 @@ const sitemap = (): MetadataRoute.Sitemap => {
       lastModified: new Date(),
     },
     ...navbarPages,
+    { url: templateGalleryUrl },
     ...projects,
     ...toolPages,
     ...posts,

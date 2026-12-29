@@ -5,4 +5,6 @@ export const navLinks = [
   { name: 'Life', path: 'https://life.chaechae.life' },
 ] as const;
 
+export const templateGalleryUrl = 'https://chaechae.life/templates/';
+
 export const authors = ['EKO', 'mingke'] as const;

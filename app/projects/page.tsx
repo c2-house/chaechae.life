@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { allProjects } from '@/lib/content';
-import ProjectListItem from '@/components/Projects/ProjectListItem';
+import ProjectListItem, { TemplateGalleryCard } from '@/components/Projects/ProjectListItem';
 import ResponsiveAds from '@/components/AdSense/ResponsiveAds';
 import { WebsiteIcon } from '@/public/icons';
 import CollectionHeading from '@/components/Layout/CollectionHeading';
@@ -8,6 +8,8 @@ import styles from '@/components/Layout/CollectionPage.module.css';
 
 const Page = () => {
   const projects = [...allProjects].sort((a, b) => b.id - a.id);
+
+  const projectCount = projects.length + 1; // 템플릿 모음은 상세 페이지 없이 갤러리에 바로 연결한다.
 
   return (
     <main className={styles.page}>
@@ -17,13 +19,14 @@ const Page = () => {
         description="작지만 유용한 서비스로 오늘도 더 나은 일상을 만들어요."
       />
       <ul className={styles.projectGrid}>
+        <TemplateGalleryCard />
         {projects.map((project) => (
           <ProjectListItem key={project.id} project={project} />
         ))}
         <li
           className={clsx(
             'mx-auto flex aspect-square w-full flex-col items-center justify-center rounded-xl border-2 border-gray-100',
-            projects.length % 2 === 0 &&
+            projectCount % 2 === 0 &&
               'md:col-span-2 md:aspect-[2/1] md:max-h-[470px] md:max-w-none',
           )}
         >
