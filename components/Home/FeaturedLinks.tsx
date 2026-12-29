@@ -23,10 +23,18 @@ const FeaturedLinks = () => (
     <article className={`${styles.featureCard} ${styles.gameCard}`}>
       <p className={styles.sectionLabel}>GAMES</p>
       <h2>잠깐의 즐거움</h2>
-      <p className={styles.featureDescription}>
-        설치 없이 가볍게 즐기는
-        <br />웹 게임으로 잠시 쉬어가요.
-      </p>
+      <a className={styles.miniLink} href="https://crossword.chaechae.life/?mini=today&from=blog">
+        <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <g fill="currentColor">
+            <rect x="11" y="0" width="10" height="10" rx="2" />
+            <rect x="0" y="11" width="10" height="10" rx="2" />
+            <rect x="22" y="11" width="10" height="10" rx="2" />
+            <rect x="11" y="22" width="10" height="10" rx="2" />
+          </g>
+          <rect x="11" y="11" width="10" height="10" rx="2" fill="#f9b838" />
+        </svg>
+        <span>오늘의 미니 십자말풀이<strong>6문제 풀기 <ArrowUpRight size={16} aria-hidden="true" /></strong></span>
+      </a>
       <div className={styles.gameService}>
         <div className={styles.serviceHeading}>
           <span className={`${styles.serviceIcon} ${styles.gameIcon}`}>

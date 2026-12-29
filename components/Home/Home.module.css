@@ -307,6 +307,32 @@
   line-height: 1.5;
   letter-spacing: -0.4px;
 }
+.miniLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  color: #09685c;
+  font-size: clamp(14px, 1.25vw, 17px);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.02em;
+}
+.miniLink strong {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.miniLink:hover {
+  color: #074c44;
+}
+.miniLink:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
 .projectService,
 .gameService {
   position: absolute;
