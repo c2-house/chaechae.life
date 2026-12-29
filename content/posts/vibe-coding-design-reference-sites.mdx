@@ -1,0 +1,199 @@
+---
+title: '바이브코딩 할 때 알면 좋을 디자인 레퍼런스 사이트 모음'
+description: '바이브코딩으로 화면을 만들 때 참고하기 좋은 디자인 레퍼런스 사이트를 AI 디자인 시스템, UX, 웹사이트, 레이아웃, 컴포넌트, 모션, 색상·글꼴, 게임 UI까지 용도별로 모았습니다. 카테고리마다 코딩 에이전트에게 레퍼런스를 전달하는 방법과 추천 사용 순서도 함께 정리합니다.'
+author: mingke
+date: 2026/12/29
+tags: [AI, VibeCoding]
+thumbnail: /vibe-coding-design-reference-sites/00.webp
+---
+
+### 목차
+
+## 바이브코딩에서 레퍼런스가 중요한 이유
+
+코딩 에이전트에게 랜딩 페이지를 만들어 달라고 하면 기능은 잘 돌아가는데, 어디서 본 듯한 화면이 나올 때가 많습니다. 가운데 정렬된 큰 제목, 보라색 그라데이션, 똑같은 모양의 카드 세 개가 반복되는 식입니다. 모델이 학습한 수많은 화면 중에서 가장 무난한 평균값을 고르기 때문에 생기는 일입니다.
+
+그래서 요청을 말로만 길게 쓰는 것보다, 참고할 대상을 구체적으로 주는 편이 결과가 훨씬 좋아집니다. 마음에 드는 사이트의 `DESIGN.md`, 따라 하고 싶은 화면 구성, 가져다 쓸 컴포넌트 코드처럼 기준이 되는 자료가 있으면 에이전트가 추측할 부분이 줄어듭니다.
+
+이 글에서는 바이브코딩할 때 참고하기 좋은 디자인 레퍼런스 사이트를 용도별로 모았습니다. 직접 조사한 목록에 몇 곳을 더해 정리했고, 카테고리마다 코딩 에이전트와 함께 쓰는 방법을 짧게 덧붙였습니다. AI가 만든 화면을 규칙으로 다듬는 방법은 [anti-slop](/blog/anti-slop-ui-rules)과 [Impeccable](/blog/impeccable-live-mode-guide) 글에서 다뤘는데, 이 글의 레퍼런스는 그런 규칙에 채워 넣을 구체적인 방향을 고를 때 쓰기 좋습니다.
+
+<Image
+  src="/vibe-coding-design-reference-sites/01-category-map.webp"
+  alt="바이브코딩 작업 순서에 따른 디자인 레퍼런스 카테고리 지도. 기획 단계에서 AI 디자인 및 디자인 시스템과 UX 설계 및 사용성, 레이아웃 단계에서 웹사이트 및 서비스 디자인과 화면 구성 및 레이아웃, 컴포넌트 단계에서 UI 컴포넌트 및 구현 코드, 색·글꼴 단계에서 색상, 글꼴 및 브랜딩, 모션 단계에서 모션 및 인터랙션, 게임 프로젝트는 게임 UI 및 UX"
+  caption="작업 단계별로 어떤 카테고리의 레퍼런스를 먼저 보면 좋은지 정리한 지도."
+/>
+
+## AI 디자인 및 디자인 시스템 (15개)
+
+서비스의 디자인 방향을 정하는 단계에서 가장 먼저 볼 곳입니다. 특히 `DESIGN.md`는 색상, 글꼴, 여백, 컴포넌트 규칙을 에이전트가 읽기 좋은 문서로 정리한 파일이라, 프로젝트 루트에 두고 이 규칙을 따르라고 요청하면 화면 전체의 톤이 일정하게 맞춰집니다.
+
+마음에 드는 서비스의 `DESIGN.md`를 받아 프로젝트에 넣고, 우리 서비스에 맞게 색과 글꼴만 바꾸도록 요청하는 방식이 편합니다. 이미 운영 중인 사이트라면 기존 규칙을 `DESIGN.md`로 정리해 두는 것부터 시작하면 됩니다.
+
+- [Refero Styles](https://styles.refero.design/) · 유명 서비스의 DESIGN.md
+- [Oh My Design](https://oh-my-design.kr/ko) · 국내외 서비스의 디자인 시스템 및 AI 스킬
+- [Jiro](https://jiro.build/) · AI 디자인 리소스
+- [awesome-design-md](https://github.com/VoltAgent/awesome-design-md) · 유명 서비스 스타일을 에이전트용 DESIGN.md로 모아 둔 GitHub 저장소
+- [Component Gallery](https://component.gallery/) · 디자인 시스템별 컴포넌트 비교
+- [UI Patterns](https://ui-patterns.com/patterns) · UI 패턴과 적절한 사용 상황
+- [Storybook Showcase](https://storybook.js.org/showcase) · 실제 기업 컴포넌트 사례
+- [Design Systems Surf](https://designsystems.surf/) · 여러 기업의 디자인 시스템을 한곳에서 찾아보는 모음
+- [Apple Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/) · Apple UI 설계 가이드
+- [Material Design](https://m3.material.io/) · Google 디자인 시스템
+- [IBM Carbon](https://carbondesignsystem.com/) · 기업용 UI 및 데이터 시각화 디자인 시스템
+- [Vercel Geist](https://vercel.com/geist/introduction) · 개발자 도구 느낌의 미니멀한 디자인 시스템
+- [GitHub Primer](https://primer.style/) · 개발 도구와 대시보드형 화면에 참고하기 좋은 디자인 시스템
+- [Atlassian Design System](https://atlassian.design/) · 협업 도구형 디자인 시스템
+- [Microsoft Fluent 2](https://fluent2.microsoft.design/) · Microsoft 디자인 시스템
+
+레퍼런스를 고르기 전에 시안부터 빠르게 보고 싶다면 [Google Stitch](https://stitch.withgoogle.com/)나 [v0](https://v0.app/)처럼 프롬프트로 UI를 만들어 주는 도구도 있습니다. 다만 결과물을 그대로 쓰기보다, 위 레퍼런스와 비교하면서 방향을 잡는 용도로 쓰는 편이 좋습니다.
+
+## UX 설계 및 사용성 (7개)
+
+화면이 예쁜지보다 흐름이 자연스러운지를 판단할 때 보는 곳입니다. 회원가입, 결제, 검색처럼 단계가 있는 화면은 에이전트가 중간 단계를 빠뜨리거나 버튼 위치를 어색하게 두는 경우가 많습니다.
+
+이럴 때는 실제 서비스의 이용 흐름이나 체크리스트를 기준으로 삼으면 좋습니다. 예를 들어 결제 화면을 만들기 전에 결제 폼에 꼭 들어가야 할 항목을 체크리스트로 확인하고, 그 목록을 요청에 함께 넣으면 빠진 부분을 줄일 수 있습니다.
+
+- [Page Flows](https://pageflows.com/) · 회원가입, 결제 등 실제 서비스 이용 흐름
+- [Laws of UX](https://lawsofux.com/) · 심리학 기반 UX 설계 원칙
+- [Nielsen Norman Group](https://www.nngroup.com/articles/) · 사용자 조사 기반 UX 가이드
+- [Baymard Institute](https://baymard.com/ux-benchmark) · 쇼핑몰, 검색, 필터, 결제 UX 연구
+- [Checklist Design](https://checklist.design/) · 페이지와 컴포넌트별로 빠뜨리면 안 되는 요소 체크리스트
+- [Growth.Design](https://growth.design/case-studies) · 실제 서비스 UX를 심리학 관점으로 풀어낸 만화형 사례
+- [Refactoring UI](https://www.refactoringui.com/) · 개발자가 디자인 감각을 익히기 좋은 책과 팁
+
+<Ads />
+
+## 웹사이트 및 서비스 디자인 (23개)
+
+사이트 전체의 분위기를 정할 때 둘러보는 갤러리입니다. 업종, 스타일, 다크 모드, 랜딩 페이지처럼 조건별로 모아 둔 곳이 많아서, 만들고 싶은 서비스와 비슷한 사례를 찾기 좋습니다.
+
+마음에 드는 사이트를 두세 개 고른 뒤, 무엇이 마음에 드는지 구체적으로 풀어서 전달하는 것이 중요합니다. 여백이 넓다, 글자가 크다, 첫 화면에 제품 화면이 바로 보인다처럼 특징을 말로 적어 주거나, 스크린샷을 첨부할 수 있다면 함께 주면 에이전트가 훨씬 정확하게 따라옵니다.
+
+- [Awwwards](https://www.awwwards.com/) · 세계적인 웹디자인 수상작
+- [CSS Design Awards](https://www.cssdesignawards.com/) · UI·UX 및 창의성 우수 웹사이트
+- [Siteinspire](https://www.siteinspire.com/) · 스타일 및 업종별 웹디자인
+- [Mobbin](https://mobbin.com/) · 실제 앱·웹 서비스 화면
+- [Refero](https://refero.design/) · 실제 서비스 화면, 이용 흐름, UX 패턴 레퍼런스
+- [SaaSFrame](https://www.saasframe.io/) · SaaS UI와 대시보드
+- [SaaSpo](https://saaspo.com/) · SaaS 웹사이트 디자인
+- [Nicely Done](https://nicelydone.club/) · SaaS 화면과 이용 흐름
+- [SaaS Landing Page](https://saaslandingpage.com/) · SaaS 랜딩페이지
+- [Land-book](https://land-book.com/) · 업종별 홈페이지 디자인
+- [Recent (구 Godly)](https://recent.design/) · 독창적인 웹·브랜드 디자인
+- [Wedoflow](https://wedoflow.com/) · 프리미엄 웹사이트 디자인 및 템플릿
+- [Landdding](https://landdding.com/) · 랜딩페이지 디자인
+- [Admire The Web](https://admiretheweb.com/) · 완성도 높은 웹사이트
+- [Landing Love](https://landing.love/) · 웹사이트 모션 및 랜딩페이지
+- [Dark Design](https://dark.design/) · 다크모드 디자인
+- [Minimal Gallery](https://minimal.gallery/) · 미니멀한 웹사이트
+- [Collect UI](https://collectui.com/) · 화면 유형별 UI 시안
+- [Lapa Ninja](https://www.lapa.ninja/) · 랜딩페이지 전체 화면 및 영상
+- [One Page Love](https://onepagelove.com/) · 싱글 페이지 웹사이트
+- [Made in Webflow](https://webflow.com/made-in-webflow) · 실제 웹사이트 및 복제 가능한 사례
+- [Framer Marketplace](https://www.framer.com/marketplace/templates/) · 업종별 완성형 웹사이트 템플릿
+- [Really Good Emails](https://reallygoodemails.com/) · 이메일 디자인
+
+## 화면 구성 및 레이아웃 (7개)
+
+페이지 전체가 아니라 헤더, 첫 화면, CTA, 푸터처럼 특정 구역만 고치고 싶을 때 유용합니다. 구역별로 모아 둔 갤러리라서 원하는 부분을 빠르게 비교할 수 있습니다.
+
+에이전트에게 요청할 때도 범위를 좁혀 주는 것이 좋습니다. 페이지 전체를 다시 만들지 말고, 헤더만 참고한 구성으로 바꿔 달라고 하면 마음에 들었던 다른 부분이 함께 바뀌는 일을 줄일 수 있습니다.
+
+- [Header Design](https://header.design/) · 헤더 디자인
+- [Navbar Gallery](https://navbar.gallery/) · 내비게이션 디자인
+- [Footer Design](https://footer.design/) · 푸터 디자인
+- [CTA Gallery](https://cta.gallery/) · 행동을 유도하는 버튼 및 섹션
+- [Supahero](https://supahero.io/) · 첫 화면 Hero 섹션
+- [Bento Grids](https://bentogrids.com/) · 벤토 그리드 레이아웃
+- [Okkernoot](https://okkernoot.dev/) · 세부 UI 컴포넌트 디자인
+
+<Ads />
+
+## UI 컴포넌트 및 구현 코드 (14개)
+
+구현 단계에서는 설명보다 코드가 정확합니다. 여기 모은 곳은 대부분 컴포넌트 코드를 바로 복사하거나 설치할 수 있어서, 에이전트에게 새로 만들라고 하기보다 검증된 코드를 바탕으로 고치게 하기 좋습니다.
+
+예를 들어 shadcn/ui를 쓰고 있다면 필요한 컴포넌트를 추가한 뒤 우리 디자인 토큰에 맞게 스타일만 바꿔 달라고 요청하면 됩니다. 21st.dev처럼 섹션 단위 컴포넌트를 모아 둔 곳에서는 마음에 드는 섹션의 코드를 붙여 넣고, 이 구조를 유지하면서 내용과 색만 바꿔 달라고 하면 결과가 안정적입니다.
+
+- [shadcn/ui](https://ui.shadcn.com/) · React UI 컴포넌트
+- [21st.dev](https://21st.dev/) · 재사용 가능한 UI 및 섹션
+- [Magic UI](https://magicui.design/) · 애니메이션 컴포넌트
+- [React Bits](https://reactbits.dev/) · React 애니메이션, 배경, 인터랙션
+- [Aceternity UI](https://ui.aceternity.com/) · React·Tailwind 기반 UI 및 모션
+- [Radix UI](https://www.radix-ui.com/) · 접근성을 고려한 UI 컴포넌트
+- [Uiverse](https://uiverse.io/) · 버튼·카드 등 HTML/CSS·Tailwind 조각
+- [HyperUI](https://hyperui.dev/) · 무료 Tailwind 컴포넌트
+- [daisyUI](https://daisyui.com/) · Tailwind 테마형 컴포넌트
+- [Flowbite](https://flowbite.com/) · Tailwind 컴포넌트 라이브러리
+- [Tailwind Plus](https://tailwindcss.com/plus) · Tailwind 공식 유료 컴포넌트와 템플릿
+- [Transitions](https://transitions.dev/) · UI 전환 효과 코드
+- [Motion Examples](https://motion.dev/examples) · React 애니메이션 예제 코드
+- [D3 Graph Gallery](https://d3-graph-gallery.com/) · 차트 디자인 및 구현 코드
+
+## 모션 및 인터랙션 (7개)
+
+움직임은 말로 설명하기 가장 어려운 부분입니다. 부드럽게, 자연스럽게 같은 표현만으로는 에이전트가 어떤 속도나 방향을 원하는지 알기 어렵고, 반대로 너무 많은 효과가 붙기도 합니다.
+
+참고할 모션을 하나 고른 뒤 무엇이 움직이는지, 언제 시작하는지, 얼마나 걸리는지를 짧게 적어 주면 좋습니다. 그리고 필요한 곳에만 적용하고 장식용 애니메이션은 넣지 말라고 함께 요청하면 과한 효과를 막을 수 있습니다.
+
+- [60fps](https://60fps.design/) · 실제 앱의 인터랙션 영상
+- [Motionin](https://motionin.design/) · 모션 디자인
+- [Umanmade](https://umanmade.com/) · 웹 및 모션 디자인 작업 사례
+- [Codrops](https://tympanus.net/codrops/) · 독창적인 웹 인터랙션 및 구현 튜토리얼
+- [GSAP Showcase](https://gsap.com/showcase/) · 웹 애니메이션 및 스크롤 효과
+- [LottieFiles](https://lottiefiles.com/) · 가벼운 애니메이션 파일
+- [Rive Community](https://rive.app/community/) · 인터랙티브 애니메이션
+
+<Ads />
+
+## 색상, 글꼴 및 브랜딩 (21개)
+
+색과 글꼴은 에이전트에게 알아서 골라 달라고 하기보다, 먼저 조합을 정해서 값으로 넘기는 편이 결과가 일정합니다. 배경색, 글자색, 강조색을 정하고 글자 크기 단계까지 정해 두면 페이지가 늘어나도 같은 톤을 유지하기 쉽습니다.
+
+한글 서비스라면 눈누에서 상업적으로 쓸 수 있는 한글 폰트를 먼저 고르는 것이 좋습니다. 정한 값은 `DESIGN.md`나 Tailwind 설정에 적어 두고, 이후 요청에서는 이 값을 벗어나지 말라고만 하면 됩니다.
+
+- [Realtime Colors](https://realtimecolors.com/) · 색상·글꼴 조합 실시간 미리 보기
+- [Happy Hues](https://www.happyhues.co/) · 실제 페이지에 적용된 모습으로 보는 색 조합
+- [Coolors](https://coolors.co/) · 팔레트 생성
+- [UI Colors](https://uicolors.app/) · Tailwind용 50~950 색 단계 생성
+- [WebGradients](https://webgradients.com/) · CSS 그라데이션
+- [Fontshare](https://fontshare.com/) · 무료 폰트
+- [눈누](https://noonnu.cc/) · 상업용 무료 한글 폰트 모음
+- [Google Fonts](https://fonts.google.com/) · 웹폰트
+- [Fonts In Use](https://fontsinuse.com/) · 실제 서체 사용 및 조합 사례
+- [Typescale](https://typescale.com/) · 글자 크기 단계 계산
+- [Lucide](https://lucide.dev/) · 일관된 SVG 아이콘
+- [Phosphor](https://phosphoricons.com/) · 여러 굵기를 지원하는 SVG 아이콘
+- [Heroicons](https://heroicons.com/) · Tailwind 팀이 만든 SVG 아이콘
+- [Tabler Icons](https://tabler.io/icons) · 종류가 많은 SVG 아이콘
+- [unDraw](https://undraw.co/) · 색을 바꿔 쓰는 무료 일러스트
+- [Brandlogo](https://brandlogo.co/) · 브랜드 로고
+- [Icon Museum](https://icon.museum/) · 앱 아이콘
+- [OGFolio](https://ogfolio.com/) · SNS 링크 공유용 OG 이미지
+- [Behance](https://www.behance.net/) · 브랜딩, UI, 그래픽 디자인 프로젝트
+- [Dribbble](https://dribbble.com/) · UI, 일러스트, 아이콘 디자인 시안
+- [BP&O](https://bpando.org/) · 브랜드 아이덴티티 및 패키지 디자인
+
+## 게임 UI 및 UX (2개)
+
+게임 화면은 웹사이트와 정보 구조가 다릅니다. HUD, 인벤토리, 메뉴처럼 게임에서만 쓰이는 화면은 웹 갤러리에서 참고할 사례를 찾기 어렵습니다.
+
+웹게임을 만들 때는 장르가 비슷한 게임의 UI를 먼저 보고, 어떤 정보를 화면 어디에 두는지 정리해서 에이전트에게 전달하면 좋습니다. 웹사이트 갤러리의 카드 레이아웃을 그대로 가져오지 않도록 구분해 두는 것도 중요합니다.
+
+- [Game UI Database](https://gameuidatabase.com/) · 게임 HUD, 인벤토리, 메뉴 디자인
+- [Interface In Game](https://interfaceingame.com/) · 장르별 게임 UI 화면 및 영상
+
+## 바이브코딩에서 추천하는 사용 순서
+
+레퍼런스가 많아도 처음부터 전부 볼 필요는 없습니다. 작업 순서에 맞춰 필요한 카테고리만 골라 보는 편이 효율적입니다.
+
+1. **방향 정하기**: AI 디자인 및 디자인 시스템에서 서비스 분위기에 맞는 `DESIGN.md`나 디자인 시스템을 하나 고르고 프로젝트에 넣습니다.
+2. **흐름 점검하기**: UX 설계 및 사용성에서 가입, 검색, 결제처럼 단계가 있는 화면의 흐름과 체크리스트를 확인합니다.
+3. **레이아웃 고르기**: 웹사이트 및 서비스 디자인에서 전체 분위기를 정하고, 화면 구성 및 레이아웃에서 헤더, 첫 화면, 푸터를 구역별로 고릅니다.
+4. **컴포넌트로 구현하기**: UI 컴포넌트 및 구현 코드에서 쓸 컴포넌트를 골라 코드를 바탕으로 만들게 합니다.
+5. **색과 글꼴 고정하기**: 색상, 글꼴 및 브랜딩에서 색 조합과 폰트를 정해 `DESIGN.md`에 기록합니다.
+6. **모션 더하기**: 마지막에 모션 및 인터랙션에서 필요한 효과만 골라 적용합니다.
+
+게임 프로젝트라면 3단계 대신 게임 UI 및 UX를 먼저 보는 것이 좋습니다. 이렇게 단계마다 기준을 하나씩 정해 두면, 에이전트에게 매번 처음부터 설명하지 않아도 일관된 화면을 만들 수 있습니다.
+
+앞으로 바이브코딩에 쓸 만한 디자인 레퍼런스 사이트를 더 찾게 되면 이 글에 계속 추가해 업데이트해 두겠습니다.
