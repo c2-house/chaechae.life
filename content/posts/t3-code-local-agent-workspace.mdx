@@ -1,0 +1,167 @@
+---
+title: 'T3 Code 사용법, 터미널에서 시작한 코딩 에이전트 작업공간을 브라우저로 관리하기'
+description: 'Linux에서 T3 Code 0.1.18 서버를 실행하고 Git 프로젝트를 등록해 브라우저에서 관리한 과정과, Claude Code·Codex 연결 방법, 권한 모드와 워크트리 설정을 정리합니다.'
+author: mingke
+date: 2026/12/31
+tags: [AI, Tools]
+thumbnail: /t3-code-local-agent-workspace/00.webp
+---
+
+### 목차
+
+## 여러 코딩 에이전트를 함께 쓸 때의 불편
+
+Claude Code와 Codex를 번갈아 쓰다 보면 터미널이 작업마다 늘어나고, 어느 창에서 어떤 프로젝트를 고치고 있었는지 찾기 어려워집니다. 에이전트를 바꾸지 않고 화면만 합칠 수 있다면 기존의 구독과 로그인 정보를 그대로 쓰면서 작업을 모을 수 있습니다.
+
+**T3 Code**(pingdotgg/t3code)는 내 컴퓨터에 설치된 코딩 에이전트를 하나의 인터페이스에서 실행하는 오픈소스 도구입니다. 데스크톱 앱뿐 아니라 웹 브라우저와 iOS·Android 앱에서도 같은 컴퓨터의 작업에 접속할 수 있습니다. 소스 코드는 MIT 라이선스로 공개되어 있습니다.
+
+이번에는 Debian 13 Linux와 Node.js 24.24.0에서 T3 Code 0.1.18을 실행했습니다. 간단한 할 일 목록 프로젝트를 터미널에서 등록하고, 브라우저에서 프로젝트 목록과 에이전트 설정, 권한 모드를 확인했습니다.
+
+## 서버와 에이전트의 역할
+
+T3 Code는 자체 모델을 제공하는 도구가 아닙니다. 코드가 있는 컴퓨터에서 T3 Code 서버가 실행되고, 이 서버가 그곳에 설치된 Claude Code, Codex, OpenCode 같은 에이전트를 움직입니다. 브라우저는 이 서버에 접속하는 화면 역할을 합니다.
+
+<Image src="/t3-code-local-agent-workspace/01-architecture.webp" alt="웹 브라우저, 데스크톱 앱, 모바일 앱이 T3 Code 서버에 연결되고 서버가 Claude Code, Codex, OpenCode를 실행하는 구조" caption="T3 Code의 클라이언트와 호스트 서버" />
+
+| 용어 | 의미 |
+| --- | --- |
+| 환경(Environment) | T3 Code 서버와 에이전트가 실행되는 컴퓨터 |
+| 프로젝트 | 하나의 Git 저장소, 여러 저장소가 있는 폴더, 또는 일반 폴더 |
+| 스레드(Thread) | 에이전트에게 맡기는 작업 하나와 그에 대한 대화 |
+| 워크트리(Worktree) | 같은 Git 저장소에서 별도의 브랜치와 작업 폴더를 만들어 쓰는 방식 |
+
+공식 문서에 따르면 코드와 프롬프트는 호스트 컴퓨터에서 사용자가 고른 모델 제공자로 직접 전달됩니다. 휴대폰으로 접속하더라도 실제 작업은 호스트에서 돌아가므로 그 컴퓨터가 켜져 있어야 합니다. 터미널 안에서 여러 작업을 나누는 [Herdr](/blog/herdr-agent-workspace)와 달리, T3 Code는 채팅 형태의 웹 화면을 중심으로 사용합니다.
+
+## npm으로 설치하고 로컬 서버 실행하기
+
+공식 문서의 기본 설치 방법은 설치 스크립트인 `curl -fsSL https://t3.codes/install.sh | sh`이고, 설치 없이 한 번 실행하려면 `npx t3@latest`를 사용할 수 있습니다. Intel Mac에는 별도의 CLI 실행 파일이 없으므로 데스크톱 앱을 쓰거나 소스에서 빌드해야 합니다.
+
+저는 버전을 고정하려고 연습용 폴더에 npm으로 0.1.18을 설치했습니다. 기존 설정과 섞이지 않게 연습용 HOME을 따로 사용했습니다. 아래 명령은 제가 쓴 폴더를 `LAB` 변수로 나타낸 것입니다. `LAB`에는 빈 연습용 폴더의 경로를 넣었습니다.
+
+```bash
+LAB="$HOME/t3-lab"
+mkdir -p "$LAB/project"
+npm install --prefix "$LAB/npm" t3@0.1.18
+"$LAB/npm/node_modules/.bin/t3" --version
+# t3 v0.1.18
+```
+
+`project` 폴더에는 HTML로 만든 할 일 목록과 README를 넣고 Git 저장소로 초기화해 첫 커밋을 남겼습니다. 공식 문서에 따르면 Git 저장소가 아닌 일반 폴더도 프로젝트로 쓸 수 있지만, 브랜치 변경이나 워크트리, 변경 내용 비교를 쓰려면 Git 저장소여야 합니다.
+
+다음 명령은 브라우저를 자동으로 열지 않고 서버를 실행합니다. `--host 127.0.0.1`로 같은 컴퓨터에서만 접속하게 했고, `--base-dir`로 데이터 저장 위치를 지정했습니다. 사용 정보 전송도 이번 실습에서는 꺼 두었습니다.
+
+```bash
+T3CODE_TELEMETRY_ENABLED=false "$LAB/npm/node_modules/.bin/t3" serve --host 127.0.0.1 --port 3783 --base-dir "$LAB/data" "$LAB/project"
+```
+
+서버를 시작하면 처음에는 데이터베이스 준비 과정이 출력되고, 이어서 `Pairing URL`과 QR 코드가 나타납니다. 이 `Pairing URL`을 브라우저에서 열면 로컬 화면에 접속할 수 있습니다. 이 주소에는 접속용 토큰이 들어 있으므로 터미널을 캡처하거나 로그를 공유할 때 가려야 합니다. 서버를 실행한 터미널은 그대로 두세요.
+
+공식 문서에 따르면 화면이 있는 컴퓨터에서는 `t3 ./my-project`로 서버를 실행하면서 웹 앱을 바로 열 수 있습니다.
+
+<Ads />
+
+## 터미널에서 프로젝트 등록하기
+
+새 터미널을 열고 같은 `LAB` 값을 지정한 뒤 프로젝트를 등록합니다. 저는 설치된 실행 파일을 호출하는 별도의 스크립트를 썼습니다. 아래 명령에서는 읽기 편하게 같은 경로를 호출하는 셸 함수로 줄여 적었습니다.
+
+```bash
+LAB="$HOME/t3-lab"
+t3() { "$LAB/npm/node_modules/.bin/t3" "$@"; }
+
+t3 project add --base-dir "$LAB/data" --title '할 일 목록 연습' "$LAB/project"
+t3 environment name --base-dir "$LAB/data" '연습용 Linux'
+```
+
+첫 등록 명령은 `Added project`와 프로젝트 ID를 출력했습니다. `environment name`은 화면에 표시되는 컴퓨터 이름을 바꾸는 명령입니다. 처음에는 컴퓨터의 호스트 이름이 그대로 표시되어서 연습용 이름으로 바꿨습니다.
+
+두 번째 프로젝트도 추가한 뒤 `t3 project rename`으로 이름을 바꿨습니다. 첫 프로젝트에서는 아직 작업을 시작하지 않았기 때문에 스레드 목록을 조회하면 빈 배열이 나옵니다.
+
+```bash
+mkdir -p "$LAB/second-project"
+git -C "$LAB/second-project" init -q -b main
+t3 project add --base-dir "$LAB/data" --title '두 번째 프로젝트' "$LAB/second-project"
+t3 project rename --base-dir "$LAB/data" "$LAB/second-project" '두 번째 연습'
+
+t3 thread list --base-dir "$LAB/data" --project "$LAB/project" --json
+# []
+```
+
+왼쪽 사이드바 위쪽 `Search` 옆의 `Projects` 버튼을 누르면 등록한 두 프로젝트가 모두 나왔습니다. 여기서 프로젝트를 고르면 해당 프로젝트의 스레드만 걸러서 볼 수 있고, `Add project`로 화면에서 새 프로젝트를 추가할 수도 있습니다.
+
+<Image src="/t3-code-local-agent-workspace/02-projects.webp" alt="Projects 메뉴에 두 번째 연습과 할 일 목록 연습 프로젝트가 표시된 T3 Code 화면" caption="CLI로 등록한 두 프로젝트" />
+
+존재하지 않는 폴더를 등록해 보니 `WorkspaceRootNotExistsError`가 나고 종료 코드 1로 끝났습니다. 폴더가 자동으로 만들어지지는 않으므로 경로를 먼저 확인하면 됩니다.
+
+서버를 종료했다가 같은 데이터 폴더로 다시 시작했을 때도 두 프로젝트와 바꾼 컴퓨터 이름이 남아 있었습니다. 이미 연결했던 브라우저에서도 다시 접속해 목록을 볼 수 있었습니다. 다른 프로그램이 포트를 쓰고 있다면 `--port`만 바꾸고, 데이터는 같은 `--base-dir`을 유지하면 됩니다.
+
+## Claude Code와 Codex 연결
+
+프로젝트를 등록해도 에이전트가 없으면 메시지를 보낼 수 없습니다. 제 환경에서는 입력창에 제공자를 활성화하라는 안내가 표시됐고, `Open provider settings`를 누르니 Codex와 Claude가 모두 `Not installed`로 나왔습니다.
+
+<Image src="/t3-code-local-agent-workspace/03-provider-settings.webp" alt="Settings의 Providers 화면에서 Codex와 Claude가 Not installed로 표시되고 Codex 설치 버튼이 보이는 화면" caption="에이전트를 설치하기 전의 Providers 설정" />
+
+공식 문서에 따르면 서버가 실행되는 컴퓨터에서 사용할 에이전트에 로그인한 뒤, `Settings → Providers`에서 해당 환경을 선택하고 제공자를 활성화합니다. 터미널 로그인 명령은 다음과 같습니다.
+
+```bash
+claude auth login
+codex login
+```
+
+설치가 끝났는데도 에이전트를 찾지 못하면 설정 화면의 `Command`에 실행 파일 경로를 지정할 수 있습니다. nvm 같은 버전 관리자를 사용해서 서버의 `PATH`에 CLI가 없을 때 해당합니다. 이번 실습에서는 에이전트를 설치하거나 로그인하지 않았으며, 연결 방법과 아래 작업 요청은 공식 문서를 바탕으로 정리했습니다.
+
+연결을 마쳤다면 입력창에서 바로 요청하거나, 터미널에서 `t3 thread start`로 작업을 시작할 수 있습니다. 이 명령에 `--worktree main`을 붙이면 `main`을 기준으로 새 워크트리에서 작업합니다.
+
+```bash
+t3 thread start --base-dir "$LAB/data" --worktree main --branch add-todo-form "$LAB/project" - <<'EOF'
+index.html의 할 일 목록에 새 항목을 추가하는 입력창과 버튼을 만들어 줘.
+별도 라이브러리는 설치하지 말고, 입력창이 비어 있으면 항목을 추가하지 않게 해 줘.
+작업을 마치면 변경한 파일과 확인 방법을 알려 줘.
+EOF
+```
+
+<Ads />
+
+## 첫 작업 전에 바꿀 권한 모드
+
+새 스레드 입력창 아래쪽을 보면 권한 모드가 표시됩니다. 처음 열었을 때 제 화면에는 `Full access`가 선택되어 있었습니다. 공식 문서에서도 새 스레드의 기본값이 `Full access`라고 설명합니다. 이 모드에서는 에이전트가 승인을 묻지 않고 명령을 실행하고 파일을 수정합니다.
+
+| 모드 | 동작 |
+| --- | --- |
+| Supervised | 명령 실행과 파일 변경 전에 승인 요청 |
+| Auto-accept edits | 파일 수정은 자동 승인, 명령과 다른 작업은 승인을 요청할 수 있음 |
+| Auto | 지원하는 제공자가 일상적인 작업을 자동 승인하고 위험한 작업은 질문 |
+| Full access | 승인 요청 없이 명령 실행과 파일 수정 |
+
+입력창 아래의 `Full access`를 클릭하면 네 가지 모드가 나타납니다. `Supervised`를 선택하자 표시가 바뀌었습니다. 다만 새로 브라우저를 열어 시작한 다른 초안에서는 다시 `Full access`로 보였습니다. 기본값을 계속 바꾸려면 `Settings → Threads → New threads → Permissions`에서 설정하라고 공식 문서에 나와 있습니다.
+
+오른쪽 패널의 `Current checkout`을 누르면 작업 위치를 고를 수 있습니다. `Current checkout`은 현재 프로젝트 폴더를 그대로 쓰고, `New worktree`는 별도의 브랜치와 폴더를 만듭니다.
+
+<Image src="/t3-code-local-agent-workspace/04-supervised-worktree.webp" alt="입력창의 권한이 Supervised로 바뀌고 오른쪽 Workspace 메뉴에 Current checkout과 New worktree가 표시된 화면" caption="Supervised로 변경한 뒤 워크스페이스 메뉴를 연 화면" />
+
+같은 저장소에서 두 가지 기능을 동시에 맡길 때는 워크트리를 나누는 편이 낫습니다. 워크트리는 Git 브랜치와 작업 폴더를 나누는 기능이므로, 워크트리를 선택했다고 해서 에이전트의 실행 권한까지 줄어드는 것은 아닙니다. 워크트리를 활용한 병렬 작업은 [Orca와 Codex 워크트리 사용법](/blog/orca-codex-worktrees)에서도 다뤘고, 쌓인 워크트리를 정리하려면 [poo 사용법](/blog/poo-agent-worktree-cleanup)을 참고할 수 있습니다.
+
+## 원격 접속과 사용 정보, 비용
+
+휴대폰이나 다른 컴퓨터에서 접속하려면 공식 문서의 T3 Connect를 사용하거나 LAN, Tailscale로 연결합니다. 서버에서는 `t3 up` 또는 `t3 connect`를 사용합니다. 이번 실습은 로컬 접속만 확인했습니다. 연결된 기기와 세션은 `Settings → Sharing & access`에서 확인하고 해제할 수 있습니다. 여러 컴퓨터를 관리하는 다른 방법이 궁금하다면 [Hoprig 대시보드](/blog/hoprig-agent-dashboard)도 비교해 볼 만합니다.
+
+T3 Code 자체는 무료이고, 사용하는 에이전트의 구독료나 API 요금은 각 제공자에게 냅니다. T3 Connect는 계정당 호스트 컴퓨터 3대까지 무료이며 T3 Chat 유료 요금제를 연결하면 한도가 늘어납니다.
+
+공식 문서에 따르면 사용 정보 수집의 기본값은 `Minimal`입니다. 앱 버전, 운영체제, 사용한 모델, 토큰 수 같은 이벤트를 보내며 프롬프트와 파일 내용은 포함하지 않습니다. 끄려면 `Settings → General → Privacy & telemetry`에서 `Off`를 선택하거나, 위 실습처럼 서버를 시작할 때 `T3CODE_TELEMETRY_ENABLED=false`를 지정합니다.
+
+## 어떤 작업 환경에 맞을까
+
+이미 Claude Code나 Codex를 쓰고 있고, 여러 프로젝트의 작업을 브라우저 화면 하나에 모으고 싶다면 T3 Code를 써 볼 만합니다. 에이전트 로그인 전에도 서버와 프로젝트 등록까지는 진행할 수 있어서 화면 구성을 먼저 살펴보기 좋았습니다. 다만 프로젝트를 등록한 것만으로 작업이 시작되지는 않으니, 에이전트를 연결하고 기본 권한을 바꾸는 것까지 첫 설정으로 챙기는 것이 좋겠습니다.
+
+이미 Herdr로 터미널 작업을 관리하고 있다면 환경을 옮기기보다 [Herdr 작업을 채팅으로 보여주는 Alma](/blog/alma-herdr-gui-chat)를 비교해 보는 방법도 있습니다. 저는 새 사용자에게 T3 Code를 소개한다면 작은 Git 프로젝트 하나를 등록하고 `Supervised` 상태에서 파일 하나만 고치는 요청부터 보내게 할 것 같습니다.
+
+## 참고자료
+
+- [T3 Code 공식 GitHub 저장소](https://github.com/pingdotgg/t3code)
+- [T3 Code v0.1.18 릴리스](https://github.com/pingdotgg/t3code/releases/tag/v0.1.18)
+- [T3 Code 사용자 가이드](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/README.md)
+- [설치와 제공자 연결](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/install.md)
+- [CLI 명령어](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/cli.md)
+- [권한 모드](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/permission-modes.md)
+- [원격 접속](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/remote-access.md)
+- [사용 정보 수집](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/telemetry.md)
+- [자주 묻는 질문](https://github.com/pingdotgg/t3code/blob/v0.1.18/docs/user/faq.md)
