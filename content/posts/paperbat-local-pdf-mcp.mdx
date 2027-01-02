@@ -1,0 +1,196 @@
+---
+title: 'Paperbat 사용법, 코딩 에이전트로 로컬 PDF 페이지 나누고 합치기'
+description: 'Linux에서 Paperbat 1.1.7로 PDF를 나누고 합친 과정과, Claude Code·Codex에 MCP로 연결하면서 읽기와 쓰기 폴더를 제한하는 방법을 정리합니다.'
+author: mingke
+date: 2027/01/02
+tags: [AI, Tools, MCP]
+thumbnail: /paperbat-local-pdf-mcp/00.webp
+---
+
+### 목차
+
+## PDF 자료를 나눠서 배포할 때
+
+강의 자료나 프로젝트 문서를 PDF로 나눠 주다 보면 몇 페이지만 빼고 다른 문서를 뒤에 붙여야 할 때가 있습니다. 이런 반복 작업은 코딩 에이전트에게 맡기기 좋은데, 계약서나 개인 정보가 들어 있는 문서라면 파일을 편집 사이트에 올리기 전에 한 번 더 생각하게 됩니다.
+
+**Paperbat**(TargetZero1/paperbat)은 내 컴퓨터에서 PDF를 편집하는 무료 오픈소스 도구입니다. Rust로 작성됐고 MIT 라이선스를 따릅니다. 데스크톱 앱 외에도 터미널에서 쓰는 CLI와, AI 에이전트가 도구를 호출할 수 있게 해 주는 **MCP**(Model Context Protocol) 서버가 있습니다.
+
+이번에는 Debian 13 Linux(x64)의 연습용 폴더에 Paperbat 1.1.7의 CLI를 설치했습니다. 샘플 PDF에서 필요한 페이지를 뽑아 다른 PDF와 합치고, MCP 서버에 지정한 폴더 밖의 파일에 접근하면 어떻게 되는지 확인했습니다.
+
+## CLI와 MCP 서버의 역할
+
+CLI 실행 파일 하나에 터미널 명령과 MCP 서버가 함께 들어 있습니다. 혼자서 문서 하나를 고칠 때는 CLI 명령이 빠르고, 문서를 읽고 나눌 페이지를 판단하는 일까지 맡기려면 MCP로 연결하면 됩니다. MCP 자체가 낯설다면 [MCP 알아보기](/blog/mcp-study)를 먼저 읽어 보세요.
+
+| 작업 | CLI 명령 | MCP 도구 |
+| --- | --- | --- |
+| 문서 정보와 텍스트 확인 | `inspect`, `text` | `pdf_inspect`, `pdf_extract_text` |
+| 필요한 페이지만 추출 | `split` | `pdf_split` |
+| 여러 PDF 합치기 | `merge` | `pdf_merge` |
+| Markdown으로 내보내기 | `export-md` | `pdf_export_md` |
+| 워터마크 추가 | `watermark` | 설치한 1.1.7의 MCP 목록에는 없음 |
+
+공식 README는 MCP 도구가 44개라고 설명합니다. 그런데 공식 GitHub 릴리스에서 받은 Linux용 1.1.7 실행 파일에 `tools/list`를 요청하자 **도구 24개**가 반환됐습니다. 제한 옵션 없이 실행해도 같았고, README에 적힌 `pdf_watermark`, `pdf_rotate`, `pdf_search` 등이 목록에 없었습니다. 워터마크는 CLI에서 정상적으로 추가할 수 있었으니, 에이전트에게 맡기기 전에 연결된 도구 목록을 확인하는 편이 좋겠습니다.
+
+<Image src="/paperbat-local-pdf-mcp/01-mcp-access.webp" alt="코딩 에이전트가 Paperbat MCP를 통해 pdfs 폴더를 읽고 pdfs/out 폴더에 쓰며 외부 파일 접근은 거부되는 구조" caption="원본 폴더와 결과 폴더를 나눈 MCP 설정" />
+
+## Linux에 CLI 설치하기
+
+에이전트 연결과 터미널 작업만 할 거라면 데스크톱 앱 대신 Linux CLI + MCP 압축 파일을 받으면 됩니다. 버전을 고정하기 위해 `v1.1.7` 릴리스 파일을 연습용 폴더에 받았습니다. 아래 명령에서 폴더만 홈 디렉터리의 `paperbat-lab`으로 바꿨고, 나머지 절차는 제가 실행한 것과 같습니다.
+
+```bash
+export LAB="$HOME/paperbat-lab"
+mkdir -p "$LAB/bin" "$LAB/pdfs/out"
+cd "$LAB"
+
+curl -fsSLO https://github.com/TargetZero1/paperbat/releases/download/v1.1.7/paperbat-cli-x86_64-unknown-linux-gnu.tar.gz
+curl -fsSLO https://github.com/TargetZero1/paperbat/releases/download/v1.1.7/SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt --ignore-missing
+
+tar -xzf paperbat-cli-x86_64-unknown-linux-gnu.tar.gz -C "$LAB/bin"
+paperbat() { "$LAB/bin/paperbat" "$@"; }
+paperbat --version
+# paperbat 1.1.7
+```
+
+압축을 풀기 전에 `sha256sum`이 `paperbat-cli-x86_64-unknown-linux-gnu.tar.gz: OK`를 출력하는지 확인합니다. `--ignore-missing`은 받지 않은 다른 운영체제용 파일을 건너뛰는 옵션입니다. 값이 다르면 실행 파일을 쓰지 말고 다시 내려받으세요. `paperbat()` 함수는 현재 터미널에서만 유지되므로 새 터미널에서는 `LAB`과 함수를 다시 지정해야 합니다.
+
+다음으로 연습용 PDF 두 개를 만듭니다. 5페이지짜리 `lesson.pdf`를 본문 자료로, 1페이지짜리 `answer.pdf`를 뒤에 붙일 자료로 사용했습니다. 허용 범위 밖을 확인하기 위한 `private.pdf`는 `pdfs` 폴더 바깥에 두었습니다.
+
+```bash
+cd "$LAB"
+paperbat sample -o pdfs/lesson.pdf --pages 5
+paperbat sample -o pdfs/answer.pdf --pages 1
+paperbat sample -o private.pdf --pages 1
+```
+
+각 샘플 페이지에는 `Paperbat Sample - Page 1 of 5`처럼 원래 페이지 번호가 적혀 있어서, 합친 결과를 확인하기 편합니다.
+
+<Ads />
+
+## 터미널에서 페이지 추출과 워터마크 추가
+
+먼저 CLI로 문구를 찾고 해당 페이지만 따로 저장해 봤습니다.
+
+```bash
+paperbat search pdfs/lesson.pdf "Page 3"
+paperbat split pdfs/lesson.pdf --pages 3 -o pdfs/out/cli-page3.pdf
+paperbat watermark pdfs/out/cli-page3.pdf -t "DRAFT" -o pdfs/out/cli-draft.pdf
+paperbat text pdfs/out/cli-draft.pdf
+```
+
+`search`는 3페이지에서 한 건을 찾았습니다. 워터마크를 넣은 파일에서 텍스트를 추출하자 3페이지의 내용과 `DRAFT`가 함께 나왔습니다. 명령마다 `-o` 뒤에 새 파일 이름을 적었기 때문에 원본 `lesson.pdf`는 그대로 남습니다.
+
+몇 페이지인지 모르는 문서는 `paperbat inspect pdfs/lesson.pdf`로 먼저 확인할 수 있습니다. `--json`을 붙이면 페이지 수, 문서 제목, 암호화 여부 등이 JSON으로 나와서 스크립트에서 다루기 좋습니다.
+
+## Claude Code와 Codex에 연결하기
+
+에이전트를 연결하기 전에 읽기와 쓰기를 허용할 폴더부터 정합니다. 공식 README에 따르면 **1.1 계열에서는 폴더 옵션을 생략하면 접근 범위가 제한되지 않습니다.** 그래서 처음부터 `--read-root`와 `--write-root`를 함께 지정했습니다.
+
+| 옵션 | 역할 |
+| --- | --- |
+| `--read-root <DIR>` | 이 폴더 안의 파일만 읽도록 제한 |
+| `--write-root <DIR>` | 이 폴더 안에만 결과를 저장하도록 제한 |
+| `--read-only` | 문서를 바꾸거나 파일을 내보내는 도구를 숨기고 차단 |
+| `--max-file-mb <N>` | 입력 파일 크기 제한, 기본값 100MB |
+
+이 절의 에이전트 등록 명령과 아래 프롬프트는 공식 문서를 바탕으로 정리한 것이며, Claude Code와 Codex에서 직접 실행하지는 않았습니다. Paperbat 공식 README의 등록 방식에 맞춰, 실행 파일 경로에는 앞에서 압축을 푼 Linux용 `paperbat`을 넣었습니다.
+
+### Claude Code
+
+Claude Code에는 사용자 범위로 다음과 같이 등록합니다. `--` 뒤의 내용이 Claude Code가 실행할 MCP 서버 명령입니다.
+
+```bash
+claude mcp add --scope user paperbat -- "$LAB/bin/paperbat" mcp --read-root "$LAB/pdfs" --write-root "$LAB/pdfs/out"
+```
+
+### Codex
+
+Codex는 MCP 서버 설정을 `~/.codex/config.toml`에 저장합니다. `echo "$LAB"`로 연습용 폴더의 절대 경로를 확인한 뒤, `/home/your-user` 부분을 자신의 경로로 바꿔 아래 설정을 추가합니다.
+
+```toml
+[mcp_servers.paperbat]
+command = "/home/your-user/paperbat-lab/bin/paperbat"
+args = ["mcp", "--read-root", "/home/your-user/paperbat-lab/pdfs", "--write-root", "/home/your-user/paperbat-lab/pdfs/out"]
+```
+
+Codex 터미널에서 `/mcp`를 입력하면 연결된 서버를 확인할 수 있습니다.
+
+### 요청 예시
+
+연결한 뒤에는 추출할 페이지와 저장할 파일 이름을 구체적으로 적어 요청합니다.
+
+```text
+Paperbat MCP로 lesson.pdf의 내용을 확인하고,
+1, 2, 5페이지만 뽑아서 out 폴더에 selected.pdf로 저장해 줘.
+그다음 selected.pdf 뒤에 answer.pdf를 붙여서
+out 폴더에 handout.pdf를 만들어 줘.
+원본 파일은 수정하지 말고, 마지막에 handout.pdf의
+페이지 수와 순서를 알려 줘.
+```
+
+파일 위치가 헷갈릴 수 있다면 프롬프트에 절대 경로를 적어 주세요. 처음에는 연습용 PDF로 연결 상태를 확인하는 것이 좋습니다.
+
+<Ads />
+
+## MCP로 배포용 PDF 만들기
+
+에이전트를 대신해 직접 작성한 Python 클라이언트로 Paperbat MCP 서버를 실행하고, 위와 같은 작업을 도구별로 요청했습니다. 읽기 폴더는 `pdfs`, 쓰기 폴더는 `pdfs/out`으로 지정했습니다.
+
+먼저 `pdf_split`에 다음 인수를 보냈습니다. `/home/your-user`는 실제 실습에서 사용한 절대 경로를 줄여 표시한 것입니다.
+
+```json
+{
+  "input": "/home/your-user/paperbat-lab/pdfs/lesson.pdf",
+  "pages": "1-2, 5",
+  "output": "/home/your-user/paperbat-lab/pdfs/out/selected.pdf"
+}
+```
+
+세 페이지가 `selected.pdf`로 추출됐습니다. 이어서 `pdf_merge`의 `inputs`에 `selected.pdf`와 `answer.pdf`의 경로를 순서대로 넣고, `output`을 `pdfs/out/handout.pdf`로 지정했습니다. `pdfs/out`은 읽기 폴더인 `pdfs` 안에 있기 때문에 방금 만든 중간 파일도 다시 읽을 수 있었습니다.
+
+```bash
+paperbat text pdfs/out/handout.pdf
+paperbat export-md pdfs/out/handout.pdf -o pdfs/out/handout.md
+```
+
+최종 파일은 네 페이지였습니다. `lesson.pdf`의 1, 2, 5페이지 다음에 `answer.pdf`의 1페이지가 붙었습니다. Markdown 내보내기도 CLI와 MCP의 `pdf_export_md`로 각각 확인했는데, 결과 문서에는 새 문서의 페이지 번호별로 제목이 붙고 그 아래에 원래 페이지의 텍스트가 들어갔습니다.
+
+<Image src="/paperbat-local-pdf-mcp/02-handout.webp" alt="합쳐진 handout.pdf의 네 페이지에 lesson.pdf의 1, 2, 5페이지와 answer.pdf의 1페이지가 차례로 표시된 모습" caption="Paperbat으로 handout.pdf의 각 페이지를 이미지로 내보낸 결과" />
+
+## 허용 범위 밖 접근과 읽기 전용 모드
+
+같은 MCP 서버에 일부러 범위를 벗어난 요청도 보냈습니다. `pdfs` 바깥의 `private.pdf`를 읽으려 하자 `outside allowed --read-root directories` 오류가 났고, `pdfs/out` 바깥에 `outside.pdf`를 저장하려 하자 저장이 거부됐습니다. `pdfs/out/../lesson.pdf`처럼 상위 폴더로 이동하는 출력 경로도 차단됐습니다.
+
+그다음 서버를 `--read-only` 옵션을 붙여 다시 실행했습니다. 이때는 도구가 8개만 표시됐고, 3페이지의 텍스트를 읽는 작업은 성공했습니다. `pdf_split`을 직접 호출하자 읽기 전용 모드에서 비활성화됐다는 오류가 반환됐습니다. 문서를 검토하거나 내용을 정리하는 작업만 맡길 때는 이 모드로 연결하면 됩니다.
+
+<Image src="/paperbat-local-pdf-mcp/03-mcp-results.webp" alt="MCP의 PDF 추출과 병합은 성공하고 외부 읽기, 외부 쓰기, 상위 경로 쓰기, 읽기 전용 모드의 편집은 거부된 응답" caption="연습용 폴더 경로를 줄여 정리한 MCP 응답" />
+
+실습 전후에 `lesson.pdf`와 `answer.pdf`의 SHA-256 값을 비교했고, 두 원본 모두 바뀌지 않았습니다.
+
+| 확인한 오류 | 원인과 해결 방법 |
+| --- | --- |
+| `Access denied: ... outside allowed --read-root directories` | 입력 파일이 읽기 허용 폴더 밖에 있습니다. 필요한 파일을 허용 폴더로 복사하거나 등록된 경로를 확인합니다. |
+| `Access denied: ... outside allowed --write-root directories` | 결과를 쓰기 허용 폴더 밖에 저장하려 했습니다. 출력 경로를 `pdfs/out` 아래로 바꿉니다. |
+| `tool 'pdf_split' is disabled in --read-only mode` | 읽기 전용 모드입니다. 편집이 꼭 필요할 때만 이 옵션을 빼고 다시 연결합니다. |
+| `Page 9 out of range (document has 5 pages)` | 없는 페이지 번호를 지정했습니다. `inspect`로 전체 페이지 수를 확인합니다. |
+
+<Ads />
+
+## PDF 작업 방식 선택과 알아 둘 점
+
+Paperbat은 PDF 파일 자체를 다시 구성해야 할 때 잘 맞습니다. 여러 문서에서 필요한 내용을 찾아 인용하는 일이 주라면 [pdfctx 사용법](/blog/pdfctx-document-mcp)에서 다룬 문서 검색 도구가 더 적합합니다. 둘 다 로컬 MCP 서버로 실행되지만, pdfctx는 검색과 인용에, Paperbat은 추출·병합·변환 같은 편집에 쓰입니다.
+
+반면 PDF 하나를 가끔 고치는 정도라면 MCP 설정까지 할 필요는 없습니다. CLI 명령 한두 개로 끝낼 수 있고, 연결할 때마다 경로를 맞춰야 하는 번거로움도 줄어듭니다. 결과를 배포하기 전에는 페이지 순서와 빠진 내용이 없는지 파일을 열어 확인해야 합니다.
+
+스캔한 PDF에서 글자를 읽으려면 OCR 엔진이 따로 필요합니다. 제 Linux 환경에서 `paperbat ocr --status`를 실행하자 OCR 엔진을 찾을 수 없다는 메시지가 나왔고, Tesseract와 언어 데이터 또는 `ocrs` 모델을 준비하라고 안내했습니다. 이번 실습에서는 OCR과 데스크톱 앱을 사용하지 않았습니다.
+
+Paperbat 자체는 무료이고 계정이 필요 없습니다. 공식 문서에 따르면 기본 상태에서 문서를 업로드하지 않고 사용 정보도 수집하지 않으며, 업데이트 확인은 사용자가 선택해야 작동합니다. 다만 클라우드 AI 에이전트가 MCP로 PDF 텍스트를 읽으면 그 내용은 에이전트와 모델 제공자에게 전달될 수 있습니다. 에이전트 사용료도 해당 서비스의 조건을 따릅니다. 또한 폴더 제한은 **Paperbat MCP 서버를 거치는 요청에만 적용**되므로, 에이전트가 자체 파일 도구나 터미널로 접근하는 범위는 에이전트 쪽에서 따로 제한해야 합니다.
+
+저는 처음 사용한다면 `--read-only`로 연결해 문서를 읽어 보게 하고, 저장할 작업이 생겼을 때 결과 폴더를 따로 지정해 편집 권한을 열 것 같습니다. 실제로 막히는지 확인하는 일이 중요한 이유는 [MCP readOnlyHint 점검](/blog/mcp-readonlyhint-security)에서도 다뤘습니다. 같은 방식으로 로컬 영상 작업을 에이전트에게 맡기고 싶다면 [ffmpeg-skill 사용법](/blog/ffmpeg-skill-lecture-reels)을 이어서 볼 수 있습니다.
+
+## 참고자료
+
+- [Paperbat 공식 GitHub 저장소](https://github.com/TargetZero1/paperbat)
+- [Paperbat v1.1.7 릴리스](https://github.com/TargetZero1/paperbat/releases/tag/v1.1.7)
+- [Paperbat 보안 문서](https://github.com/TargetZero1/paperbat/blob/v1.1.7/SECURITY.md)
+- [Codex MCP 연결 문서](https://developers.openai.com/codex/mcp)
